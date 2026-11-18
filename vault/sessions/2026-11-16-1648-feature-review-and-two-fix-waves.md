@@ -37,7 +37,7 @@ Pull `develop`, `pnpm build && pnpm start -p 3001`, open `http://localhost:3001`
 
 ## Open threads
 
-- **Not promoted.** After promotion the owner must paste `supabase/templates/invite.html` into the Supabase "Invite user" template, set Site URL `https://www.monolith.works` and add `/auth/confirm` to the redirect URLs.
+- **Promoted: PR #153 merged 2026-11-16** (`51bff522`), main CI green, Vercel success, `develop` healed 2026-11-18 (`c8498560`). One CI-only test timeout was fixed on the way (`a58bdc80`). Still owed by the owner: paste `supabase/templates/invite.html` into the Supabase "Invite user" template, set Site URL `https://www.monolith.works` and add `/auth/confirm` to the redirect URLs.
 - Browser-checked on a local build (light theme, owner account): folder drill-down, Today block, item panel Fields, assistant read and comment card. **Not** checked: the invite email end to end, a guest's view, a view-only account, MCP reconnect after a revoked session, dark theme, touch.
 - Owner decisions open: one overdue number everywhere (assistant counts subitems, 440; folders count top-level, 402); whether a folder viewer may rename, delete or customize a folder; deleting about 43 orphan `mcp_bridge` Vault secrets.
 - The dock Ask chat stages board writes for a view-only person (the database refuses on Apply; the executor was not traced). Confirm cards outside a board say "an item" instead of naming it.
@@ -46,4 +46,4 @@ Pull `develop`, `pnpm build && pnpm start -p 3001`, open `http://localhost:3001`
 
 ## Next session entry point
 
-Run `/promote` for `develop` (head `7199237b`), then the owner's Supabase invite-template step, then the unchecked browser paths above, starting with the invite email and a guest account.
+Confirm the owner's Supabase invite-template step is done, then run the unchecked browser paths above on production, starting with the invite email and a guest account.
