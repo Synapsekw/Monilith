@@ -1,3 +1,5 @@
+import { desktopBuildId } from "@/lib/env.server";
+import { DesktopDeploymentNotice } from "@/components/settings/desktop/deployment-notice";
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -119,6 +121,7 @@ export default function AskLayout({ children }: { children: React.ReactNode }) {
           mount, the header ThemeToggle's `toast.error` for a reverted preset
           renders into a toaster that is not on the page. Mirrors admin/layout.tsx. */}
       <Toaster />
+      <DesktopDeploymentNotice build={desktopBuildId()} />
     </div>
   );
 }

@@ -655,6 +655,10 @@ export function AssemblyLanding({ signedIn = false }: { signedIn?: boolean }) {
                   {signedIn ? "Enter app" : "Start your trial"}{" "}
                   <ArrowUpRight className="landing-arrow" aria-hidden="true" />
                 </a>
+                <a href="/download">
+                  Download for Mac{" "}
+                  <ArrowUpRight className="landing-arrow" aria-hidden="true" />
+                </a>
                 <a href="/updates">
                   Product updates{" "}
                   <ArrowUpRight className="landing-arrow" aria-hidden="true" />

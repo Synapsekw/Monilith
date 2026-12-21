@@ -1,38 +1,8 @@
-/**
- * The web app's half of the macOS desktop-shell contract.
- *
- * The shell (a SEPARATE repo — see `./README.md`) fetches
- * `DESKTOP_RELEASE_PATH` at boot and refuses to run if its own version is below
- * `minSupportedShell`. Everything this repo owes the shell is declared here so
- * the surface can be read in one place instead of being reconstructed from a
- * static file in `public/`, a route exemption in `proxy.ts` and a test filed
- * under `src/app/`.
- *
- * Deliberately dependency-free (no Zod): `src/proxy.ts` imports
- * `DESKTOP_RELEASE_PATH` and runs on every matched request, so this module must
- * stay cheap to load. The values it validates are a static file WE author and a
- * test asserts on — not untrusted request input, which is what the Zod-at-
- * boundaries rule is about.
- */
-
-/**
- * Public URL of the version contract. Must stay in sync with the real file at
- * `public/desktop-release.json`; `release-contract.test.ts` asserts they agree.
- */
+// Keep this module dependency-free. The proxy imports the public contract path.
 export const DESKTOP_RELEASE_PATH = "/desktop-release.json";
 
-/** Path of the shipped file on disk, relative to the repo root. */
-export const DESKTOP_RELEASE_FILE = ["public", "desktop-release.json"] as const;
-
-/**
- * Installer URLs, one per macOS architecture.
- *
- * Apple Silicon and Intel need different binaries and a user cannot be asked to
- * know which they are on — the Settings page detects it and defaults the button,
- * but always offers the other, because detection from a user-agent is a guess.
- */
 export type DesktopDownloads = {
-  /** Apple Silicon (M1–M4). */
+  /** Apple Silicon (M-series). */
   macArm64: string;
   /** Intel Macs. */
   macX64: string;
@@ -51,8 +21,8 @@ const SEMVER = /^\d+\.\d+\.\d+$/;
 
 /** Architectures the Settings page offers. Order is display order. */
 export const DOWNLOAD_ARCHS = [
-  { key: "macArm64", label: "Apple Silicon", hint: "M1, M2, M3, M4" },
-  { key: "macX64", label: "Intel", hint: "pre-2020 Macs" },
+  { key: "macArm64", label: "Apple Silicon", hint: "Apple M-series chips" },
+  { key: "macX64", label: "Intel", hint: "Intel processors" },
 ] as const satisfies ReadonlyArray<{
   key: keyof DesktopDownloads;
   label: string;
