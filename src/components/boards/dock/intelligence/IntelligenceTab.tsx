@@ -119,7 +119,7 @@ export function IntelligenceTab({
       // it the whole panel shifts sideways the moment a third suggestion
       // arrives (src/app/scroll-containers.test.ts).
       data-scroll-container
-      className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3"
+      className="prism-dock chrome-reset bg-content-surface flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3"
     >
       {error && (
         <div className="flex items-center gap-2">

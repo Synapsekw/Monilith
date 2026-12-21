@@ -66,8 +66,8 @@ function Bubble({
         <div
           className={
             surface === "card"
-              ? "bg-surface-muted max-w-[85%] rounded-lg border px-3.5 py-2 text-sm whitespace-pre-wrap"
-              : "bg-chrome-fill border-border max-w-[85%] rounded-lg border px-3 py-1.5 text-sm whitespace-pre-wrap"
+              ? "prism-query bg-surface-muted max-w-[85%] rounded-lg border px-3.5 py-2 text-sm whitespace-pre-wrap"
+              : "prism-query bg-chrome-fill border-border max-w-[85%] rounded-lg border px-3 py-1.5 text-sm whitespace-pre-wrap"
           }
         >
           {content}

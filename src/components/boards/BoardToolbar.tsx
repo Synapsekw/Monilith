@@ -210,7 +210,7 @@ export function BoardToolbar({
   const dir = state.sort?.direction ?? "asc";
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="prism-tools flex flex-wrap items-center gap-2">
       {/* Quick search */}
       <InputGroup className="ease-keystone focus-within:border-border-bright h-7 w-52 rounded-full transition-colors">
         <InputGroupAddon>

@@ -69,6 +69,7 @@ export function Composer({
     >
       <div className={card ? "relative mx-auto max-w-3xl" : "relative"}>
         <form
+          data-prism-composer=""
           className={
             card
               ? "bg-surface focus-within:border-border-bright flex items-end gap-2 rounded-lg border p-2 transition-colors"

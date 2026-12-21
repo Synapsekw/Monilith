@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./prism.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -604,24 +605,24 @@
 
   --background: #0e0e10;
   --foreground: #f4f4f6;
-  --surface: #161619;
-  --surface-muted: #1c1c20;
-  --surface-sunken: #1c1c20;
-  --card: #161619;
+  --surface: #0d1525;
+  --surface-muted: #151e30;
+  --surface-sunken: #131c2d;
+  --card: #0d1525;
   --card-foreground: #f4f4f6;
-  --popover: #1c1c20;
+  --popover: #151e30;
   --popover-foreground: #f4f4f6;
 
   --primary: var(--brand);
   --primary-foreground: var(--brand-foreground);
 
-  --secondary: #26262c;
+  --secondary: #212c41;
   --secondary-foreground: #f4f4f6;
-  --muted: #1c1c20;
-  --muted-foreground: #b2b2ba;
+  --muted: #151e30;
+  --muted-foreground: #b8c8e1;
   /* Matches --muted-foreground exactly — see the :root comment above --kicker. */
-  --kicker: #b2b2ba;
-  --accent: #1c1c20;
+  --kicker: #b8c8e1;
+  --accent: #151e30;
   --accent-foreground: #f4f4f6;
   --destructive: oklch(0.704 0.191 22.216);
   --border: rgba(255, 255, 255, 0.1);
@@ -631,7 +632,7 @@
   --ring: var(--brand);
   --glow-primary: 0 0 36px -6px rgba(255, 255, 255, 0.35);
 
-  /* Periwinkle Dusk — dark. Chrome only; content stays neutral. */
+  /* Keystone dark chrome. The surface seeds below the frame pick up its blue cast. */
   --app-wash: linear-gradient(168deg, #212540 0%, #141728 46%, #08090d 100%);
   /* Mesh bloom, dark — the accents themselves at low alpha. The first radial
      is the original single bloom (same geometry, same 22% peak); --brand-2
@@ -654,7 +655,7 @@
       color-mix(in srgb, var(--brand-mid) 12%, transparent) 0%,
       transparent 60%
     );
-  --content-surface: #0e0e10;
+  --content-surface: #050a16;
   --content-edge: rgb(255 255 255 / 8%);
   --content-lift:
     inset 0 1px 0 0 rgb(255 255 255 / 5%), 0 8px 24px -12px rgb(0 0 0 / 60%);

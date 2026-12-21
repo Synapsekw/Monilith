@@ -203,7 +203,7 @@ function ViewTab({
       className={cn(
         "group/tab ease-keystone flex items-center rounded-full border transition-colors",
         selected
-          ? "bg-surface-muted border-border-bright"
+          ? "prism-active-view bg-surface-muted border-border-bright"
           : "hover:border-border border-transparent",
       )}
     >

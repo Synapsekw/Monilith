@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { AppShell } from "./app-shell";
 import { useUIStore } from "@/stores/ui";
 
@@ -47,6 +47,41 @@ describe("AppShell frame", () => {
 });
 
 describe("surface model", () => {
+  it("keeps the Prism reflection decorative and responds only to fine pointers with motion enabled", () => {
+    const media = window.matchMedia("(hover: hover)");
+    const query = vi.spyOn(window, "matchMedia").mockImplementation((q) => ({
+      ...media,
+      matches:
+        q.includes("(prefers-reduced-motion: no-preference)") &&
+        q.includes("(pointer: fine)"),
+    }));
+    try {
+      const { container, unmount } = renderShell();
+      const light = container.querySelector<HTMLElement>(".prism-light");
+      expect(light).toHaveAttribute("aria-hidden", "true");
+      const target = screen.getByText("Board content");
+      fireEvent.pointerMove(target, { clientX: 320, pointerType: "touch" });
+      expect(light!.style.getPropertyValue("--prism-x")).toBe("");
+      fireEvent.pointerMove(target, { clientX: 320, pointerType: "mouse" });
+      expect(light!.style.getPropertyValue("--prism-x")).toBe("320px");
+      fireEvent.pointerLeave(container.firstElementChild!);
+      expect(light!.style.getPropertyValue("--prism-x")).toBe("");
+      unmount();
+      query.mockReturnValue({ ...media, matches: false });
+      const second = renderShell();
+      fireEvent.pointerMove(screen.getByText("Board content"), {
+        clientX: 400,
+        pointerType: "mouse",
+      });
+      expect(
+        second.container
+          .querySelector<HTMLElement>(".prism-light")!
+          .style.getPropertyValue("--prism-x"),
+      ).toBe("");
+    } finally {
+      query.mockRestore();
+    }
+  });
   it("paints the wash on the shell root, not on body", () => {
     const { container } = renderShell();
     const root = container.firstElementChild as HTMLElement;

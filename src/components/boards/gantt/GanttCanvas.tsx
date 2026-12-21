@@ -348,7 +348,7 @@ export function GanttCanvas({
         >
           <div className="inline-block min-w-full">
             {/* Sticky header row */}
-            <div className="bg-background sticky top-0 z-20 flex border-b">
+            <div className="prism-timeline bg-background sticky top-0 z-20 flex border-b">
               {/* Name rail header */}
               <div
                 data-testid="gantt-rail-header"

@@ -10,7 +10,7 @@ export const metadata = { title: "Waiting for approval" };
 // neighbouring auth pages.
 export default function PendingApprovalPage() {
   return (
-    <main className="bg-background flex min-h-svh flex-col items-center justify-center gap-6 px-4 py-10">
+    <main className="prism-entry bg-background flex min-h-svh flex-col items-center justify-center gap-6 px-4 py-10">
       <Brand />
       <div className="w-full max-w-sm">
         <Suspense>
