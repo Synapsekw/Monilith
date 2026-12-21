@@ -6,8 +6,7 @@ import type { MetadataRoute } from "next";
 // now in scope (read-only boards, see the 2026-08-05 desktop spec and its ADR).
 // The service worker is registered imperatively from `(app)/layout.tsx`, not
 // referenced here — this manifest stays pure and synchronous so it keeps
-// prerendering statically with no env requirement. Icons reuse the
-// cleaved-slab mark.
+// prerendering statically with no env requirement. Icons use the Assembly mark.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Monolith — Work OS",

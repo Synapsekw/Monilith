@@ -9,7 +9,7 @@ describe("AskAiMark", () => {
     expect(svg).not.toBeNull();
     expect(svg).toHaveAttribute("aria-hidden", "true");
     expect(svg).toHaveClass("size-4");
-    // slab (slice + body) + the spark diamond = three filled paths.
-    expect(svg!.querySelectorAll('path[fill="currentColor"]').length).toBe(3);
+    // Ask retains its spark above the four Assembly pieces.
+    expect(svg!.querySelectorAll('path[fill="currentColor"]').length).toBe(5);
   });
 });

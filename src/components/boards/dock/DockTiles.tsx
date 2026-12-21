@@ -132,7 +132,7 @@ function TileFace({
   }
   return (
     <span className="bg-chrome-fill text-foreground flex size-6.5 items-center justify-center rounded-sm border">
-      <MonolithMark className="size-3.5" />
+      <MonolithMark small className="size-3.5" />
     </span>
   );
 }

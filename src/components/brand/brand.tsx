@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /**
  * Nav brand, linking to /landing. Expanded, it renders the MONOLITH wordmark
  * with the letter I recut as the monolith slab (the same Nunito ExtraBold face
- * as everywhere else). Collapsed, it shows the standalone cleaved mark alone.
+ * as everywhere else). Collapsed, it shows the Assembly mark alone.
  * A visually-hidden "MONOLITH" keeps the wordmark's accessible name intact for
  * screen readers, since the visible letters are split around the slab glyph.
  *
@@ -19,7 +19,10 @@ export function Brand({ collapsed = false }: { collapsed?: boolean }) {
     <Link
       href="/landing"
       aria-label="MONOLITH — landing"
-      className="focus-visible:ring-ring -ml-1 flex w-fit items-center gap-2 rounded-md px-1 py-0.5 focus-visible:ring-2 focus-visible:outline-none"
+      className={cn(
+        "focus-visible:ring-ring flex w-fit items-center gap-2 rounded-md px-1 py-0.5 focus-visible:ring-2 focus-visible:outline-none",
+        !collapsed && "-ml-1",
+      )}
     >
       {collapsed ? (
         <MonolithMark className="text-foreground size-6" />
