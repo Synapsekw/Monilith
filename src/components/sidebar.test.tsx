@@ -29,10 +29,14 @@ describe("Sidebar frame", () => {
     );
   });
 
-  it("hides the brand label when the store says collapsed", () => {
+  it("shows the four-part Assembly mark in place of the label when collapsed", () => {
     useUIStore.setState({ sidebarCollapsed: true, hasHydrated: true });
     render(<Sidebar navSlot={<div />} />);
     expect(screen.queryByText("MONOLITH")).not.toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "MONOLITH — landing" });
+    const mark = link.querySelector("svg");
+    expect(mark).toHaveAttribute("aria-hidden", "true");
+    expect(mark?.querySelectorAll('path[fill="currentColor"]')).toHaveLength(4);
   });
 
   it("carries no collapse control of its own — that is the card's seam", () => {

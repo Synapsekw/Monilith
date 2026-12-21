@@ -6,6 +6,13 @@ export const GENERATED: ChangelogEntry[] = [
   {
     date: "2026-12-21",
     kind: "improved",
+    title: "A new Monolith icon",
+    description:
+      "Look for the Assembly M in the sidebar, dock, browser tabs and home screen.",
+  },
+  {
+    date: "2026-12-21",
+    kind: "improved",
     title: "Monolith for Mac",
     description:
       "Download Monolith for Apple Silicon or Intel. The Mac app now offers a refresh when your workspace updates.",

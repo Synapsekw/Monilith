@@ -1,23 +1,37 @@
-/**
- * The MONOLITH mark — a cleaved monolith. A standing slab with a thin slice
- * sheared off the top along a diagonal, the crack reading as light through
- * split stone. Rendered in `currentColor`, so it adapts to light/dark chrome.
- * This is the standalone symbol (favicon, app icon, collapsed nav rail); the
- * wordmark keeps the solid slab-I. Decorative when paired with a label — give
- * it an accessible name via the wrapping control when used alone.
- */
-export function MonolithMark({ className }: { className?: string }) {
+/** The Assembly M. Use the wider gaps from the small cut in dense controls. */
+export function AssemblyPieces({ small = false }: { small?: boolean }) {
+  return small ? (
+    <>
+      <path d="M1 4L4 2V12L1 14Z" fill="currentColor" />
+      <path d="M5 2L7 4V8L5 6Z" fill="currentColor" />
+      <path d="M9 4L11 2V6L9 8Z" fill="currentColor" />
+      <path d="M12 2L15 4V14L12 12Z" fill="currentColor" />
+    </>
+  ) : (
+    <>
+      <path d="M6 27L24 16V73L6 84Z" fill="currentColor" />
+      <path d="M30 16L47 27V53L30 42Z" fill="currentColor" />
+      <path d="M53 27L70 16V42L53 53Z" fill="currentColor" />
+      <path d="M76 16L94 27V84L76 73Z" fill="currentColor" />
+    </>
+  );
+}
+
+/** Decorative. The surrounding link or button supplies the accessible name. */
+export function MonolithMark({
+  className,
+  small = false,
+}: {
+  className?: string;
+  small?: boolean;
+}) {
   return (
     <svg
-      viewBox="0 0 100 100"
+      viewBox={small ? "0 0 16 16" : "0 0 100 100"}
       className={className}
-      fill="none"
       aria-hidden="true"
     >
-      {/* sheared top slice */}
-      <path d="M36 26 L64 18 L64 27 L36 35 Z" fill="currentColor" />
-      {/* body below the cleave */}
-      <path d="M36 43 L64 35 L64 84 L36 84 Z" fill="currentColor" />
+      <AssemblyPieces small={small} />
     </svg>
   );
 }
