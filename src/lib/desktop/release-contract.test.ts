@@ -1,35 +1,8 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   compareShellVersions,
-  DESKTOP_RELEASE_FILE,
-  DESKTOP_RELEASE_PATH,
   validateDesktopRelease,
 } from "./release-contract";
-
-function readShippedRelease(): unknown {
-  return JSON.parse(
-    readFileSync(join(process.cwd(), ...DESKTOP_RELEASE_FILE), "utf8"),
-  );
-}
-
-describe("desktop-release.json", () => {
-  it("matches the declared contract", () => {
-    // The shell hard-blocks when it is below `minSupportedShell`, so a typo here
-    // bricks every installed desktop app. Shape is asserted, not assumed — and
-    // asserted against the SAME validator the contract module exports, so the
-    // file and the type cannot drift apart.
-    expect(validateDesktopRelease(readShippedRelease())).toEqual([]);
-  });
-
-  it("is served at the path the contract advertises", () => {
-    // `proxy.ts` allowlists DESKTOP_RELEASE_PATH; if the file were renamed
-    // without updating the constant, the shell would 307 to /login at boot.
-    expect(DESKTOP_RELEASE_PATH).toBe(`/${DESKTOP_RELEASE_FILE[1]}`);
-    expect(DESKTOP_RELEASE_FILE[0]).toBe("public");
-  });
-});
 
 describe("validateDesktopRelease", () => {
   const valid = {

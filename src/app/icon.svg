@@ -1,11 +1,10 @@
-<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Monolith favicon: near-black tile (matches dark --background #0d0d0f) with the
-       cleaved-monolith mark in off-white. Uses the bold 16px cut (wider crack, thicker
-       pieces) so the split still reads down to a 16px tab. -->
-  <rect width="32" height="32" rx="7" fill="#0D0D0F" />
-  <rect x="0.5" y="0.5" width="31" height="31" rx="6.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.06" />
-  <g fill="#F5F5F6" transform="translate(16 16) scale(0.22) translate(-50 -48.5)">
-    <path d="M34 24 L66 13 L66 27 L34 38 Z" />
-    <path d="M34 50 L66 39 L66 84 L34 84 Z" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Monolith app icon" fill="#161619" color="#161619">
+  <title>Monolith app icon</title>
+  <rect width="512" height="512" rx="112" fill="#161619"/>
+  <g fill="#F4F4F6" transform="translate(106 106) scale(3)">
+    <path d="M6 27L24 16V73L6 84Z"/>
+    <path d="M30 16L47 27V53L30 42Z"/>
+    <path d="M53 27L70 16V42L53 53Z"/>
+    <path d="M76 16L94 27V84L76 73Z"/>
   </g>
 </svg>

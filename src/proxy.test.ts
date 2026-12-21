@@ -442,3 +442,11 @@ describe("Mono protocol is public at its exact endpoint", () => {
     },
   );
 });
+
+it("allows Mac downloads and build checks without a session", async () => {
+  getClaims.mockResolvedValue({ data: null, error: null });
+  for (const path of ["/download", "/desktop-build.json"]) {
+    const res = await proxy(req(path));
+    expect(res.headers.get("location")).toBeNull();
+  }
+});

@@ -41,6 +41,8 @@ const PUBLIC_ROUTES = [
   "/landing",
   "/updates",
   "/pricing",
+  "/download",
+  "/desktop-build.json",
   DESKTOP_RELEASE_PATH,
 ];
 // Prefix-matched routes that are NEVER authenticated by a session cookie, so a
