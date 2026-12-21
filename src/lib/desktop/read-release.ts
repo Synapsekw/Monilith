@@ -1,28 +1,40 @@
-import releaseJson from "../../../public/desktop-release.json";
+import "server-only";
 import {
+  compareShellVersions,
   validateDesktopRelease,
   type DesktopRelease,
 } from "./release-contract";
 
-/**
- * The shipped desktop release, for server rendering.
- *
- * Kept OUT of `release-contract.ts` on purpose: `src/proxy.ts` imports that
- * module on every matched request, so it must stay dependency-free and cheap.
- * This file adds an import of the JSON payload and is only pulled in by the
- * Settings page.
- *
- * The JSON is `import`ed rather than read from disk at request time. `public/`
- * is served statically and is not guaranteed to be present in the serverless
- * bundle, so a `readFileSync(process.cwd() + "/public/…")` works locally and
- * can throw in production — the classic version of this bug.
- */
-export function getDesktopRelease(): DesktopRelease {
-  const problems = validateDesktopRelease(releaseJson);
-  if (problems.length > 0) {
-    // Loud rather than silent: a malformed contract means the download button
-    // points somewhere wrong, and a wrong installer URL is worse than none.
-    throw new Error(`Invalid desktop-release.json: ${problems.join("; ")}`);
+const origin = "https://releases.monolith.works/desktop";
+const firstSigned = "1.1.0";
+
+// The publisher adds this exact pair only after both installers and both ZIPs
+// pass Gatekeeper and are available. Never follow download URLs from YAML.
+export async function getDesktopRelease(): Promise<DesktopRelease | null> {
+  try {
+    const res = await fetch(origin + "/latest-mac.yml", {
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) return null;
+    const text = await res.text();
+    const version =
+      /^version: (\d{1,6}\.\d{1,6}\.\d{1,6})\r?\nmonolithNotarized: true\r?\n/.exec(
+        text,
+      )?.[1];
+    if (!version || compareShellVersions(version, firstSigned) < 0) return null;
+    const release = {
+      minSupportedShell: "1.0.0",
+      latestShell: version,
+      notes: "Install the signed Mac app once to enable automatic updates.",
+      downloads: {
+        macArm64: origin + "/Monolith-" + version + "-arm64.dmg",
+        macX64: origin + "/Monolith-" + version + "-x64.dmg",
+      },
+    };
+    return validateDesktopRelease(release).length ? null : release;
+  } catch {
+    // A feed outage must never lock out an installed app.
+    return null;
   }
-  return releaseJson as DesktopRelease;
 }

@@ -126,3 +126,8 @@ export function serverEnvSummary(): string {
   const anthropic = server.ANTHROPIC_API_KEY ? "present" : "absent";
   return `[env] supabase ref ${ref} (${label}) · service role: present · anthropic: ${anthropic}`;
 }
+
+// Available at build time even when server secrets are intentionally absent.
+export function desktopBuildId(): string | undefined {
+  return process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12);
+}
