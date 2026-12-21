@@ -6,6 +6,13 @@ export const GENERATED: ChangelogEntry[] = [
   {
     date: "2026-12-21",
     kind: "improved",
+    title: "Monolith for Mac",
+    description:
+      "Download Monolith for Apple Silicon or Intel. The Mac app now offers a refresh when your workspace updates.",
+  },
+  {
+    date: "2026-12-21",
+    kind: "improved",
     title: "A new finish for your workspace",
     description:
       "Prism adds subtle lighting, clearer board groups and richer folder cards while keeping your layout and theme.",
