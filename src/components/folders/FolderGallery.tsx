@@ -43,10 +43,10 @@ export function FolderGallery({
             <Link
               key={r.folderId}
               href={`/folders/${r.folderId}`}
-              className="bg-surface hover:border-border-hover card-lift flex flex-col gap-3 rounded-lg border p-4"
+              className="prism-folder bg-surface hover:border-border-hover card-lift flex flex-col gap-3 rounded-lg border p-4"
             >
               <div className="flex items-center gap-2">
-                <FolderKanban className="text-muted-foreground size-4" />
+                <FolderKanban className="text-primary size-4" />
                 <span className="truncate text-sm font-semibold">{r.name}</span>
               </div>
               {r.boards === 0 ? (

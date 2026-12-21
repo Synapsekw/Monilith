@@ -36,7 +36,7 @@ export function ColorChip({
         } as CSSProperties
       }
       className={cn(
-        "ease-keystone inline-flex max-w-full items-center truncate rounded-sm bg-[color-mix(in_oklab,var(--pill)_15%,transparent)] px-2.5 py-0.5 text-xs font-medium text-[color:var(--pill-fg-light)] transition-[transform,filter] duration-300 dark:text-[color:var(--pill-fg-dark)]",
+        "prism-chip ease-keystone inline-flex max-w-full items-center truncate rounded-sm bg-[color-mix(in_oklab,var(--pill)_15%,transparent)] px-2.5 py-0.5 text-xs font-medium text-[color:var(--pill-fg-light)] transition-[transform,filter] duration-300 dark:text-[color:var(--pill-fg-dark)]",
         className,
       )}
     >

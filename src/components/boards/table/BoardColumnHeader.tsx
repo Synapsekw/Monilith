@@ -80,7 +80,7 @@ export const BoardColumnHeader = memo(function BoardColumnHeader({
   return (
     <div
       data-testid="board-column-header"
-      className="bg-surface text-muted-foreground border-border sticky top-0 z-40 grid h-[30px] border-b text-xs font-medium pointer-coarse:h-11"
+      className="prism-columns bg-surface text-muted-foreground border-border sticky top-0 z-40 grid h-[30px] border-b text-xs font-medium pointer-coarse:h-11"
       style={{ gridTemplateColumns: template }}
     >
       {/* Frozen "Item" cell — label + Name-column resize handle. `sticky` is

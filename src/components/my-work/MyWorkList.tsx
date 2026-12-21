@@ -95,7 +95,7 @@ export function MyWorkList({
                 {group.items.length}
               </span>
             </div>
-            <ul className="bg-surface divide-y overflow-hidden rounded-[14px] border">
+            <ul className="bg-surface divide-y overflow-hidden rounded-lg border">
               {group.items.map((item) => (
                 <Row key={item.itemId} item={item} today={today} />
               ))}

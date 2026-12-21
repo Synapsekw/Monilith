@@ -120,7 +120,7 @@ export function IntelligenceStripView({
       <span className="flex shrink-0 items-center gap-1.5">
         <span
           aria-hidden
-          className="bg-muted-foreground/60 size-1.5 shrink-0 rounded-full"
+          className="prism-beacon bg-muted-foreground/60 size-1.5 shrink-0 rounded-full"
         />
         <Kicker size="xs">Intelligence</Kicker>
       </span>
@@ -174,7 +174,7 @@ export function IntelligenceStripView({
         <button
           type="button"
           onClick={onCatchMeUp}
-          className="border-border hover:border-border-hover focus-visible:ring-ring ease-keystone inline-flex h-6 shrink-0 items-center rounded-sm border px-2 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:h-11"
+          className="prism-action border-border hover:border-border-hover focus-visible:ring-ring ease-keystone inline-flex h-6 shrink-0 items-center rounded-sm border px-2 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:h-11"
         >
           Catch me up
         </button>

@@ -178,6 +178,7 @@ export function MonoTab({
         <MonoAvatar
           color={mono.color}
           mood={mood}
+          className="prism-mono"
           size={56}
           label={monoAccessibleLabel(mono.name, ownerName)}
         />

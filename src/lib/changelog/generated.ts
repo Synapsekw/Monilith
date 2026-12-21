@@ -4,6 +4,13 @@ import type { ChangelogEntry } from "./types";
 // Do not edit by hand. CI (develop) fails if this file drifts from git history.
 export const GENERATED: ChangelogEntry[] = [
   {
+    date: "2026-12-21",
+    kind: "improved",
+    title: "A new finish for your workspace",
+    description:
+      "Prism adds subtle lighting, clearer board groups and richer folder cards while keeping your layout and theme.",
+  },
+  {
     date: "2026-11-16",
     kind: "new",
     title: "See the items behind a folder number",

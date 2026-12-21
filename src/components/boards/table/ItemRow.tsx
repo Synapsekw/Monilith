@@ -293,6 +293,7 @@ export const ItemRow = memo(function ItemRow({
         intelRowClasses(intelMatch),
       )}
       data-intel-rule="cell"
+      data-selected={selected || undefined}
       style={{
         height: rowHeight.item,
         gridTemplateColumns: template,

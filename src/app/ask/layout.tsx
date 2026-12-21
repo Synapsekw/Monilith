@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { AskRailData } from "@/components/ai/ask/AskRailData";
+import { PrismLight } from "@/components/shell/prism-light";
 import { Brand } from "@/components/brand/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ThemePresetSync } from "@/components/theme-preset-sync";
@@ -76,6 +77,7 @@ function resolveUserThemeReach(): Promise<ThemeReachId> {
 export default function AskLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="app-wash flex h-svh w-full overflow-hidden">
+      <PrismLight />
       <Suspense fallback={null}>
         <ThemePresetSync
           preset={resolveUserThemePreset()}

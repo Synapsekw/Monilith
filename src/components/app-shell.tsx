@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Brand } from "@/components/brand/brand";
 import { Sidebar } from "@/components/sidebar";
+import { PrismLight } from "@/components/shell/prism-light";
 import { SidebarSeam } from "@/components/shell/sidebar-seam";
 import { CommandTrigger } from "@/components/command-trigger";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -35,6 +36,7 @@ export function AppShell({
 }: AppShellProps) {
   return (
     <div className="app-wash flex h-svh w-full overflow-hidden [&:has(#app-dock-slot:not(:empty))_#app-card-frame]:mr-1">
+      <PrismLight />
       <Sidebar navSlot={sidebarNav} />
 
       <div className="flex min-w-0 flex-1 flex-col">
