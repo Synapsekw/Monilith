@@ -35,4 +35,3 @@ The approved Prism concept adds light, texture and legible grouping while preser
 ## Next session entry point
 
 Start with `src/app/prism.css` for surface changes and `src/app/globals.css` for the underlying palette and reach tokens.
-
