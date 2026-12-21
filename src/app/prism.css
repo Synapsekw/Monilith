@@ -1,0 +1,416 @@
+/* Prism is the screen finish, independent of the user's preset, mode and
+   reach. Keep opaque colours, focus rings, elevation and geometry owned by
+   the existing components. Print and forced colours use their plain surfaces. */
+@media screen and (forced-colors: none) {
+  :root {
+    --prism-ray: var(--brand);
+    --prism-tail: var(--brand-2);
+    --prism-intensity: 1;
+    --prism-edge: color-mix(in srgb, var(--prism-ray) 28%, transparent);
+    --prism-haze: color-mix(in srgb, var(--prism-ray) 9%, transparent);
+    --prism-sheen: color-mix(in srgb, var(--prism-ray) 4%, transparent);
+    --prism-glint: linear-gradient(
+      104deg,
+      transparent,
+      var(--prism-edge) 21%,
+      transparent 76%
+    );
+  }
+
+  /* Keystone has one ink. Split the reflected light, keeping that ink for
+     controls, data and labels. All other presets use their own pair. */
+  :root.dark:not([data-theme-preset]) {
+    --prism-ray: #78ccff;
+    --prism-tail: #96a3ff;
+  }
+  :root[data-theme-reach="subtle"] {
+    --prism-intensity: 0.36;
+    --prism-sheen: transparent;
+    --prism-haze: transparent;
+    --prism-edge: var(--border-hover);
+  }
+  :root[data-theme-reach="vivid"] {
+    --prism-intensity: 1.25;
+    --prism-edge: color-mix(in srgb, var(--prism-ray) 42%, transparent);
+  }
+
+  /* The light is behind the shell, never over a control. Only its own small
+     layer moves. Do not transform the shell or reparent fixed overlays. */
+  .app-wash {
+    isolation: isolate;
+  }
+  .prism-light {
+    position: absolute;
+    pointer-events: none;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 8rem;
+    overflow: hidden;
+    opacity: calc(0.74 * var(--prism-intensity));
+    mask-image: linear-gradient(black 0%, transparent 96%);
+    background:
+      repeating-linear-gradient(
+          117deg,
+          transparent 0 7px,
+          var(--prism-edge) 7px 8px
+        )
+        8% 0 / 29% 100% no-repeat,
+      linear-gradient(
+        156deg,
+        transparent 7%,
+        var(--prism-edge) 7.2%,
+        transparent 14%,
+        var(--prism-haze) 14.2%,
+        transparent 26%
+      ),
+      linear-gradient(
+        43deg,
+        transparent 88%,
+        var(--prism-edge) 88.2%,
+        transparent 96%
+      ),
+      radial-gradient(52% 128% at 11% 0%, var(--prism-edge), transparent);
+  }
+  .prism-light::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    width: 26rem;
+    top: 0;
+    bottom: 0;
+    background: radial-gradient(
+      closest-side at 50% 18%,
+      var(--prism-edge),
+      transparent
+    );
+    transform: translateX(calc(var(--prism-x, 22vw) - 50%));
+    transition: transform 420ms var(--ease-keystone);
+  }
+  :root:not(.dark) .prism-light {
+    /* Darken the saturated frame under its white controls. */
+    --prism-edge: rgb(0 0 0 / 17%);
+    --prism-haze: rgb(0 0 0 / 6%);
+  }
+  .prism-entry {
+    background-image:
+      repeating-linear-gradient(
+        118deg,
+        transparent 0 10px,
+        var(--prism-sheen) 10px 11px
+      ),
+      radial-gradient(ellipse at 12% 0%, var(--prism-haze), transparent 55%),
+      radial-gradient(
+        ellipse at 86% 90%,
+        color-mix(in srgb, var(--prism-tail) 7%, transparent),
+        transparent 55%
+      );
+  }
+
+  .app-wash .content-glow,
+  .prism-dock {
+    border-color: var(--prism-edge);
+    background-image:
+      linear-gradient(
+        92deg,
+        transparent 1%,
+        var(--prism-ray) 18%,
+        transparent 58%,
+        var(--prism-tail) 90%,
+        transparent 99%
+      ),
+      radial-gradient(65% 8rem at 7% 0%, var(--prism-haze), transparent),
+      radial-gradient(36% 7rem at 100% 0%, var(--prism-sheen), transparent);
+    background-size:
+      100% 1px,
+      100% 100%,
+      100% 100%;
+    background-repeat: no-repeat;
+  }
+  .app-wash
+    aside
+    :is([aria-current="page"], .bg-state-selected):not(:focus-visible),
+  .app-wash [role="tab"][aria-selected="true"] > .rounded-lg.border {
+    background-image: linear-gradient(135deg, var(--prism-haze), transparent);
+    outline: 1px solid var(--prism-edge);
+    outline-offset: -1px;
+  }
+  .app-wash aside [aria-current="page"]::before {
+    filter: drop-shadow(0 0 4px var(--primary));
+  }
+  .app-wash header [data-variant="outline"] {
+    background-image: linear-gradient(rgb(0 0 0 / 10%), transparent);
+    border-radius: var(--radius-md);
+  }
+
+  /* Shared surfaces cover settings, reports, portfolios, workload, goals,
+     kanban, the item panel and portalled primitives. Background images
+     preserve the opaque fill and Tailwind's independent ring/shadow stack. */
+  :where(.app-wash, .prism-entry)
+    :is(.bg-surface.rounded-lg.border, [data-slot="card"], [data-board-table]),
+  .prism-widget {
+    background-image:
+      var(--prism-glint),
+      linear-gradient(143deg, var(--prism-sheen), transparent 43%);
+    background-repeat: no-repeat;
+    background-size:
+      100% 1px,
+      100% 100%;
+  }
+  :is(
+    [data-slot="sheet-content"],
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-content"],
+    [data-slot="popover-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"]
+  ) {
+    background-image:
+      var(--prism-glint),
+      radial-gradient(120% 10rem at 14% 0%, var(--prism-sheen), transparent);
+    background-repeat: no-repeat;
+    background-size:
+      100% 1px,
+      100% 100%;
+  }
+  [data-slot="sheet-content"] {
+    border-color: var(--prism-edge);
+  }
+  :is(.app-wash, .prism-entry)
+    [data-slot="button"][data-variant="default"]:enabled:hover {
+    filter: drop-shadow(0 2px 5px var(--prism-edge));
+  }
+  .app-wash :is(h1, h2).font-heading,
+  .app-wash h1 {
+    letter-spacing: -0.032em;
+  }
+  .app-wash .card-lift:hover,
+  .app-wash [data-board-table]:hover {
+    border-color: var(--prism-edge);
+  }
+  .prism-chip {
+    /* Keep the measured interior tint of arbitrary user-defined colours. */
+    outline: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    outline-offset: -1px;
+  }
+
+  /* Work tiers use their semantic label colour. Board groups carry an
+     arbitrary user colour, so use it for the rule and texture only. */
+  .prism-band {
+    --band: var(--group-color, currentColor);
+    background:
+      repeating-linear-gradient(
+          117deg,
+          transparent 0 8px,
+          color-mix(in srgb, var(--band) 13%, transparent) 8px 9px
+        )
+        right / 19% 100% no-repeat,
+      linear-gradient(
+        100deg,
+        color-mix(in srgb, var(--band) 7%, transparent),
+        transparent 57%
+      );
+    box-shadow:
+      inset 2px 0 var(--band),
+      inset 0 1px color-mix(in srgb, var(--band) 13%, transparent);
+  }
+  .prism-gem {
+    transform: rotate(45deg) scale(0.87);
+    border-radius: 2px;
+    background-image: linear-gradient(
+      135deg,
+      rgb(255 255 255 / 38%),
+      transparent 55%
+    );
+    box-shadow: 0 0 9px color-mix(in srgb, var(--group-color) 56%, transparent);
+  }
+  .prism-band:hover .prism-gem {
+    box-shadow: 0 0 12px var(--group-color);
+  }
+  .prism-columns,
+  .prism-total,
+  .prism-timeline,
+  .app-wash main thead.bg-card,
+  .app-wash main thead th.bg-card,
+  .app-wash main [role="tab"][aria-selected="true"] {
+    background-image: linear-gradient(
+      103deg,
+      var(--prism-haze),
+      transparent 60%,
+      var(--prism-sheen)
+    );
+  }
+  .app-wash main [role="tab"][aria-selected="true"] > svg,
+  .app-wash .prism-active-view > [role="tab"] > svg {
+    color: var(--prism-ray);
+  }
+  .app-wash main table tbody tr:focus-within {
+    background-image: linear-gradient(90deg, var(--prism-haze), transparent);
+  }
+  .app-wash
+    main
+    :is(
+      [data-slot="input"],
+      [data-slot="textarea"],
+      [data-slot="input-group"]
+    ):not([aria-invalid="true"]):focus-within {
+    border-color: var(--ring);
+  }
+  .app-wash main :is(section, fieldset, ul).border.rounded-lg:not(.bg-surface),
+  .app-wash main .bg-surface-sunken.rounded-lg {
+    background-image: linear-gradient(
+      103deg,
+      var(--prism-sheen),
+      transparent 60%,
+      var(--prism-sheen)
+    );
+  }
+  [data-board-table] [data-selected="true"]:not(.shadow-drag) {
+    background-image: linear-gradient(
+      104deg,
+      var(--prism-haze),
+      transparent 72%
+    );
+    background-repeat: no-repeat;
+    box-shadow:
+      inset 0 1px var(--prism-edge),
+      inset 0 -1px var(--prism-edge);
+  }
+  [data-board-table] [data-selected="true"] > .sticky:not([data-peek="true"]) {
+    background-image: linear-gradient(90deg, var(--prism-haze), transparent);
+  }
+  .prism-tools :is([data-slot="input-group"], button.border),
+  .prism-active-view,
+  .prism-active-view > [role="tab"] {
+    border-radius: var(--radius-md);
+  }
+  .prism-active-view,
+  .prism-action {
+    background-image: linear-gradient(
+      112deg,
+      var(--prism-haze),
+      var(--prism-sheen)
+    );
+    border-color: var(--prism-edge);
+  }
+  .prism-action:hover,
+  .prism-active-view:hover {
+    border-color: var(--prism-ray);
+  }
+  .prism-beacon {
+    background-color: var(--prism-ray);
+    box-shadow: 0 0 8px var(--prism-ray);
+  }
+
+  .app-wash .prism-folder {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background-image:
+      var(--prism-glint),
+      radial-gradient(ellipse 62% 90% at 100% 0, var(--prism-haze), transparent);
+  }
+  /* Thin, stacked planes echo the cut in the Monolith mark. A single
+     pseudo-element per folder keeps the gallery cheap even at its cap. */
+  .prism-folder::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    z-index: -1;
+    top: -1rem;
+    right: 3%;
+    width: min(32%, 8rem);
+    height: 4.25rem;
+    transform: skewX(-30deg);
+    background: repeating-linear-gradient(
+      90deg,
+      var(--prism-ray) 0 1px,
+      transparent 1px 4px
+    );
+    mask-image: linear-gradient(120deg, transparent 6%, black 85%);
+    opacity: calc(0.42 * var(--prism-intensity));
+    transition: transform 400ms var(--ease-keystone);
+  }
+  .prism-folder:nth-child(3n + 2)::before {
+    clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%);
+    background: repeating-linear-gradient(
+      75deg,
+      var(--prism-tail) 0 1px,
+      transparent 1px 4px
+    );
+  }
+  .prism-folder:nth-child(3n)::before {
+    clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .prism-folder:hover::before {
+      transform: translateX(-0.45rem) skewX(-30deg) scale(1.06);
+    }
+  }
+  .prism-folder .bg-surface-muted > div,
+  .app-wash [data-prism-tone] .bg-surface-muted > div {
+    background-image: linear-gradient(90deg, rgb(0 0 0 / 18%), transparent);
+  }
+  .app-wash [data-prism-tone] {
+    --prism-glint: linear-gradient(
+      90deg,
+      transparent,
+      var(--metric, var(--prism-ray)) 22%,
+      transparent 85%
+    );
+  }
+  [data-prism-tone="green"] {
+    --metric: var(--status-green);
+  }
+  [data-prism-tone="orange"] {
+    --metric: var(--status-orange);
+  }
+  [data-prism-tone="yellow"] {
+    --metric: var(--status-yellow);
+  }
+  [data-prism-tone="red"] {
+    --metric: var(--status-red);
+  }
+  .prism-widget > :first-child {
+    background-image: linear-gradient(
+      112deg,
+      var(--prism-haze),
+      transparent 64%
+    );
+  }
+
+  /* The dock keeps its tab strip on the wash. The opaque panel below it
+     carries chrome-reset so the same conversation works on light frames. */
+  .prism-dock {
+    border-radius: var(--radius-lg);
+    outline: 1px solid var(--prism-edge);
+    outline-offset: -1px;
+  }
+  #app-dock-slot .prism-dock {
+    /* Preserve the dock's measured content width and resize targets. */
+    margin-block-end: 0.5rem;
+  }
+  .prism-mono {
+    filter: drop-shadow(0 0 7px var(--prism-edge));
+  }
+  [data-prism-query] {
+    background-image: linear-gradient(
+      125deg,
+      var(--prism-haze),
+      var(--prism-sheen)
+    );
+    border-color: var(--prism-edge);
+    border-end-end-radius: var(--radius-sm);
+  }
+  [data-prism-composer] {
+    border-color: var(--prism-edge);
+  }
+  [data-prism-composer]:focus-within {
+    border-color: var(--ring);
+    outline: 2px solid var(--prism-haze);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .prism-light::before {
+      transition: none;
+    }
+  }
+}

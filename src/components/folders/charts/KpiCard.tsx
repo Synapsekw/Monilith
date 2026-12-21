@@ -56,6 +56,7 @@ export function KpiCard({
   return (
     <div
       data-testid="kpi-card"
+      data-prism-tone={badge?.color ?? trend?.color ?? barColor}
       className={cn(
         "bg-surface hover:border-border-hover relative flex min-w-0 flex-col gap-2 rounded-lg border p-4",
         action?.expanded && "border-border-bright hover:border-border-bright",

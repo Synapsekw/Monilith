@@ -64,6 +64,7 @@ function Bubble({
     return (
       <div className="flex justify-end">
         <div
+          data-prism-query=""
           className={
             surface === "card"
               ? "bg-surface-muted max-w-[85%] rounded-lg border px-3.5 py-2 text-sm whitespace-pre-wrap"

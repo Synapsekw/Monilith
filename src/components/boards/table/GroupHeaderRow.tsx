@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { ChevronDown, ChevronRight, GripVertical } from "lucide-react";
 import type { useSortable } from "@dnd-kit/sortable";
 import type { Group } from "@/lib/boards/queries";
@@ -82,7 +83,10 @@ export function GroupHeaderRow({
       // sticky and rows scroll beneath it.
       className="group/grouphdr sticky top-[30px] z-30 flex h-[30px] w-full items-center bg-[color-mix(in_srgb,var(--color-brand)_8%,var(--color-surface))] pointer-coarse:top-11 pointer-coarse:h-11"
     >
-      <div className="sticky left-0 flex h-full w-[var(--board-viewport-w,100%)] min-w-0 items-center gap-1.5 px-2">
+      <div
+        style={{ "--group-color": group.color } as CSSProperties}
+        className="prism-band sticky left-0 flex h-full w-[var(--board-viewport-w,100%)] min-w-0 items-center gap-1.5 px-2"
+      >
         {selectAll}
         {canEdit && (
           <button
@@ -111,7 +115,7 @@ export function GroupHeaderRow({
         {/* Group colour, right next to the name it labels. */}
         <span
           aria-hidden
-          className="size-2 shrink-0 rounded-full"
+          className="prism-gem size-2 shrink-0 rounded-full"
           style={{ backgroundColor: group.color }}
         />
         {!canEdit ? (

@@ -30,6 +30,9 @@ vi.mock("@/components/ai/ask/AskChat", () => ({
     </div>
   ),
 }));
+// MonoTab mounts a router-dependent setup form. Here only its parent
+// panel and tab strip are under test, matching the AskChat stub above.
+vi.mock("@/components/mono/rail/MonoTab", () => ({ MonoTab: () => null }));
 vi.mock("./intelligence/IntelligenceTab", () => ({
   IntelligenceTab: () => (
     <div
@@ -92,6 +95,17 @@ function props(over: Partial<DockBodyProps> = {}): DockBodyProps {
 const ledger = () => screen.getByRole("button", { name: /^threads/i });
 
 describe("DockBody — band", () => {
+  it.each(["chat", "mono"] as const)(
+    "restores content colours inside the %s panel without resetting its tab strip",
+    (tab) => {
+      render(<DockBody {...props({ tab })} />);
+      expect(screen.getByRole("tabpanel")).toHaveClass(
+        "chrome-reset",
+        "bg-content-surface",
+      );
+      expect(screen.getByRole("tablist").closest(".chrome-reset")).toBeNull();
+    },
+  );
   it("puts the tile row, New and Close in one 56px band", () => {
     render(<DockBody {...props()} />);
     expect(screen.getByRole("banner")).toHaveClass("h-14");

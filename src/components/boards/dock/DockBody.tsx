@@ -217,7 +217,7 @@ export function DockBody({
           id="dock-panel-mono"
           role="tabpanel"
           aria-labelledby={dockTileId({ kind: "mono" })}
-          className="flex min-h-0 min-w-0 flex-1 flex-col"
+          className="prism-dock chrome-reset bg-content-surface flex min-h-0 min-w-0 flex-1 flex-col"
         >
           <MonoTab
             boardId={boardId}
@@ -234,7 +234,7 @@ export function DockBody({
           id="dock-panel-chat"
           role="tabpanel"
           aria-labelledby={dockTileId(chatTile)}
-          className="flex min-h-0 min-w-0 flex-1 flex-col"
+          className="prism-dock chrome-reset bg-content-surface flex min-h-0 min-w-0 flex-1 flex-col"
         >
           {/* Title row: the thread as a heading, who answers as a kicker. */}
           <div

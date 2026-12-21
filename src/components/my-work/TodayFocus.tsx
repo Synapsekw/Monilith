@@ -308,7 +308,7 @@ function Row({
       </Link>
       <div className="col-start-2 mt-1 flex items-center gap-1.5 sm:col-start-3 sm:mt-0">
         {item.status ? (
-          <span className="bg-surface-muted text-muted-foreground max-w-40 shrink-0 truncate rounded-sm px-2.5 py-0.5 text-xs font-medium">
+          <span className="prism-chip bg-surface-muted text-muted-foreground max-w-40 shrink-0 truncate rounded-sm px-2.5 py-0.5 text-xs font-medium">
             {item.status}
           </span>
         ) : null}
@@ -469,7 +469,7 @@ export function TodayFocus({
             <Link
               href="/ask?start=today"
               onClick={armAsk}
-              className="bg-surface hover:border-border-hover hover:bg-state-hover focus-visible:ring-ring ease-keystone group inline-flex h-8 items-center gap-2 rounded-[10px] border px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-[border-color,background-color,transform] outline-none focus-visible:ring-2 active:scale-[0.97]"
+              className="prism-action bg-surface hover:border-border-hover hover:bg-state-hover focus-visible:ring-ring ease-keystone group inline-flex h-8 items-center gap-2 rounded-[10px] border px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-[border-color,background-color,transform] outline-none focus-visible:ring-2 active:scale-[0.97]"
             >
               <AskAiMark className="text-primary ease-keystone size-4 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-[18deg]" />
               Ask about my day
@@ -519,7 +519,12 @@ export function TodayFocus({
                     aria-labelledby={headingId}
                     className="border-t first:border-t-0"
                   >
-                    <div className="bg-surface-sunken flex items-center justify-between gap-3 border-b py-1.5 pr-3.5 pl-3.5 sm:pl-4.5">
+                    <div
+                      className={cn(
+                        "prism-band bg-surface-sunken flex items-center justify-between gap-3 border-b py-1.5 pr-3.5 pl-3.5 sm:pl-4.5",
+                        TIERS[g.tier].text,
+                      )}
+                    >
                       <h3 id={headingId} className="contents">
                         <Kicker size="xs" className={TIERS[g.tier].text}>
                           {TIERS[g.tier].label}
