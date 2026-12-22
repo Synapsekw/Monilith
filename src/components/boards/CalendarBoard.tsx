@@ -1,5 +1,6 @@
 "use client";
 
+import { openItemUpdates as openItemPanel } from "@/components/boards/UpdateIndicator";
 import { memo, useState, useTransition, useMemo } from "react";
 import { toast } from "sonner";
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
@@ -70,18 +71,6 @@ function lastOfMonthISO(monthISO: string): string {
   const [y, m] = monthISO.split("-").map(Number);
   const d = new Date(Date.UTC(y, m, 0)); // day 0 of next month = last day
   return `${y}-${String(m).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
-}
-
-/**
- * Open the item detail panel by setting `?item=<id>` via the History API — no
- * RSC navigation, so the board page's queries don't re-run (mirrors how
- * `BoardTable`/`ViewSwitcher` set their params). {@link BoardViews} reads the
- * param and renders the panel.
- */
-function openItemPanel(itemId: string) {
-  const url = new URL(window.location.href);
-  url.searchParams.set("item", itemId);
-  window.history.pushState({}, "", url);
 }
 
 // Memoized for the same reason as BoardTable / KanbanBoard: it re-renders on

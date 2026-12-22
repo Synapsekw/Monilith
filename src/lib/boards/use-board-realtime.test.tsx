@@ -37,6 +37,28 @@ import { useBoardRealtime } from "./use-board-realtime";
 import { boardKey } from "./use-board-cache";
 
 describe("useBoardRealtime coalescing", () => {
+  it("refreshes the board's unread markers once per burst and on reconnect", () => {
+    const qc = new QueryClient();
+    const onUpdatesChanged = vi.fn();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    );
+    renderHook(() => useBoardRealtime("b1", { onUpdatesChanged }), { wrapper });
+    expect(subs.find((s) => s.table === "item_updates")?.filter).toBe(
+      "board_id=eq.b1",
+    );
+    act(() => {
+      handlers.get("item_updates")!({ eventType: "INSERT" });
+      handlers.get("item_updates")!({ eventType: "DELETE" });
+      vi.advanceTimersByTime(300);
+    });
+    expect(onUpdatesChanged).toHaveBeenCalledTimes(1);
+    act(() => {
+      statusCb!("CHANNEL_ERROR");
+      statusCb!("SUBSCRIBED");
+    });
+    expect(onUpdatesChanged).toHaveBeenCalledTimes(2);
+  });
   beforeEach(() => {
     vi.useFakeTimers();
     handlers.clear();

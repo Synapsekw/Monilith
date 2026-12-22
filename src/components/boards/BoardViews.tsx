@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+import {
+  UpdateIndicatorsProvider,
+  indicatorsKey,
+} from "@/lib/collaboration/update-indicators";
 
 import { BoardTable } from "@/components/boards/BoardTable";
 import { ItemPanel } from "@/components/boards/item-panel/ItemPanel";
@@ -90,6 +96,7 @@ const GanttBoard = dynamic(
 export function BoardViews({
   payload,
   members,
+  mentionableMembers,
   initialViewId,
   currentUserId,
   access,
@@ -99,6 +106,7 @@ export function BoardViews({
 }: {
   payload: BoardPayload;
   members: EditorMember[];
+  mentionableMembers?: readonly EditorMember[];
   initialViewId: string;
   currentUserId: string;
   access: BoardAccess;
@@ -108,7 +116,8 @@ export function BoardViews({
   /** board_visits.last_seen_at for the caller (null = first visit). Feeds "changed since". */
   lastSeenAt: string | null;
 }) {
-  useBoardCache(payload.board.id, payload);
+  const { data: currentBoard } = useBoardCache(payload.board.id, payload);
+  const qc = useQueryClient();
 
   // True only when this tree is the `/offline` route's replay of a cached
   // board (see offline-render-context.tsx). Gates the pieces below that are
@@ -138,6 +147,10 @@ export function BoardViews({
   const flash = useLwwFlash(presence);
   useBoardRealtime(payload.board.id, {
     onRemoteChange: flash.onRemoteChange,
+    onUpdatesChanged: () =>
+      void qc.invalidateQueries({
+        queryKey: indicatorsKey(payload.board.id, currentUserId),
+      }),
     enabled: !isOfflineRender,
   });
 
@@ -204,31 +217,35 @@ export function BoardViews({
   // The detail panel opens via `?item=` (History API → no RSC refetch, same as
   // `?view=`). The open item's name/fields come from the already-loaded cache.
   const openItemId = searchParams.get("item");
+  const targetUpdateId =
+    z.string().uuid().safeParse(searchParams.get("update")).data ?? null;
+  const items = currentBoard?.items ?? payload.items;
   const openItem = useMemo(
     () =>
-      openItemId
-        ? (payload.items.find((i) => i.id === openItemId) ?? null)
-        : null,
-    [openItemId, payload.items],
+      openItemId ? (items.find((i) => i.id === openItemId) ?? null) : null,
+    [openItemId, items],
   );
 
   const closeItem = useCallback(() => {
     const url = new URL(window.location.href);
     url.searchParams.delete("item");
+    url.searchParams.delete("update");
     window.history.pushState({}, "", url);
   }, []);
 
   // Stable projection for the (memoized) item panel.
-  const panelMembers = useMemo(
-    () =>
-      members.map((m) => ({
-        userId: m.userId,
-        fullName: m.fullName,
-        avatarUrl: m.avatarUrl,
-        mono: m.mono,
-      })),
-    [members],
-  );
+  const panelMembers = useMemo(() => {
+    // Keep authors and Monos available for existing comments. Only the
+    // current board's active human roster can be suggested for a new post.
+    const people = mentionableMembers ?? [];
+    const ids = new Set(people.map((m) => m.userId));
+    return [
+      ...people.map((m) => ({ ...m, mentionable: true })),
+      ...members
+        .filter((m) => !ids.has(m.userId))
+        .map((m) => ({ ...m, mentionable: !!m.mono?.directable })),
+    ];
+  }, [members, mentionableMembers]);
 
   // The first timeline view (views arrive ordered by position) decides which
   // dates the item panel's dependency section compares for "Late". Memoized
@@ -296,29 +313,37 @@ export function BoardViews({
         currentUserId={currentUserId}
       >
         <BoardPresenceProvider value={presenceValue}>
-          <OfflinePersistence userId={currentUserId} />
-          <BoardVisitTouch
+          <UpdateIndicatorsProvider
             boardId={payload.board.id}
+            userId={currentUserId}
             enabled={!isOfflineRender}
-          />
-          <IntelToneFrame>{view}</IntelToneFrame>
-          <PresenceFlashMessage message={flash.lastMessage} />
-          <ItemPanel
-            itemId={openItem?.id ?? null}
-            itemName={openItem?.name ?? ""}
-            orgId={payload.board.org_id}
-            boardId={payload.board.id}
-            boardName={payload.board.name}
-            timelineConfig={timelineConfig}
-            canEdit={canEdit}
-            currentUserId={currentUserId}
-            columns={payload.columns}
-            members={panelMembers}
-            cellMembers={members}
-            createdBy={openItem?.created_by ?? null}
-            createdAt={openItem?.created_at ?? null}
-            onClose={closeItem}
-          />
+          >
+            <OfflinePersistence userId={currentUserId} />
+            <BoardVisitTouch
+              boardId={payload.board.id}
+              enabled={!isOfflineRender}
+            />
+            <IntelToneFrame>{view}</IntelToneFrame>
+            <PresenceFlashMessage message={flash.lastMessage} />
+            <ItemPanel
+              key={targetUpdateId ?? "panel"}
+              targetUpdateId={targetUpdateId}
+              itemId={openItem?.id ?? null}
+              itemName={openItem?.name ?? ""}
+              orgId={payload.board.org_id}
+              boardId={payload.board.id}
+              boardName={payload.board.name}
+              timelineConfig={timelineConfig}
+              canEdit={canEdit}
+              currentUserId={currentUserId}
+              columns={payload.columns}
+              members={panelMembers}
+              cellMembers={members}
+              createdBy={openItem?.created_by ?? null}
+              createdAt={openItem?.created_at ?? null}
+              onClose={closeItem}
+            />
+          </UpdateIndicatorsProvider>
         </BoardPresenceProvider>
       </BoardIntelligenceProvider>
     </BoardViewPrefsProvider>

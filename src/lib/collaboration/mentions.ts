@@ -16,10 +16,12 @@ export type MonoMentionTarget = {
 export type MentionTarget = UserMentionTarget | MonoMentionTarget;
 
 export function mentionName(
-  member: Pick<UserMentionTarget, "fullName" | "email">,
+  member: Pick<UserMentionTarget, "fullName" | "email"> & { userId?: string },
 ): string {
   return (
-    member.fullName?.trim() || member.email?.split("@")[0]?.trim() || "Someone"
+    member.fullName?.trim() ||
+    member.email?.split("@")[0]?.trim() ||
+    (member.userId ? "member-" + member.userId.slice(0, 8) : "Someone")
   );
 }
 

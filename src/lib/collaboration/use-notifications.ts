@@ -77,6 +77,7 @@ export function useNotifications(userId: string, open = false) {
       );
     }
 
+    let disconnected = false;
     const channel = supabase
       .channel(`notifications:${userId}`)
       .on(
@@ -89,7 +90,16 @@ export function useNotifications(userId: string, open = false) {
         { event: "UPDATE", schema: "public", table: "notifications", filter },
         onUpdate,
       )
-      .subscribe();
+      .subscribe((status) => {
+        // Postgres Changes does not replay notifications missed while
+        // disconnected. Refresh the bounded list once when the bell rejoins.
+        if (status !== "SUBSCRIBED") {
+          disconnected = true;
+        } else if (disconnected) {
+          disconnected = false;
+          void qc.invalidateQueries({ queryKey: key });
+        }
+      });
 
     return () => {
       supabase.removeChannel(channel);

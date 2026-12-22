@@ -1,5 +1,6 @@
 "use client";
 
+import { UpdateIndicator } from "@/components/boards/UpdateIndicator";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { ChevronDown, ChevronRight, MoreHorizontal } from "lucide-react";
@@ -406,6 +407,7 @@ export function GanttRowItem({
         >
           {row.name}
         </span>
+        <UpdateIndicator itemId={row.itemId} name={row.name} />
         {row.hasChildren && row.childCount ? (
           <span className="text-muted-foreground text-2xs ml-1 shrink-0 tabular-nums">
             {row.childCount}

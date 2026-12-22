@@ -2662,6 +2662,39 @@ export type Database = {
           },
         ];
       };
+      item_update_reads: {
+        Row: {
+          item_id: string;
+          read_through: string;
+          user_id: string;
+        };
+        Insert: {
+          item_id: string;
+          read_through: string;
+          user_id: string;
+        };
+        Update: {
+          item_id?: string;
+          read_through?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "item_update_reads_item_id_fkey";
+            columns: ["item_id"];
+            isOneToOne: false;
+            referencedRelation: "item_facts";
+            referencedColumns: ["item_id"];
+          },
+          {
+            foreignKeyName: "item_update_reads_item_id_fkey";
+            columns: ["item_id"];
+            isOneToOne: false;
+            referencedRelation: "items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       item_updates: {
         Row: {
           author_id: string;
@@ -2675,6 +2708,7 @@ export type Database = {
           org_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           author_id: string;
           board_id: string;
@@ -4807,6 +4841,16 @@ export type Database = {
         Args: { p_board_id: string; p_org_id: string };
         Returns: boolean;
       };
+      board_mentionable_users: {
+        Args: { p_board_id: string; p_user_ids?: string[] };
+        Returns: {
+          avatar_url: string;
+          email: string;
+          full_name: string;
+          user_id: string;
+        }[];
+      };
+      board_update_indicators: { Args: { p_board_id: string }; Returns: Json };
       can_edit_board: { Args: { p_board_id: string }; Returns: boolean };
       can_edit_goal: { Args: { p_goal_id: string }; Returns: boolean };
       can_edit_member_capacity: {
@@ -5540,6 +5584,10 @@ export type Database = {
         Returns: boolean;
       };
       items_assigned_to: { Args: { p_user: string }; Returns: string[] };
+      mark_item_updates_read: {
+        Args: { p_item_id: string; p_update_id: string };
+        Returns: boolean;
+      };
       match_items: {
         Args: {
           p_board_id?: string;

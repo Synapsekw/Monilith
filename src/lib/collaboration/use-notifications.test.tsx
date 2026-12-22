@@ -38,6 +38,7 @@ vi.mock("@/lib/supabase/client", () => ({
 
 const mention = {
   id: "n1",
+  recipient_id: "viewer",
   kind: "mention",
   board_id: "b",
   item_id: "i",
@@ -77,6 +78,23 @@ beforeEach(() => {
 });
 
 describe("notification previews", () => {
+  it("recovers mentions missed during a realtime disconnect", async () => {
+    let status!: (event: string) => void;
+    channel.subscribe.mockImplementation((callback) => {
+      status = callback;
+    });
+    list.mockResolvedValueOnce({ data: [] });
+    const { result } = setup();
+    await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+    act(() => {
+      status("SUBSCRIBED");
+      status("CHANNEL_ERROR");
+      status("SUBSCRIBED");
+    });
+    await waitFor(() => expect(result.current.unread).toBe(1));
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
   it("batches only mentions in the open bell and keeps raw text and addresses out of the cache", async () => {
     list.mockResolvedValue({
       data: [
@@ -104,7 +122,7 @@ describe("notification previews", () => {
     expect(result.current.previews?.n2.snippet).toBe("a".repeat(120) + "…");
     expect(result.current.previews?.n3).toBeUndefined();
     expect(updates).toHaveBeenCalledWith("id", ["u1", "u2"]);
-    expect(authors).toHaveBeenCalledWith("id", ["a"]);
+    expect(authors).toHaveBeenCalledWith("id", ["a", "viewer"]);
     expect(from.mock.calls.flat()).toEqual([
       "notifications",
       "item_updates",
@@ -119,6 +137,28 @@ describe("notification previews", () => {
     await waitFor(() => expect(result.current.unread).toBe(2));
     expect(result.current.previews?.n1.author).toBe("Ann Davis");
     expect(updates).toHaveBeenCalledTimes(1);
+  });
+
+  it("updates the tagged recipient's email shortcut to their new profile name", async () => {
+    updates.mockResolvedValue({
+      data: [
+        {
+          ...update,
+          body_text: "Hi @mo.chen",
+          mentions: [{ kind: "user", userId: "viewer", label: "@mo.chen" }],
+        },
+      ],
+    });
+    authors.mockResolvedValue({
+      data: [
+        author,
+        { id: "viewer", full_name: "Mo Chen", email: "mo.chen@example.test" },
+      ],
+    });
+    const { result } = setup(true);
+    await waitFor(() =>
+      expect(result.current.previews?.n1.snippet).toBe("Hi @Mo Chen"),
+    );
   });
 
   it("drops the old preview when reopening after loss of access and skips author reads", async () => {

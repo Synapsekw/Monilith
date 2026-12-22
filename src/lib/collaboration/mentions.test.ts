@@ -85,7 +85,7 @@ describe("mentions", () => {
     expect(r.caret).toBe(r.text.length);
   });
 
-  it("mentions are people only", () => {
+  it("distinguishes accounts even if both the profile name and email are missing", () => {
     const t: MentionTarget = {
       kind: "user",
       userId: "u1",
@@ -93,7 +93,7 @@ describe("mentions", () => {
     };
     expect(mentionLabel(t)).toBe("@Mira Kovač");
     expect(mentionLabel({ kind: "user", userId: "u2", fullName: null })).toBe(
-      "@Someone",
+      "@member-u2",
     );
   });
 

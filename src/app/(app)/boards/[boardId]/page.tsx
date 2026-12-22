@@ -15,6 +15,7 @@ import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { loadBoardRoster } from "@/lib/monos/board-roster";
 import { withMonoMembers } from "@/lib/monos/members";
+import { listMentionableMembers } from "@/lib/collaboration/mention-roster";
 
 export default async function BoardPage({
   params,
@@ -40,6 +41,7 @@ export default async function BoardPage({
     latestRun,
     activeRoster,
     folderLevels,
+    mentionableMembers,
   ] = await Promise.all([
     getBoardPayload(boardId),
     supabase
@@ -79,6 +81,7 @@ export default async function BoardPage({
     // wave that already exists; primary-key lookups on folder_boards and
     // folder_members.
     listMyFolderBoardLevels(supabase, [boardId]),
+    listMentionableMembers(supabase, boardId),
   ]);
   // Opening the app (`/`) lands here straight from the proxy on the strength
   // of the last-board cookie, which the proxy cannot check against the DB. If
@@ -140,6 +143,7 @@ export default async function BoardPage({
         )}
         <BoardViews
           payload={payload}
+          mentionableMembers={mentionableMembers}
           members={boardMembers}
           initialViewId={selectedViewId}
           currentUserId={user.id}
