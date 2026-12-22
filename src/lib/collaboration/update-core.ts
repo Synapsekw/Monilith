@@ -3,11 +3,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fail, type ActionResult } from "@/lib/actions/result";
 import type { Database, Json } from "@/types/database.types";
 import type { AddUpdateInput } from "@/lib/validations/collaboration-actions";
+import { listMentionableUserIds } from "./mention-roster";
 import { keepOwnMonoMentions } from "@/lib/collaboration/mentions";
 
 /**
  * The single implementation of "post an update (comment) on an item": derives
- * org/board from the item under RLS, applies the Mono mention rule, inserts
+ * org/board from the item under RLS, validates mention targets, inserts
  * the `item_updates` row and fans out one notification per mentioned person.
  *
  * The client AND the actor are injected, exactly like `upsertCellCore` and
@@ -32,24 +33,32 @@ export async function addUpdateCore(
     .maybeSingle();
   if (itemErr || !item) return fail("Item not found.");
 
-  // Mentions vs Monos (Personal Monos spec §4). One bounded read (≤20 ids on
-  // the monos PK, org-scoped by RLS and the filter) tells which mentioned ids
-  // are Monos: a Mono is never stored as a user mention (no notification, no
-  // Plan 2B ambiguity), and only the author's own Mono is kept as a Mono
-  // mention. Skipped entirely when nothing is mentioned. A failed read keeps
-  // no Mono mention (fails closed).
+  // The picker can be stale, and MCP can supply arbitrary IDs. Validate both
+  // kinds in parallel, skipping reads for absent kinds. A failed check drops
+  // that kind's tags while preserving the author's text.
   let mentions = input.mentions;
   if (mentions.length > 0) {
-    const { data: monoRows } = await supabase
-      .from("monos")
-      .select("user_id, owner_id")
-      .eq("org_id", item.org_id)
-      .in("user_id", [...new Set(mentions.map((m) => m.userId))]);
-    const rows = monoRows ?? [];
-    const monoIds = new Set(rows.map((r) => r.user_id));
+    const users = mentions
+      .filter((m) => m.kind === "user")
+      .map((m) => m.userId);
+    const monos = mentions
+      .filter((m) => m.kind === "mono")
+      .map((m) => m.userId);
+    const [eligible, { data: monoRows }] = await Promise.all([
+      listMentionableUserIds(supabase, item.board_id, users),
+      monos.length
+        ? supabase
+            .from("monos")
+            .select("user_id, owner_id")
+            .eq("org_id", item.org_id)
+            .in("user_id", monos)
+        : { data: [] },
+    ]);
     mentions = keepOwnMonoMentions(
-      mentions.filter((m) => !(m.kind === "user" && monoIds.has(m.userId))),
-      rows.filter((r) => r.owner_id === actorId).map((r) => r.user_id),
+      mentions.filter((m) => m.kind === "mono" || eligible.includes(m.userId)),
+      (monoRows ?? [])
+        .filter((r) => r.owner_id === actorId)
+        .map((r) => r.user_id),
     );
   }
 
@@ -68,8 +77,6 @@ export async function addUpdateCore(
   if (error || !data) return fail(error?.message ?? "Could not post update.");
 
   // Fan out one notification per mentioned member (deduped, excluding self).
-  // Humans only: a non-user target has no `profiles` row, so a notification
-  // row for one would be undeliverable.
   const recipients = [
     ...new Set(mentions.filter((m) => m.kind === "user").map((m) => m.userId)),
   ].filter((id) => id !== actorId);
