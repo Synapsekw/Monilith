@@ -120,8 +120,12 @@ describe("page-region scrollers reserve the scrollbar gutter", () => {
         "src/components/my-work/MyWorkSkeleton.tsx",
       ],
       [
-        "src/components/portfolios/PortfolioGrid.tsx",
-        "src/components/portfolios/PortfolioGridSkeleton.tsx",
+        "src/components/portfolios/PortfoliosView.tsx",
+        "src/components/portfolios/PortfoliosSkeleton.tsx",
+      ],
+      [
+        "src/components/portfolios/PortfolioView.tsx",
+        "src/components/portfolios/PortfoliosSkeleton.tsx",
       ],
       [
         "src/components/time/TimeCard.tsx",

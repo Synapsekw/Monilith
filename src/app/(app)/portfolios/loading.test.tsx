@@ -10,9 +10,8 @@ describe("PortfoliosLoading", () => {
     expect(status.getAttribute("aria-label")).toMatch(/^Loading/);
   });
 
-  it("renders the 9-column sticky table placeholders", () => {
+  it("holds the place of the cards", () => {
     render(<PortfoliosLoading />);
-    expect(screen.getAllByTestId("portfolio-col-skeleton").length).toBe(9);
-    expect(screen.getAllByTestId("portfolio-row-skeleton").length).toBe(8);
+    expect(screen.getAllByTestId("portfolio-card-skeleton")).toHaveLength(4);
   });
 });

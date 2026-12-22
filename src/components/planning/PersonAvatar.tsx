@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 export type PlanningPerson = {
   fullName: string | null;
-  email: string | null;
+  email?: string | null;
   avatarUrl: string | null;
 };
 

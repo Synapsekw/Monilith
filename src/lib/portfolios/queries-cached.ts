@@ -7,7 +7,12 @@ import { warnIfAtCap } from "@/lib/supabase/cap-warning";
 
 const FOLDER_MEMBERSHIPS_LIMIT = 500;
 
-export type ReadableBoard = { id: string; name: string; workspaceId: string };
+export type ReadableBoard = {
+  id: string;
+  name: string;
+  workspaceId: string;
+  orgId: string;
+};
 
 /**
  * Cached `listReadableBoards`. `userId` is read OUTSIDE this scope and passed in
@@ -49,7 +54,7 @@ export async function listReadableBoardsCached(
   const [own, shared, memberships] = await Promise.all([
     supabase
       .from("boards")
-      .select("id, name, workspace_id")
+      .select("id, name, workspace_id, org_id")
       .eq("created_by", userId)
       .in("org_id", orgIds)
       // Every capped read has a total order: the cut past the cap must be the
@@ -117,20 +122,30 @@ export async function listReadableBoardsCached(
   );
 
   const byId = new Map<string, ReadableBoard>();
-  for (const b of own.data ?? []) {
-    byId.set(b.id, { id: b.id, name: b.name, workspaceId: b.workspace_id });
-  }
+  const add = (b: {
+    id: string;
+    name: string;
+    workspace_id: string;
+    org_id: string;
+  }) =>
+    byId.set(b.id, {
+      id: b.id,
+      name: b.name,
+      workspaceId: b.workspace_id,
+      orgId: b.org_id,
+    });
+  for (const b of own.data ?? []) add(b);
   for (const r of shared.data ?? []) {
     const b = r.boards;
     if (b && orgIds.includes(b.org_id)) {
-      byId.set(b.id, { id: b.id, name: b.name, workspaceId: b.workspace_id });
+      add(b);
     }
   }
   for (const r of viaFolder.data ?? []) {
     const b = r.boards;
     // The board must sit in the same org as the folder grant that reaches it.
     if (b && b.org_id === orgByFolder.get(r.folder_id)) {
-      byId.set(b.id, { id: b.id, name: b.name, workspaceId: b.workspace_id });
+      add(b);
     }
   }
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));

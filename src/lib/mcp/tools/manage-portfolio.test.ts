@@ -36,16 +36,20 @@ function client(opts: {
           }),
         }),
         delete: () => ({
-          eq: async (_col: string, id: unknown) => {
-            opts.onDelete?.(id);
-            return { error: null };
-          },
+          eq: (_col: string, id: unknown) => ({
+            select: async () => {
+              opts.onDelete?.(id);
+              return { data: [{ id }], error: null };
+            },
+          }),
         }),
         update: (patch: Record<string, unknown>) => ({
-          eq: async () => {
-            opts.onUpdate?.(patch);
-            return { error: null };
-          },
+          eq: (_col: string, id: unknown) => ({
+            select: async () => {
+              opts.onUpdate?.(patch);
+              return { data: [{ id }], error: null };
+            },
+          }),
         }),
       };
     },

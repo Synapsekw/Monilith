@@ -50,8 +50,8 @@ describe("listReadableBoardsCached", () => {
     tables = {
       org_members: [{ org_id: "org-1" }],
       boards: [
-        { id: "b2", name: "Zeta", workspace_id: "ws1" },
-        { id: "b1", name: "Alpha", workspace_id: "ws1" },
+        gb("b2", "Zeta", "ws1", "org-1"),
+        gb("b1", "Alpha", "ws1", "org-1"),
       ],
       // duplicate of an owned board + a granted board + a foreign-org grant
       board_members: [
@@ -75,9 +75,9 @@ describe("listReadableBoardsCached", () => {
       READABLE_BOARDS_LIMIT,
     ]);
     expect(boards).toEqual([
-      { id: "b1", name: "Alpha", workspaceId: "ws1" },
-      { id: "b3", name: "Mid", workspaceId: "ws2" },
-      { id: "b2", name: "Zeta", workspaceId: "ws1" },
+      { id: "b1", name: "Alpha", workspaceId: "ws1", orgId: "org-1" },
+      { id: "b3", name: "Mid", workspaceId: "ws2", orgId: "org-1" },
+      { id: "b2", name: "Zeta", workspaceId: "ws1", orgId: "org-1" },
     ]);
   });
 
@@ -97,7 +97,7 @@ describe("listReadableBoardsCached", () => {
     };
 
     expect(await listReadableBoardsCached("u1")).toEqual([
-      { id: "b9", name: "Plan", workspaceId: "ws1" },
+      { id: "b9", name: "Plan", workspaceId: "ws1", orgId: "org-1" },
     ]);
     expect(calls).toContainEqual(["folder_members", "eq", "user_id", "u1"]);
     expect(calls).toContainEqual(["folder_members", "in", "org_id", ["org-1"]]);

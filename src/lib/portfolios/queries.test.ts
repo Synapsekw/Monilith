@@ -32,6 +32,7 @@ vi.mock("@/lib/org/visible-roster", () => ({
 import {
   getBoardStatusColumns,
   getPortfolio,
+  getPortfolioIndex,
   getPortfolioRows,
   listPortfolios,
   listPortfoliosCore,
@@ -168,7 +169,86 @@ function rowsClient(over: {
   };
 }
 
+describe("getPortfolioIndex", () => {
+  const listed = [
+    { id: "p1", org_id: "org-1", name: "Launch", description: "Q1" },
+    { id: "p2", org_id: "org-2", name: "Empty", description: null },
+  ];
+  const board = {
+    id: "pb1",
+    board_id: "b1",
+    position: 1,
+    owner_user_id: null,
+    priority: null,
+    budget: 10,
+    health_override: null,
+    status_note: null,
+    done_column_id: "c1",
+    name: "Billing",
+    total_items: 4,
+    done_items: 4,
+    timeline_start: null,
+    timeline_end: null,
+    overdue_items: 0,
+  };
+  const client = (packed: unknown) =>
+    ({
+      from: () => makeChain(listed),
+      rpc: async () => packed,
+    }) as never;
+
+  it("joins each portfolio with its boards, readable or not", async () => {
+    vi.mocked(createClient).mockResolvedValueOnce(
+      client({
+        data: [
+          {
+            portfolio_id: "p1",
+            can_edit: true,
+            boards: [
+              board,
+              { ...board, id: "pb2", board_id: "b2", name: null },
+            ],
+          },
+        ],
+        error: null,
+      }),
+    );
+    const [launch, empty] = await getPortfolioIndex("2026-12-22");
+    expect(launch).toMatchObject({ name: "Launch", canEdit: true });
+    expect(launch!.rows.map((r) => [r.boardId, r.readable])).toEqual([
+      ["b1", true],
+      ["b2", false],
+    ]);
+    // Not in the packed value: shown without boards and without edit controls.
+    expect(empty).toMatchObject({ canEdit: false, rows: [] });
+  });
+
+  it("throws when the totals cannot be read, instead of showing zeros", async () => {
+    vi.mocked(createClient).mockResolvedValueOnce(
+      client({ data: null, error: { message: "timeout" } }),
+    );
+    await expect(getPortfolioIndex("2026-12-22")).rejects.toThrow(/timeout/);
+  });
+});
+
 describe("getPortfolioRows", () => {
+  it("offers editing only when the database says yes", async () => {
+    for (const [answer, expected] of [
+      [true, true],
+      [false, false],
+      [null, false],
+    ] as const) {
+      vi.mocked(createClient).mockResolvedValue({
+        ...rowsClient({}),
+        rpc: async (fn: string) =>
+          fn === "can_edit_portfolio"
+            ? { data: answer, error: null }
+            : { data: [], error: null },
+      } as never);
+      expect((await getPortfolioRows("p1"))?.canEdit).toBe(expected);
+    }
+  });
+
   it("fires portfolio, placements, and rollup concurrently (single stage before members)", async () => {
     const order: string[] = [];
     // The portfolio read (maybeSingle) resolves on a deferred promise;

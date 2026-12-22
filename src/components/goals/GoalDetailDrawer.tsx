@@ -100,7 +100,7 @@ export function GoalDetailDrawer({
               otherOrgName={
                 goal.orgId === activeOrgId
                   ? null
-                  : (orgNames[goal.orgId] ?? "another organisation")
+                  : (orgNames[goal.orgId] ?? "another organization")
               }
               onClose={close}
               onOpenGoal={open}

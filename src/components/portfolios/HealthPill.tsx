@@ -1,35 +1,39 @@
-import { StatusPill, type StatusPillColor } from "@/components/ui/status-pill";
-import type { PortfolioHealth } from "@/lib/portfolios/types";
+import { PLAN_HEALTH } from "@/components/planning/health";
+import { StatusPill } from "@/components/ui/status-pill";
+import {
+  automaticHealth,
+  boardHealth,
+  healthDiffers,
+} from "@/lib/portfolios/view";
+import type { PortfolioRow } from "@/lib/portfolios/types";
 
-const LABEL: Record<PortfolioHealth, string> = {
-  on_track: "On track",
-  at_risk: "At risk",
-  off_track: "Off track",
-};
-// On the sanctioned --status-* palette (was a forked raw emerald/amber/red
-// map): on-track=green, at-risk=yellow, off-track=red.
-const COLOR: Record<PortfolioHealth, StatusPillColor> = {
-  on_track: "green",
-  at_risk: "yellow",
-  off_track: "red",
-};
-
+/** A board's health; with `explain`, a line when it was set by hand and pace
+ *  says something else. */
 export function HealthPill({
-  health,
-  isAuto,
+  row,
+  explain = false,
 }: {
-  health: PortfolioHealth | null;
-  isAuto: boolean;
+  row: PortfolioRow;
+  explain?: boolean;
 }) {
-  if (!health) return <span className="text-muted-foreground text-xs">—</span>;
+  const health = boardHealth(row);
+  if (health === null)
+    return (
+      <span className="text-muted-foreground text-xs whitespace-nowrap">
+        {row.readable ? "No data yet" : "Hidden"}
+      </span>
+    );
+  const auto = automaticHealth(row);
   return (
-    <StatusPill color={COLOR[health]} variant="soft" className="gap-1">
-      {LABEL[health]}
-      {isAuto ? (
-        <span className="opacity-60" title="Auto (from pace)">
-          ·auto
+    <>
+      <StatusPill color={PLAN_HEALTH[health].color} variant="soft">
+        {PLAN_HEALTH[health].label}
+      </StatusPill>
+      {explain && healthDiffers(row) && auto ? (
+        <span className="text-muted-foreground text-2xs block whitespace-nowrap">
+          Set by hand. Pace says {PLAN_HEALTH[auto].label.toLowerCase()}
         </span>
       ) : null}
-    </StatusPill>
+    </>
   );
 }

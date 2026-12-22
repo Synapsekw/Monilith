@@ -101,6 +101,7 @@ export function mergeRows(
       return {
         ...p,
         name: r?.name ?? "(no access)",
+        readable: r !== undefined,
         totalItems,
         doneItems,
         progressPct: pct,
