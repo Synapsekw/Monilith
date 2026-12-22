@@ -22,6 +22,7 @@ vi.mock("./ViewSwitcher", () => ({
 // BoardHeader now renders the real ImportWizard (Task 15's entry point). It
 // calls useRouter() and the spreadsheet Server Actions — mock both so the
 // dialog can open in this render tree without a Next router/server context.
+const exportBoard = vi.fn();
 const push = vi.fn();
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -31,6 +32,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/boards/spreadsheet-actions", () => ({
   previewImport: vi.fn(),
   commitImport: vi.fn(),
+  exportBoard: (...args: unknown[]) => exportBoard(...args),
 }));
 
 // The Automations dialog pulls in Server Actions (and TanStack Query) that are
@@ -121,6 +123,34 @@ beforeEach(() => {
 });
 
 describe("BoardHeader", () => {
+  it("keeps report and export in the menu for narrow screens", async () => {
+    exportBoard.mockResolvedValue({ ok: false, error: "nope" });
+    renderHeader(
+      <BoardHeader
+        boardId="b1"
+        boardName="Sprint backlog"
+        board={BOARD}
+        views={views}
+        selectedViewId="v1"
+        access="viewer"
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Report" })).toHaveAttribute(
+      "href",
+      "/boards/b1/reports",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "More board actions" }),
+    );
+    expect(
+      await screen.findByRole("menuitem", { name: "Report" }),
+    ).toHaveAttribute("href", "/boards/b1/reports");
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Export to Excel" }),
+    );
+    expect(exportBoard).toHaveBeenCalledWith({ boardId: "b1", format: "xlsx" });
+  });
+
   it("renames the board when the title is edited", async () => {
     renderHeader(
       <BoardHeader
@@ -300,7 +330,7 @@ describe("BoardHeader", () => {
 
     const title = screen.getByRole("button", { name: "Sprint backlog" });
     expect(title.className).toContain("h-7");
-    expect(title.className).toContain("items-center");
+    expect(title.className).toContain("leading-7");
     // Page-title scale (20px bold) — and it must still truncate a long name.
     expect(title).toHaveClass(
       "text-xl",
@@ -325,7 +355,7 @@ describe("BoardHeader", () => {
 
     const heading = screen.getByRole("heading", { name: "Sprint backlog" });
     expect(heading.className).toContain("h-7");
-    expect(heading.className).toContain("items-center");
+    expect(heading.className).toContain("leading-7");
     expect(heading).toHaveClass(
       "text-xl",
       "font-bold",

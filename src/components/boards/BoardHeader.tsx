@@ -4,7 +4,9 @@ import { useContext, useEffect, useMemo, useState, useTransition } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { toast } from "sonner";
 import {
+  Download,
   Eye,
   FileText,
   ListChecks,
@@ -22,7 +24,7 @@ import { ViewSwitcher } from "@/components/boards/ViewSwitcher";
 import { BoardToolbar } from "@/components/boards/BoardToolbar";
 import { IntelligenceStrip } from "@/components/boards/IntelligenceStrip";
 import { BoardPresenceBar } from "@/components/boards/presence/BoardPresenceBar";
-import { ExportMenu } from "@/components/boards/ExportMenu";
+import { ExportMenu, useBoardExport } from "@/components/boards/ExportMenu";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -169,6 +171,9 @@ export function BoardHeader({
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(boardName);
   const [isPending, startTransition] = useTransition();
+  const { handleExport } = useBoardExport(boardId, (message) =>
+    toast.error("Couldn't export the board.", { description: message }),
+  );
   const [automationsOpen, setAutomationsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -255,9 +260,10 @@ export function BoardHeader({
 
   return (
     <>
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-6 py-2">
+      {/* Wide: one row. Narrow: title and actions, then views and tools. */}
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-2 md:px-6 lg:flex">
         {/* Title — compact, editable in place (stable h-7 line box). */}
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2 lg:min-w-32">
           {editing && !isViewer ? (
             <Input
               autoFocus
@@ -279,7 +285,7 @@ export function BoardHeader({
             />
           ) : isViewer ? (
             <h1
-              className={cn(PAGE_TITLE_CLASS, "flex h-7 items-center truncate")}
+              className={cn(PAGE_TITLE_CLASS, "h-7 min-w-0 truncate leading-7")}
             >
               {boardName}
             </h1>
@@ -289,7 +295,7 @@ export function BoardHeader({
               onClick={openRename}
               className={cn(
                 PAGE_TITLE_CLASS,
-                "hover:text-muted-foreground focus-visible:ring-ring ease-keystone flex h-7 items-center truncate rounded-sm text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                "hover:text-muted-foreground focus-visible:ring-ring ease-keystone h-7 min-w-0 truncate rounded-sm text-left leading-7 transition-colors focus-visible:ring-2 focus-visible:outline-none",
               )}
             >
               {boardName}
@@ -304,37 +310,60 @@ export function BoardHeader({
         </div>
 
         {/* Divider + inline view tabs. */}
-        <span className="bg-border h-4 w-px shrink-0" aria-hidden />
-        <ViewSwitcher
-          boardId={boardId}
-          views={views}
-          selectedViewId={selectedViewId}
-          canEdit={!isViewer}
+        <span
+          className="bg-border hidden h-4 w-px shrink-0 lg:block"
+          aria-hidden
         />
+        <div
+          className={cn(
+            "order-3 flex min-w-0 lg:order-none",
+            !filterable && "col-span-2",
+          )}
+        >
+          <ViewSwitcher
+            boardId={boardId}
+            views={views}
+            selectedViewId={selectedViewId}
+            canEdit={!isViewer}
+          />
+        </div>
 
-        {/* Right control cluster — filter/search toolbar, presence, primary Share,
-          and an overflow menu for the low-frequency board actions. */}
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-          {/* Filter / sort / search. In-page client state mirrored to the URL
+        {/* Filter / sort / search. In-page client state mirrored to the URL
             (History API) — 0 server round-trips; Table + Kanban read the same
             URL state and narrow/order the loaded cache in memory. */}
-          {filterable ? (
+        {filterable ? (
+          <div className="order-4 lg:order-none lg:ml-auto">
             <BoardToolbar
               columns={columns}
               members={members}
               currentUserId={currentUserId}
             />
-          ) : null}
+          </div>
+        ) : null}
+
+        {/* Presence, primary Share, and an overflow menu for the low-frequency
+            board actions. */}
+        <div
+          className={cn(
+            "order-2 flex shrink-0 items-center justify-end gap-1 lg:order-none",
+            !filterable && "lg:ml-auto",
+          )}
+        >
           <BoardPresenceBar />
-          {/* Export is a read — allowed for viewers. Icon-only to stay compact. */}
-          <ExportMenu boardId={boardId} iconOnly />
-          {/* Reports — a read surface (list + builder). Navigates to a real page,
-            so a plain Link (not in-page state) is correct here. */}
-          <Button type="button" variant="ghost" size="sm" asChild>
-            <Link href={`/boards/${boardId}/reports`}>
-              <FileText className="size-3.5" /> Report
-            </Link>
-          </Button>
+          {/* Export and Report are reads, so viewers get them too. Below `lg`
+            both live in the "…" menu instead. */}
+          <div className="hidden items-center gap-1 lg:flex">
+            <ExportMenu boardId={boardId} iconOnly />
+            <Button type="button" variant="ghost" size="icon" asChild>
+              <Link
+                href={`/boards/${boardId}/reports`}
+                aria-label="Report"
+                title="Report"
+              >
+                <FileText className="size-4" />
+              </Link>
+            </Button>
+          </div>
           {isOwner ? (
             <Button
               type="button"
@@ -345,7 +374,8 @@ export function BoardHeader({
               onFocus={prefetchShareDialog}
               onClick={() => setShareOpen(true)}
             >
-              <UserPlus className="size-3.5" /> Share
+              <UserPlus className="size-3.5" />
+              <span className="max-sm:hidden">Share</span>
             </Button>
           ) : null}
           <DropdownMenu
@@ -364,6 +394,24 @@ export function BoardHeader({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild className="lg:hidden">
+                <Link href={`/boards/${boardId}/reports`}>
+                  <FileText className="size-3.5" /> Report
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="lg:hidden"
+                onSelect={() => handleExport("xlsx")}
+              >
+                <Download className="size-3.5" /> Export to Excel
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="lg:hidden"
+                onSelect={() => handleExport("csv")}
+              >
+                <Download className="size-3.5" /> Export to CSV
+              </DropdownMenuItem>
+              <DropdownMenuSeparator className="lg:hidden" />
               <DropdownMenuItem onSelect={() => setAutomationsOpen(true)}>
                 <Zap className="size-3.5" /> Automations
               </DropdownMenuItem>

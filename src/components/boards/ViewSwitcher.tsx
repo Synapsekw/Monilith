@@ -70,7 +70,8 @@ export function ViewSwitcher({
     <div
       role="tablist"
       aria-label="Board views"
-      className="flex items-center gap-1"
+      // Many views scroll sideways inside the row instead of pushing the page.
+      className="flex min-w-0 [scrollbar-width:none] items-center gap-1 overflow-x-auto"
     >
       {views.map((view) => (
         <ViewTab
@@ -165,9 +166,9 @@ function ViewTab({
     startTransition(async () => {
       const res = await deleteBoardView({ viewId: view.id });
       if (!res.ok) return;
-      // Only navigate away when deleting the currently selected view; deleting a
-      // non-selected tab drops it in place and keeps the user where they are.
-      if (selected && firstOtherViewId) {
+      // Options are on the selected view only, so the view just deleted is the
+      // one on screen: move to a remaining one.
+      if (firstOtherViewId) {
         router.push(`/boards/${boardId}?view=${firstOtherViewId}`);
       } else {
         router.refresh();
@@ -201,7 +202,7 @@ function ViewTab({
   return (
     <div
       className={cn(
-        "group/tab ease-keystone flex items-center rounded-full border transition-colors",
+        "group/tab ease-keystone flex shrink-0 items-center rounded-full border transition-colors",
         selected
           ? "prism-active-view bg-surface-muted border-border-bright"
           : "hover:border-border border-transparent",
@@ -219,14 +220,16 @@ function ViewTab({
             : "text-muted-foreground hover:text-foreground",
           pending && "opacity-60",
           // No options button after the label: even out the pill's padding.
-          !canEdit && "pr-3",
+          !(canEdit && selected) && "pr-3",
         )}
       >
         <KindIcon kind={view.kind} />
-        <span className="truncate">{view.name}</span>
+        <span className="whitespace-nowrap">{view.name}</span>
       </button>
 
-      {canEdit && (
+      {/* Only the view you are on carries its options: one "…" per tab was
+          most of the row's noise. */}
+      {canEdit && selected && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -235,10 +238,7 @@ function ViewTab({
               size="icon-xs"
               aria-label={`View options for ${view.name}`}
               disabled={pending}
-              className={cn(
-                "mr-0.5 size-6",
-                selected && "text-foreground hover:bg-foreground/10",
-              )}
+              className="text-foreground hover:bg-foreground/10 mr-0.5 size-6"
             >
               <MoreHorizontal aria-hidden />
             </Button>
