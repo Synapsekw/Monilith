@@ -287,7 +287,10 @@ describe("ColumnHeader — Quiet Grid", () => {
     const header = container.firstElementChild as HTMLElement;
     const classes = header.className.split(/\s+/);
     expect(header.className).not.toMatch(/\bborder-l\b/);
-    expect(classes).toContain("px-6");
+    // The controls only show on hover or focus, so only then do they take room.
+    expect(classes).toContain("px-1.5");
+    expect(classes).toContain("group-hover/col:px-6");
+    expect(classes).toContain("focus-within:px-6");
     expect(classes).toContain("justify-center");
     expect(classes).toContain("h-full");
     expect(classes).not.toContain("pt-3.5");

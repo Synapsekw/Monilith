@@ -85,7 +85,7 @@ export function GroupHeaderRow({
     >
       <div
         style={{ "--group-color": group.color } as CSSProperties}
-        className="prism-band sticky left-0 flex h-full w-[var(--board-viewport-w,100%)] min-w-0 items-center gap-1.5 px-2"
+        className="sticky left-0 flex h-full w-[var(--board-viewport-w,100%)] min-w-0 items-center gap-1.5 px-2 shadow-[inset_2px_0_var(--group-color)]"
       >
         {selectAll}
         {canEdit && (

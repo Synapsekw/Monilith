@@ -56,8 +56,8 @@ const CHIP_GAP = 4;
 /** MemberAvatar `size-6`, and the `gap-1.5` before the name. */
 const AVATAR = 24;
 const AVATAR_GAP = 6;
-/** Stacked avatars overlap by `-ml-2`: each extra disc adds 24 − 8. */
-const AVATAR_STACK_STEP = 16;
+/** Several avatars sit side by side with `ml-1`: each extra disc adds 24 + 4. */
+const AVATAR_STACK_STEP = 28;
 /** PeopleCell shows at most four discs (three avatars + "+N"). */
 const MAX_STACKED_AVATARS = 4;
 /** The "Agent" chip after a Mono's name, with its gap. */

@@ -133,9 +133,10 @@ export function ColumnHeader({
       className={cn(
         // px-6 = the 24px HEADER_CHROME reserves on each side of the label
         // (fit-column-width.ts): 4px inset + 16px control + 4px gap. The grip
-        // and menu are absolutely pinned inside it, so the label is centered
-        // on the column. Coarse pointers keep the in-flow grip, label, menu.
-        "group/col relative flex h-full min-w-0 items-center justify-center px-6 pointer-coarse:justify-start pointer-coarse:gap-1 pointer-coarse:px-2",
+        // and menu are absolutely pinned inside it and only show on hover or
+        // focus, so at rest a narrow column gives that room to its name. Both
+        // sides change together: the label stays centered and does not move. Coarse pointers keep the in-flow grip, label, menu.
+        "group/col relative flex h-full min-w-0 items-center justify-center px-1.5 group-hover/col:px-6 focus-within:px-6 pointer-coarse:justify-start pointer-coarse:gap-1 pointer-coarse:px-2",
         reorder?.isDragging && "bg-surface shadow-drag z-auto",
       )}
     >
@@ -167,6 +168,7 @@ export function ColumnHeader({
           )}
           <Kicker
             size="xs"
+            title={column.name}
             className="min-w-0 truncate text-center opacity-[0.74] transition-opacity group-hover/col:opacity-100"
           >
             {column.name}

@@ -74,7 +74,11 @@ describe("FooterCell", () => {
         onChange={() => {}}
       />,
     );
-    expect(screen.getByText("Summary")).toBeInTheDocument();
+    // Named for assistive tech, but nothing repeats "Summary" along the row.
+    expect(
+      screen.getByRole("button", { name: "Add summary" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Summary")).not.toBeInTheDocument();
 
     rerender(
       <FooterCell
@@ -85,7 +89,7 @@ describe("FooterCell", () => {
         onChange={() => {}}
       />,
     );
-    expect(screen.queryByText("Summary")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("offers the allowed aggregations and clears via None", async () => {

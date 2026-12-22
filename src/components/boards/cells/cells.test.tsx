@@ -342,22 +342,30 @@ describe("cell renderers (read-only, 2a)", () => {
   });
 
   it("DateCell shows the formatted date", () => {
-    render(<DateCell value={{ date: "2026-06-15" }} settings={{}} />);
-    expect(screen.getByText(/2026/)).toBeInTheDocument();
+    render(<DateCell value={{ date: "2020-06-15" }} settings={{}} />);
+    expect(screen.getByText("Jun 15, 2020")).toBeInTheDocument();
+  });
+
+  it("DateCell leaves out the year when it is the current one", () => {
+    const year = new Date().getUTCFullYear();
+    render(<DateCell value={{ date: `${year}-06-15` }} settings={{}} />);
+    expect(screen.getByText("Jun 15")).toBeInTheDocument();
   });
 
   it("DateCell tints an overdue date and labels it for AT", () => {
-    render(<DateCell value={{ date: "2026-06-15" }} settings={{}} overdue />);
-    const el = screen.getByLabelText("Overdue");
+    render(<DateCell value={{ date: "2020-06-15" }} settings={{}} overdue />);
+    // The date itself must be part of what is read out, not replaced by it.
+    const el = screen.getByTitle("Overdue");
+    expect(el).toHaveTextContent("Jun 15, 2020, overdue");
+    expect(el).not.toHaveAttribute("aria-label");
     expect(el.className).toContain("text-status-red");
     expect(el.className).toContain("bg-status-red/15");
-    expect(el).toHaveAttribute("title", "Overdue");
   });
 
   it("DateCell renders untinted without the overdue prop", () => {
-    render(<DateCell value={{ date: "2026-06-15" }} settings={{}} />);
-    expect(screen.queryByLabelText("Overdue")).not.toBeInTheDocument();
-    expect(screen.getByText(/2026/).className).not.toContain("text-status-red");
+    render(<DateCell value={{ date: "2020-06-15" }} settings={{}} />);
+    expect(screen.queryByTitle("Overdue")).not.toBeInTheDocument();
+    expect(screen.getByText(/2020/).className).not.toContain("text-status-red");
   });
 
   it("NumberCell shows the number with its unit", () => {
@@ -622,7 +630,8 @@ describe("PriorityCell", () => {
       />,
     );
     const pill = screen.getByText("Critical");
-    expect(pill.closest("span")).toHaveClass("bg-status-red");
+    // Soft, so a board with many critical rows does not shout.
+    expect(pill.closest("span")).toHaveClass("bg-status-red/15");
     expect(screen.queryByLabelText(/auto/i)).not.toBeInTheDocument();
   });
   it("renders the auto variant with count explanation at 2+ dependents", () => {

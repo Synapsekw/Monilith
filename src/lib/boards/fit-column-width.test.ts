@@ -171,9 +171,9 @@ describe("fitColumnWidth — people", () => {
 
   it("several assignees: a stack capped at four discs", () => {
     const five = [{ userIds: ["u1", "u2", "m1", "x", "y"] }];
-    // 24 + 3 × 16 = 72, + 16 = 88 (beats the 84 header floor for "Owner")
+    // 24 + 3 × 28 = 108, + 16 = 124: the discs sit side by side, 4px apart
     expect(fitColumnWidth(col("people", "Owner"), five, measure, members)).toBe(
-      88,
+      124,
     );
   });
 

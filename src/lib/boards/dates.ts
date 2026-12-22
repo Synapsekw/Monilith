@@ -141,3 +141,21 @@ export function defaultTimelineColumns(
 
   return { startColumnId: start?.id ?? null, endColumnId: end?.id ?? null };
 }
+
+/**
+ * A board date as people read it: "Dec 17", with the year only when it is not
+ * the current one.
+ *
+ * The locale is pinned and both years are UTC so the server and the browser
+ * format the same string (a mismatch would break hydration).
+ */
+export function formatCellDate(iso: string): string {
+  const date = new Date(iso);
+  const thisYear = date.getUTCFullYear() === new Date().getUTCFullYear();
+  return date.toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    ...(thisYear ? null : { year: "numeric" }),
+  });
+}
