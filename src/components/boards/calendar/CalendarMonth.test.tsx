@@ -37,6 +37,20 @@ function renderMonth(onItemTap = vi.fn()) {
 }
 
 describe("CalendarMonth", () => {
+  it("lays entries on the same seven columns as the days", () => {
+    const { container } = renderMonth();
+    // An inset overlay has narrower columns than the day grid, so entries
+    // drift sideways across the week.
+    const overlays = container.querySelectorAll(".absolute.grid-cols-7");
+    expect(overlays.length).toBeGreaterThan(0);
+    for (const overlay of overlays) expect(overlay).toHaveClass("inset-x-0");
+  });
+
+  it("draws no density line under the day number", () => {
+    const { container } = renderMonth();
+    expect(container.querySelector(".h-0\\.5")).toBeNull();
+  });
+
   it("renders at most the lane cap of bars and a +N more trigger", () => {
     renderMonth();
     // Each span renders as ONE grid bar (not one chip per day). 3 of the 4

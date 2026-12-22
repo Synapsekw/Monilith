@@ -18,6 +18,8 @@ import { Kicker } from "@/components/ui/kicker";
 import { EventBar } from "./EventBar";
 
 const MONTH_LANE_CAP = 3;
+/** One lane: a 20px entry and a 2px gap. */
+const MONTH_LANE_PX = 22;
 
 type CellMap = Map<string, BoardCache["cellValues"][number]["value"]>;
 
@@ -92,7 +94,6 @@ export function CalendarMonth({
             >
               {/* Day cells */}
               {week.map((day, dayIdx) => {
-                const count = day.events.length;
                 const isWeekend = dayIdx === 0 || dayIdx === 6;
                 return (
                   <div
@@ -132,26 +133,25 @@ export function CalendarMonth({
                         {Number(day.dateISO.split("-")[2])}
                       </span>
                     </div>
-                    {count > 0 && (
-                      <span
-                        aria-hidden
-                        className="bg-muted-foreground mt-0.5 h-0.5 rounded-full"
-                        style={{ opacity: Math.min(1, 0.25 + count * 0.18) }}
-                      />
-                    )}
                   </div>
                 );
               })}
 
-              {/* Lane overlay: bars positioned by grid column/row. */}
+              {/* Lane overlay: bars positioned by grid column/row. It spans the
+                  full week so its columns are the day columns; the breathing
+                  room sits on each bar instead. */}
               <div
-                className="pointer-events-none absolute inset-x-1.5 top-7 grid grid-cols-7 gap-px"
-                style={{ gridAutoRows: "20px" }}
+                className="pointer-events-none absolute inset-x-0 top-7 grid grid-cols-7 gap-px"
+                style={{ gridAutoRows: `${MONTH_LANE_PX}px` }}
               >
                 {visible.map((iv) => (
                   <div
                     key={`${iv.itemId}-${weekStartISO}`}
-                    className="pointer-events-auto min-w-0"
+                    className={cn(
+                      "pointer-events-auto min-w-0",
+                      !iv.continuesLeft && "pl-1.5",
+                      !iv.continuesRight && "pr-1.5",
+                    )}
                     style={{
                       gridColumn: `${iv.startCol} / ${iv.endCol + 1}`,
                       gridRow: iv.lane + 1,
@@ -173,8 +173,10 @@ export function CalendarMonth({
 
               {/* "+N more" row beneath the cap. */}
               <div
-                className="pointer-events-none absolute inset-x-1.5 grid grid-cols-7 gap-px"
-                style={{ top: `calc(1.75rem + ${MONTH_LANE_CAP * 20}px)` }}
+                className="pointer-events-none absolute inset-x-0 grid grid-cols-7 gap-px"
+                style={{
+                  top: `calc(1.75rem + ${MONTH_LANE_CAP * MONTH_LANE_PX}px)`,
+                }}
               >
                 {overflow.map((hidden, c) =>
                   hidden.length > 0 ? (
@@ -249,7 +251,7 @@ function DayMorePopover({
   return (
     <div
       style={{ gridColumn: `${colIndex + 1} / ${colIndex + 2}` }}
-      className="pointer-events-auto"
+      className="pointer-events-auto min-w-0 px-1.5"
     >
       <Popover>
         <PopoverTrigger asChild>

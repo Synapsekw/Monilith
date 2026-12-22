@@ -58,6 +58,14 @@ describe("EventBar", () => {
     renderBar(placed({ name: "Standup" }));
     expect(screen.getByText("Standup")).toBeInTheDocument();
   });
+  it("tints a single-day entry with its status colour", () => {
+    renderBar(
+      placed({ name: "Tinted" }),
+      new Map([["i1:s1", { optionId: "o1" }]]),
+    );
+    const chip = screen.getByRole("button", { name: "Tinted" });
+    expect(chip.style.getPropertyValue("--pill")).toBe("#46d18a");
+  });
   it("hides the name on a span continuing from a previous week", () => {
     renderBar(
       placed({
