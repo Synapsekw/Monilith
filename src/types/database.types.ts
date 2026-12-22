@@ -5026,6 +5026,7 @@ export type Database = {
           p_current_value: number;
           p_due_date: string;
           p_name: string;
+          p_org_id?: string;
           p_owner_id: string;
           p_parent_goal_id: string;
           p_percent: number;
@@ -5137,7 +5138,7 @@ export type Database = {
         };
       };
       create_portfolio: {
-        Args: { p_name: string };
+        Args: { p_name: string; p_org_id?: string };
         Returns: {
           created_at: string;
           created_by: string;
