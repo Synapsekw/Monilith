@@ -57,7 +57,7 @@ The rule lives once in SQL, in one view (`board_work_columns`) that the readers 
 - **My Work:** items the person owns stay in the due-date groups. Items where they appear only in
   another People column move to a **Supporting** group at the end. The role is computed in SQL and
   owned items sort first, before the 500-row limit.
-- **Today:** due, overdue and blocking reasons apply to owned items only. A supporter still sees an
+- **Today (second migration, after the release):** due, overdue and blocking reasons apply to owned items only. A supporter still sees an
   item in Today when it has unread mentions or updates for them.
 - **Folder health, board health, digest:** use the owner column. An item with only a support person
   counts as having no owner.
@@ -93,8 +93,25 @@ The live app reads the DEV database, so the migration changes live behaviour whe
 before any release. Function signatures stay compatible with the deployed app; added return columns
 are ignored by it. Before applying, a rolled-back dry run on DEV compares My Work, Today, folder
 health and Workload before and after. Expected: folder and board health unchanged on current boards,
-at most the 8 support-only items leaving Today's due reasons, and Workload hours moving from the
-start day to the full span.
+and Workload hours moving from the start day to the full span.
+
+**Today ships separately (owner's decision, 2026-12-22).** The dry run showed that owners-only
+reasons remove 229 reminders for 6 people (166 overdue), not the 8 first estimated here: two people
+who mostly support others drop from 84 to 0 and from 77 to 1. So `20261222180153` leaves
+`get_focus_today_v2` alone. Once the My Work "Supporting" group is live on `main`, a second
+migration re-creates that function with one change, in the `mine_ids` CTE:
+
+```sql
+  mine_ids as materialized (
+    select r.item_id
+    from public.items_with_role((select m.uid from me m)) r
+    where r.is_owner
+  ),
+```
+
+That migration also adds a check to `verify-work-roles.sql` that a supporter gets no due reason, and
+one to `work-roles.sql.test.ts` that the function reads `items_with_role`. Until then Today counts
+anyone in a People column, as before.
 
 ## Performance and data budget
 

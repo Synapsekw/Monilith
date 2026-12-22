@@ -38,7 +38,7 @@
 
 **Interfaces:**
 
-- Produces: `boards.work_owner_column_id`, `work_support_column_id`, `work_start_column_id`; view `board_work_columns(board_id, org_id, owner_column_id, support_column_id, start_column_id)`; `items_with_role(p_user uuid) returns table(item_id uuid, is_owner boolean)`; `get_my_open_work` with a trailing `role text` (`owner` or `supporting`).
+- Produces: `boards.work_owner_column_id`, `work_support_column_id`, `work_start_column_id`; view `board_work_columns(board_id, org_id, owner_column_id, support_column_id, start_column_id)`; `items_with_role(p_user uuid) returns table(item_id uuid, is_owner boolean)`; `get_my_open_work_v2`, the old function plus a trailing `role text` (`owner` or `supporting`).
 - Produces: `WORK_GUESS_SQL.ownerName`, `.supportName`, `.beginName`.
 
 - [ ] **Step 1: Failing text tests.** `work-roles.sql.test.ts` asserts that the latest `board_work_columns` contains the three exact ORDER BY expressions built from `WORK_GUESS_SQL`; that `_work_item_flags`, `items_with_role` and `workload_rollup` read the view; and that none of them contains `position`.
@@ -83,7 +83,7 @@ left join lateral (
 where b.archived_at is null;
 ```
 
-Readers: `item_facts` (due ties by `created_at`), `items_with_role`, `get_my_open_work` (owned first, before the limit), `get_focus_today_v2` (`mine_ids` = owned items), `_work_item_flags` (owner column), `workload_rollup` (owner column; start to due; ignore the start column when it is also the due column).
+Readers: `item_facts` (due ties by `created_at`), `items_with_role`, `get_my_open_work_v2` (new; owned first, before the limit), `get_focus_today_v2` (`mine_ids` = owned items), `_work_item_flags` (owner column), `workload_rollup` (owner column; start to due; ignore the start column when it is also the due column).
 
 - [ ] **Step 4: Behaviour script.** `verify-work-roles.sql` is one `begin; ... rollback;` batch with the acceptance case: owner and support people on one item, columns reordered, a third unnamed People column, start after due, missing due, and an explicit setting.
 - [ ] **Step 5: Dry run on DEV** in a transaction that always raises, reporting before and after counts. Compare with the spec's Rollout section. Stop and ask if they differ.
