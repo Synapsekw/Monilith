@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Bell } from "lucide-react";
 import {
@@ -64,7 +65,9 @@ function markAnnounced(
 }
 
 export function NotificationsBell({ userId }: { userId: string }) {
-  const { query, unread } = useNotifications(userId);
+  const router = useRouter();
+  const [bellOpen, setBellOpen] = useState(false);
+  const { query, unread, previews } = useNotifications(userId, bellOpen);
   const { markRead, markAllRead } = useNotificationMutations(userId);
   const { invites, count: inviteCount } = useInvitations(userId);
   const {
@@ -73,7 +76,6 @@ export function NotificationsBell({ userId }: { userId: string }) {
     pendingId,
     error: inviteError,
   } = useInvitationResponses(userId, invites);
-  const [bellOpen, setBellOpen] = useState(false);
 
   const badge = unread + inviteCount;
 
@@ -114,25 +116,36 @@ export function NotificationsBell({ userId }: { userId: string }) {
     getDesktopBridge()?.setBadge?.(badge);
   }, [badge]);
 
-  function open(n: AppNotification) {
-    markRead(n.id);
-    if (n.kind === "health_digest") {
-      // Org-wide digest has no board/item FK — land on the dashboards index.
-      window.location.assign("/dashboards");
+  async function open(n: AppNotification) {
+    setBellOpen(false);
+    const read = n.read_at ? undefined : markRead(n.id);
+    if (n.kind === "health_digest" || n.kind === "account_deleted") {
+      // These org-wide notifications have no board or item.
+      await read;
+      window.location.assign(
+        n.kind === "health_digest" ? "/dashboards" : "/settings/members",
+      );
       return;
     }
-    if (n.kind === "account_deleted") {
-      // Also no board/item FK. The matching `account.self_deleted` audit row is
-      // already rendered by the org activity list on the members page.
-      window.location.assign("/settings/members");
-      return;
-    }
-    if (n.board_id) {
-      const u = new URL(window.location.origin + `/boards/${n.board_id}`);
-      if (n.item_id) u.searchParams.set("item", n.item_id);
-      // Cross-board jump → a real navigation is correct here (unlike in-board
-      // view/panel toggles, which use the History API to avoid an RSC refetch).
-      window.location.assign(u.toString());
+    if (!n.board_id) return;
+
+    const path = `/boards/${n.board_id}`;
+    const sameBoard = window.location.pathname === path;
+    const url = sameBoard
+      ? new URL(window.location.href)
+      : new URL(path, window.location.origin);
+    if (n.item_id) url.searchParams.set("item", n.item_id);
+    else url.searchParams.delete("item");
+    if (n.kind === "mention" && n.item_id && n.update_id)
+      url.searchParams.set("update", n.update_id);
+    else url.searchParams.delete("update");
+
+    if (sameBoard) {
+      window.history.pushState(null, "", url);
+    } else {
+      // A route change can interrupt a queued Server Action.
+      await read;
+      router.push(url.pathname + url.search);
     }
   }
 
@@ -170,6 +183,7 @@ export function NotificationsBell({ userId }: { userId: string }) {
         />
         <NotificationsList
           notifications={query.data?.notifications ?? []}
+          previews={previews}
           onOpen={open}
         />
       </PopoverContent>

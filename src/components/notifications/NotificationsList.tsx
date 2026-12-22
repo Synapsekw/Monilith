@@ -1,5 +1,7 @@
 "use client";
 
+import { timeAgo } from "@/lib/boards/automation-runs";
+import type { MentionPreview } from "@/lib/collaboration/notification-previews";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { AppNotification } from "@/lib/collaboration/notifications-cache";
 import { accountDeletedNotificationPayloadSchema } from "@/lib/validations/account";
@@ -44,11 +46,56 @@ function label(n: AppNotification): string {
   }
 }
 
+function MentionContent({
+  notification,
+  preview,
+}: {
+  notification: AppNotification;
+  preview?: MentionPreview;
+}) {
+  const { created_at, board_id, item_id, update_id } = notification;
+  return (
+    <span className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
+      <span>
+        <span className="font-medium">{preview?.author ?? "Someone"}</span>{" "}
+        {label(notification)}
+      </span>
+      {preview && (
+        <>
+          <span className="text-muted-foreground flex gap-1 text-xs">
+            <span className="truncate" title={preview.board}>
+              {preview.board}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="truncate" title={preview.item}>
+              {preview.item}
+            </span>
+          </span>
+          <span className="line-clamp-2 text-xs">{preview.snippet}</span>
+        </>
+      )}
+      <span className="text-muted-foreground flex items-center justify-between text-xs">
+        <time
+          dateTime={created_at}
+          title={new Date(created_at).toLocaleString()}
+        >
+          {timeAgo(created_at)}
+        </time>
+        {board_id && item_id && update_id && (
+          <span className="text-primary font-medium">Open update</span>
+        )}
+      </span>
+    </span>
+  );
+}
+
 export function NotificationsList({
   notifications,
+  previews,
   onOpen,
 }: {
   notifications: readonly AppNotification[];
+  previews?: Record<string, MentionPreview>;
   onOpen: (n: AppNotification) => void;
 }) {
   if (notifications.length === 0) {
@@ -72,8 +119,18 @@ export function NotificationsList({
               aria-label={n.read_at ? undefined : "unread"}
               aria-hidden={n.read_at ? true : undefined}
             />
-            <span className={n.read_at ? "text-muted-foreground" : ""}>
-              {label(n)}
+            <span
+              className={
+                n.read_at
+                  ? "text-muted-foreground min-w-0 flex-1"
+                  : "min-w-0 flex-1"
+              }
+            >
+              {n.kind === "mention" ? (
+                <MentionContent notification={n} preview={previews?.[n.id]} />
+              ) : (
+                label(n)
+              )}
             </span>
           </button>
         </li>

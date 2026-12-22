@@ -3,36 +3,53 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
+import { fetchMentionPreviews, mentionTargets } from "./notification-previews";
 import { createClient } from "@/lib/supabase/client";
 import {
+  NOTIFICATIONS_LIMIT,
   prependNotification,
   unreadCount,
   type AppNotification,
   type NotificationsCache,
 } from "@/lib/collaboration/notifications-cache";
 
-const LIMIT = 30;
-
 export function notificationsKey(userId: string) {
   return ["notifications", userId] as const;
 }
 
-export function useNotifications(userId: string) {
+export async function fetchNotifications(
+  userId: string,
+): Promise<NotificationsCache> {
+  const { data, error } = await createClient()
+    .from("notifications")
+    .select("*")
+    .eq("recipient_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(NOTIFICATIONS_LIMIT);
+  if (error) throw error;
+  return { notifications: data ?? [] };
+}
+
+export function useNotifications(userId: string, open = false) {
   const qc = useQueryClient();
 
   const query = useQuery({
     queryKey: notificationsKey(userId),
     enabled: !!userId,
     staleTime: Infinity,
-    queryFn: async (): Promise<NotificationsCache> => {
-      const supabase = createClient();
-      const { data } = await supabase
-        .from("notifications")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(LIMIT);
-      return { notifications: (data ?? []) as AppNotification[] };
-    },
+    queryFn: () => fetchNotifications(userId),
+  });
+
+  // Fetch only while open. Reopening rechecks access and picks up edits.
+  // Keep read timestamps out of the key so marking a row costs no read.
+  const targets = open ? mentionTargets(query.data?.notifications ?? []) : [];
+  const previews = useQuery({
+    queryKey: ["mention-previews", userId, targets],
+    queryFn: () => fetchMentionPreviews(createClient(), targets),
+    enabled: !!userId && targets.length > 0,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   useEffect(() => {
@@ -80,5 +97,9 @@ export function useNotifications(userId: string) {
   }, [userId, qc]);
 
   const unread = query.data ? unreadCount(query.data) : 0;
-  return { query, unread };
+  return {
+    query,
+    unread,
+    previews: previews.isFetching ? undefined : previews.data,
+  };
 }

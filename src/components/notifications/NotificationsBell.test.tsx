@@ -1,7 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { PendingInvitation } from "@/lib/collaboration/invitations";
 
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 const markRead = vi.fn();
 const markAllRead = vi.fn();
 const acceptMutate = vi.fn();
@@ -11,9 +19,19 @@ let mockNotifications: unknown[] = [];
 let mockInvites: PendingInvitation[] = [];
 
 vi.mock("@/lib/collaboration/use-notifications", () => ({
-  useNotifications: () => ({
+  useNotifications: (_id: string, open: boolean) => ({
     query: { data: { notifications: mockNotifications } },
     unread: mockUnread,
+    previews: open
+      ? {
+          n1: {
+            author: "Jess",
+            board: "Roadmap",
+            item: "Launch",
+            snippet: "Check this",
+          },
+        }
+      : undefined,
   }),
 }));
 vi.mock("@/lib/collaboration/use-notification-mutations", () => ({
@@ -59,6 +77,9 @@ const invite: PendingInvitation = {
 };
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/");
+  push.mockReset();
+  markRead.mockReset();
   mockUnread = 0;
   mockNotifications = [];
   mockInvites = [];
@@ -71,6 +92,59 @@ beforeEach(() => {
 });
 
 describe("NotificationsBell", () => {
+  const mention = {
+    id: "n1",
+    kind: "mention",
+    board_id: "b1",
+    item_id: "i1",
+    update_id: "u1",
+    created_at: new Date().toISOString(),
+  };
+
+  it("opens the exact update in place, preserving the current board view and closing the bell", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/boards/b1?view=v1&q=filter&item=old&update=old",
+    );
+    mockNotifications = [mention];
+    render(<NotificationsBell userId="u1" />);
+    fireEvent.click(screen.getByLabelText("Notifications"));
+    fireEvent.click(screen.getByRole("button", { name: /Jess mentioned you/ }));
+    expect(window.location.search).toBe("?view=v1&q=filter&item=i1&update=u1");
+    expect(push).not.toHaveBeenCalled();
+    expect(markRead).toHaveBeenCalledWith("n1");
+    expect(screen.queryByText("Open update")).toBeNull();
+  });
+
+  it("waits for the read write before crossing boards and omits the old board's params", async () => {
+    window.history.replaceState(null, "", "/boards/other?view=old");
+    const read = Promise.withResolvers<void>();
+    markRead.mockReturnValue(read.promise);
+    mockNotifications = [mention];
+    render(<NotificationsBell userId="u1" />);
+    fireEvent.click(screen.getByLabelText("Notifications"));
+    fireEvent.click(screen.getByRole("button", { name: /Jess mentioned you/ }));
+    expect(markRead).toHaveBeenCalledWith("n1");
+    expect(push).not.toHaveBeenCalled();
+    read.resolve();
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/boards/b1?item=i1&update=u1"),
+    );
+  });
+
+  it("opens ordinary item notifications without retaining a stale update or rewriting an existing read time", () => {
+    window.history.replaceState(null, "", "/boards/b1?item=old&update=old");
+    mockNotifications = [
+      { ...mention, kind: "assigned", read_at: "yesterday" },
+    ];
+    render(<NotificationsBell userId="u1" />);
+    fireEvent.click(screen.getByLabelText("Notifications"));
+    fireEvent.click(screen.getByText(/assigned you/));
+    expect(window.location.search).toBe("?item=i1");
+    expect(markRead).not.toHaveBeenCalled();
+  });
+
   it("badge counts unread notifications plus pending invites", () => {
     mockUnread = 2;
     mockInvites = [invite];
