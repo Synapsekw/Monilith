@@ -1317,6 +1317,21 @@ function renderFooter(settings: Record<string, unknown>) {
 }
 
 describe("BoardTable summary footer (6d-3)", () => {
+  it("isolates the sticky Board Total from the floating selection toolbar", () => {
+    renderFooter({});
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Task One" }));
+
+    // jsdom has no hit testing. Keep the footer's z-index local to the
+    // scroller so it cannot intercept clicks on the toolbar outside it.
+    const scroller = screen.getByTestId("board-scroll");
+    const toolbar = screen.getByRole("toolbar", { name: "1 selected" });
+    expect(scroller).toContainElement(
+      screen.getByTestId("board-summary-footer"),
+    );
+    expect(scroller).not.toContainElement(toolbar);
+    expect(scroller).toHaveClass("isolate");
+  });
+
   it("renders a footer that sums a numbers column over top-level rows", () => {
     renderFooter({ summary_aggregation: "sum" });
     const footer = screen.getByTestId("board-summary-footer");

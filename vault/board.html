@@ -12,7 +12,7 @@
 <script type="application/json" id="board-data">
 {
   "schema": 2,
-  "updated": "2026-12-22 17:47",
+  "updated": "2026-12-22 20:33",
   "product": {
     "kicker": "MONOLITH · WORK OS",
     "thesis": "One Work OS with Monday's colour-coded board experience as the foundation, ClickUp's depth underneath it, and Asana's planning layer on top — multi-tenant from the first migration, dark-first, and now agent-operable end to end.",
@@ -134,21 +134,21 @@
     "stages": [
       {
         "name": "develop",
-        "value": "0c97fb6d",
+        "value": "3201f4b3",
         "tone": "warn",
-        "note": "Folder visibility is ready for release checks."
+        "note": "Selection actions stay above Board Total in the Mac app."
       },
       {
         "name": "main",
-        "value": "dd9cc383",
+        "value": "1087cf4e",
         "tone": "ok",
-        "note": "PR #160 added board mentions, unread indicators and desktop updates."
+        "note": "PR #161 restricted folder visibility to shared content."
       },
       {
         "name": "production",
         "value": "www.monolith.works",
         "tone": "warn",
-        "note": "DEV enforces folder access. The sidebar change awaits release. Signup email needs a verified sender."
+        "note": "The selection toolbar fix awaits a web release. Signup email needs a verified sender."
       }
     ],
     "gates": [
@@ -169,7 +169,7 @@
         "name": "test",
         "value": "pass",
         "tone": "ok",
-        "note": "904 focused tests and isolated PostgreSQL access checks passed.",
+        "note": "119 focused tests passed. Electron verified the toolbar at three Mac window sizes.",
         "label": "test"
       },
       {
@@ -519,13 +519,13 @@
   ],
   "worktrees": [],
   "session": {
-    "id": "2026-12-22-1747-folder-sharing-visibility",
-    "when": "2026-12-22 17:47",
-    "title": "Folder visibility follows sharing",
+    "id": "2026-12-22-2033-board-selection-toolbar",
+    "when": "2026-12-22 20:33",
+    "title": "Board selection actions stay above Board Total",
     "bullets": [
-      "Joining as a member leaves unrelated folders hidden.",
-      "A shared board appears inside its read-only parent.",
-      "A shared folder includes its current and future boards."
+      "The pinned footer had covered part of every action.",
+      "All five controls now receive clicks while scrolling.",
+      "The Mac app picks up the fix on reload after release."
     ]
   }
 }

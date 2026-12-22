@@ -894,7 +894,8 @@ export function BoardTableInner({
           // 0 ⇄ >0 boundary (cheap during scroll).
           setScrolledX(next);
         }}
-        className="group/scroll bg-surface ease-keystone border-border hover:border-border-hover mx-3 mt-3 mb-6 flex-1 scroll-pt-[60px] scroll-pb-[38px] overflow-auto rounded-lg border transition-colors pointer-coarse:scroll-pt-[88px]"
+        // Keep sticky layers like Board Total below the floating BoardBulkBar.
+        className="group/scroll bg-surface ease-keystone border-border hover:border-border-hover isolate mx-3 mt-3 mb-6 flex-1 scroll-pt-[60px] scroll-pb-[38px] overflow-auto rounded-lg border transition-colors pointer-coarse:scroll-pt-[88px]"
       >
         <div ref={contentRef} className="min-w-fit">
           <BoardColumnHeader
