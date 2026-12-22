@@ -12,7 +12,7 @@
 <script type="application/json" id="board-data">
 {
   "schema": 2,
-  "updated": "2026-12-22 15:52",
+  "updated": "2026-12-22 17:47",
   "product": {
     "kicker": "MONOLITH · WORK OS",
     "thesis": "One Work OS with Monday's colour-coded board experience as the foundation, ClickUp's depth underneath it, and Asana's planning layer on top — multi-tenant from the first migration, dark-first, and now agent-operable end to end.",
@@ -134,21 +134,21 @@
     "stages": [
       {
         "name": "develop",
-        "value": "cf0f2b10",
+        "value": "0c97fb6d",
         "tone": "warn",
-        "note": "Manual progress and People alignment are ready for release checks."
+        "note": "Folder visibility is ready for release checks."
       },
       {
         "name": "main",
-        "value": "4a0937ac",
+        "value": "dd9cc383",
         "tone": "ok",
-        "note": "PR #158 shipped parent deadlines, subtask progress and admin account access."
+        "note": "PR #160 added board mentions, unread indicators and desktop updates."
       },
       {
         "name": "production",
         "value": "www.monolith.works",
         "tone": "warn",
-        "note": "PR #158 deployed successfully. Signup mail still needs a verified sender."
+        "note": "DEV enforces folder access. The sidebar change awaits release. Signup email needs a verified sender."
       }
     ],
     "gates": [
@@ -160,29 +160,29 @@
       },
       {
         "name": "lint",
-        "value": "pass",
-        "tone": "ok",
-        "note": "0 errors, 5 pre-existing warnings in untouched files.",
+        "value": "pending",
+        "tone": "warn",
+        "note": "Changed files passed lint. Full checks run during integration.",
         "label": "lint"
       },
       {
         "name": "test",
         "value": "pass",
         "tone": "ok",
-        "note": "278 focused tests passed. Chromium verified editing percentages and avatar positions at three widths.",
+        "note": "904 focused tests and isolated PostgreSQL access checks passed.",
         "label": "test"
       },
       {
         "name": "build",
-        "value": "pass",
-        "tone": "ok",
+        "value": "pending",
+        "tone": "warn",
         "label": "build"
       },
       {
         "name": "ledger",
-        "value": "217/217",
+        "value": "219/219",
         "tone": "ok",
-        "note": "217 committed files / 217 live DEV ledger rows, in sync.",
+        "note": "All 219 migrations match the live DEV ledger.",
         "label": "ledger"
       }
     ]
@@ -519,13 +519,13 @@
   ],
   "worktrees": [],
   "session": {
-    "id": "2026-12-22-1552-board-progress-people",
-    "when": "2026-12-22 15:52",
-    "title": "Manual progress and People alignment",
+    "id": "2026-12-22-1747-folder-sharing-visibility",
+    "when": "2026-12-22 17:47",
+    "title": "Folder visibility follows sharing",
     "bullets": [
-      "In Progress accepts typed percentages. Not Started counts as zero.",
-      "Clicking a parent average reveals the subtasks.",
-      "Avatars stay aligned when names have different lengths."
+      "Joining as a member leaves unrelated folders hidden.",
+      "A shared board appears inside its read-only parent.",
+      "A shared folder includes its current and future boards."
     ]
   }
 }
