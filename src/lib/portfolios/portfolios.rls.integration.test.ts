@@ -198,6 +198,33 @@ describe.skipIf(!integrationTargetReady())("RLS + rollup: portfolios", () => {
     for (const id of createdUserIds) await admin.auth.admin.deleteUser(id);
   }, 60_000);
 
+  it("create_portfolio lands in the org asked for, and refuses one the caller is not in", async () => {
+    const { data: second, error: secondErr } = await aAnon.rpc(
+      "create_organization",
+      {
+        p_name: `Org a2 ${randomUUID().slice(0, 8)}`,
+        p_slug: `pf-a2-${randomUUID().slice(0, 8)}`,
+      },
+    );
+    expect(secondErr).toBeNull();
+    const orgA2 = (second as { id: string }).id;
+
+    for (const org of [orgId, orgA2]) {
+      const { data, error } = await aAnon.rpc("create_portfolio", {
+        p_name: "Placed",
+        p_org_id: org,
+      });
+      expect(error).toBeNull();
+      expect((data as { org_id: string }).org_id).toBe(org);
+    }
+
+    const foreign = await aAnon.rpc("create_portfolio", {
+      p_name: "X",
+      p_org_id: orgBId,
+    });
+    expect(foreign.error?.code).toBe("42501");
+  });
+
   it("the creator can add a board and the rollup returns the seeded concrete counts", async () => {
     const { error: addErr } = await aAnon.rpc("add_portfolio_board", {
       p_portfolio_id: portfolioId,

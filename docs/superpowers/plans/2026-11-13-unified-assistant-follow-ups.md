@@ -13,11 +13,10 @@ consciously accepted before `develop` is promoted to `main`.
   unresolved proposal card), 9 (step limit) and 8 with a person in two
   organisations. Script and results:
   `docs/superpowers/plans/2026-11-13-unified-assistant-acceptance.md`.
-- Fix `create_goal` and `create_portfolio` in the database: both choose an
-  organisation with `limit 1` and ignore the one requested. The assistant
-  refuses these creates until then (`src/lib/assistant/unsupported.ts`). Check
-  whether the Goals and Portfolios pages are affected for people in more than
-  one organisation.
+- ~~Fix `create_goal` and `create_portfolio` in the database~~ Fixed 2026-12-22:
+  both take the organisation (`20261222175834_goals_portfolios_take_an_org`),
+  the pages were affected and now send the active one, and the assistant's
+  refusal is gone.
 - Decide whether cross-board semantic search, which the old chat offered
   through `semantic_search_items`, should return. The catalog's `search_items`
   needs a board id.

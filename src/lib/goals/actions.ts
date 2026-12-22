@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 
 import { createClient } from "@/lib/supabase/server";
+import { getActiveOrgId } from "@/lib/org/active";
 import { getBoardStatusColumns, type StatusColumn } from "@/lib/goals/queries";
 import {
   createGoalCore,
@@ -30,8 +31,12 @@ import { fail, type ActionResult } from "@/lib/actions/result";
 export async function createGoal(
   input: z.input<typeof createGoalSchema>,
 ): Promise<ActionResult<{ goal: Tables<"goals"> }>> {
-  const supabase = await createClient();
-  const res = await createGoalCore(supabase, input);
+  const [supabase, orgId] = await Promise.all([
+    createClient(),
+    getActiveOrgId(),
+  ]);
+  if (!orgId) return fail("No organization.");
+  const res = await createGoalCore(supabase, orgId, input);
   if (!res.ok) return res;
 
   revalidatePath("/goals");

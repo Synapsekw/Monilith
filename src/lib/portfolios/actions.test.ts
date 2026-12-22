@@ -14,6 +14,11 @@ vi.mock("next/cache", () => ({
   cacheTag: vi.fn(),
 }));
 
+const getActiveOrgId = vi.fn(async () => ORG_ID);
+vi.mock("@/lib/org/active", () => ({
+  getActiveOrgId: () => getActiveOrgId(),
+}));
+
 import {
   createPortfolio,
   addBoardToPortfolio,
@@ -22,6 +27,7 @@ import {
   getStatusColumnsForBoard,
 } from "@/lib/portfolios/actions";
 
+const ORG_ID = "55555555-5555-4555-8555-555555555555";
 const PORTFOLIO_ID = "11111111-1111-4111-8111-111111111111";
 const BOARD_ID = "22222222-2222-4222-8222-222222222222";
 const PLACEMENT_ID = "33333333-3333-4333-8333-333333333333";
@@ -86,13 +92,23 @@ describe("createPortfolio", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("calls create_portfolio and returns the row", async () => {
+  it("creates in the active org and returns the row", async () => {
     const portfolio = { id: PORTFOLIO_ID, name: "Q3" };
     rpc.mockResolvedValue({ data: portfolio, error: null });
     const res = await createPortfolio({ name: "  Q3  " });
     // The schema trims, so the RPC sees the trimmed name.
-    expect(rpc).toHaveBeenCalledWith("create_portfolio", { p_name: "Q3" });
+    expect(rpc).toHaveBeenCalledWith("create_portfolio", {
+      p_name: "Q3",
+      p_org_id: ORG_ID,
+    });
     expect(res).toEqual({ ok: true, data: { portfolio } });
+  });
+
+  it("fails without calling the RPC when there is no active org", async () => {
+    getActiveOrgId.mockResolvedValueOnce("");
+    const res = await createPortfolio({ name: "Q3" });
+    expect(res).toEqual({ ok: false, error: "No organization." });
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("surfaces an RPC error as a typed failure", async () => {

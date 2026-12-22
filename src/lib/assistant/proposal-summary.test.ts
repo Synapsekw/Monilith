@@ -882,3 +882,40 @@ describe("summariseProposal — dispatch tools (Task 10)", () => {
     ).toBe(summariseProposal("create_automation", input));
   });
 });
+
+describe("summariseProposal — goal create", () => {
+  const create = { action: "create", name: "Ship it" };
+
+  it("names the goal", () => {
+    expect(summariseProposal("manage_goal", create)).toBe(
+      'Create a goal called "Ship it".',
+    );
+  });
+
+  // An owner can edit the goal, so the person approving must see one is set.
+  it("says when an owner, parent goal or workspace is set", () => {
+    expect(
+      summariseProposal("manage_goal", { ...create, ownerId: "u-2" }),
+    ).toBe('Create a goal called "Ship it". This also sets its owner.');
+    expect(
+      summariseProposal("manage_goal", {
+        ...create,
+        ownerId: "u-2",
+        parentGoalId: "g-1",
+        workspaceId: "w-1",
+      }),
+    ).toBe(
+      'Create a goal called "Ship it". This also sets its owner, parent goal and workspace.',
+    );
+  });
+
+  it("ignores a cleared parent or workspace", () => {
+    expect(
+      summariseProposal("manage_goal", {
+        ...create,
+        parentGoalId: null,
+        workspaceId: null,
+      }),
+    ).toBe('Create a goal called "Ship it".');
+  });
+});

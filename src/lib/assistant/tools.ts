@@ -21,6 +21,10 @@ export const ORG_MISMATCH_ERROR =
  *  database too); refused here so the owner is never offered a card for it. */
 export const MONO_NO_BOARDS_ERROR =
   "A Mono cannot create boards. Ask your owner to create the board, then add you to it.";
+/** Apply runs as the Mono, so the Mono would own the goal or portfolio and its
+ *  owner, unless an admin, could not edit what they had just confirmed. */
+export const MONO_NO_PLANNING_ERROR =
+  "A Mono cannot create goals or portfolios. Ask your owner to create it, or to ask the assistant outside this thread.";
 export const STAGE_INVALID_ERROR =
   "This change could not be lined up. Nothing was staged.";
 
@@ -89,6 +93,12 @@ export function buildAssistantTools(args: {
             input.action === "create"
           )
             return failure(MONO_NO_BOARDS_ERROR);
+          if (
+            args.actingAsMono &&
+            (d.name === "manage_goal" || d.name === "manage_portfolio") &&
+            input.action === "create"
+          )
+            return failure(MONO_NO_PLANNING_ERROR);
           const reason = unsupportedReason(d.name, input);
           if (reason) return failure(reason);
           const effect = effectOf(d, input);
