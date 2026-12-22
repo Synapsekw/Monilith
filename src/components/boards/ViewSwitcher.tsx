@@ -224,7 +224,11 @@ function ViewTab({
         )}
       >
         <KindIcon kind={view.kind} />
-        <span className="whitespace-nowrap">{view.name}</span>
+        <span
+          className={cn("whitespace-nowrap", !selected && "max-sm:sr-only")}
+        >
+          {view.name}
+        </span>
       </button>
 
       {/* Only the view you are on carries its options: one "…" per tab was

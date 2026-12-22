@@ -78,7 +78,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useColumnAutoFit } from "./use-column-auto-fit";
 import { useCoarsePointer } from "@/lib/hooks/use-coarse-pointer";
-import { fitNameColumnWidth } from "@/lib/boards/name-column-width";
+import {
+  fitNameColumnWidth,
+  visibleNameColumnWidth,
+} from "@/lib/boards/name-column-width";
+import { usePhoneWidth } from "@/lib/hooks/use-media-query";
 import { useTextMeasurer } from "@/lib/text-measure";
 import { useBoardSelection } from "@/stores/board-selection";
 import { BoardBulkBar } from "@/components/boards/BoardBulkBar";
@@ -522,7 +526,11 @@ export function BoardTableInner({
 
   // null = follow board.name_column_width (or auto-fit). Set live during a drag.
   const [liveNameWidth, setLiveNameWidth] = useState<number | null>(null);
-  const nameWidth = liveNameWidth ?? board.name_column_width ?? autoFitWidth;
+  const phone = usePhoneWidth();
+  const nameWidth = visibleNameColumnWidth(
+    liveNameWidth ?? board.name_column_width ?? autoFitWidth,
+    phone,
+  );
 
   // TODO(perf-follow-up): `template` is the CSS grid-template string and it is
   // threaded to every row as an inline style, so a live column resize

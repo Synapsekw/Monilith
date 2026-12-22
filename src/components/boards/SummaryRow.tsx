@@ -241,7 +241,7 @@ export function SummaryRow({
     >
       <div
         className={cn(
-          "sticky left-0 z-10 flex items-center gap-2 px-4 py-1.5",
+          "sticky left-0 z-10 flex items-center gap-2 px-4 py-1.5 max-sm:relative",
           variant === "board" ? BOARD_TOTAL_SURFACE : "bg-surface",
           NAME_FREEZE_EDGE,
           NAME_FREEZE_RULE,

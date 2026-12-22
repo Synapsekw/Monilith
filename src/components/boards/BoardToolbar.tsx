@@ -217,8 +217,8 @@ export function BoardToolbar({
         className={cn(
           "ease-keystone focus-within:border-border-bright h-7 overflow-hidden rounded-full transition-[width,border-color] duration-200 pointer-coarse:h-11",
           searchDraft
-            ? "w-44 lg:w-52"
-            : "w-8 focus-within:w-44 lg:focus-within:w-52 pointer-coarse:w-11 pointer-coarse:focus-within:w-44",
+            ? "w-44 @6xl:w-52"
+            : "w-8 focus-within:w-44 @6xl:focus-within:w-52 pointer-coarse:w-11 pointer-coarse:focus-within:w-44",
         )}
       >
         <InputGroupAddon>
@@ -227,6 +227,10 @@ export function BoardToolbar({
         <InputGroupInput
           aria-label="Search items"
           placeholder="Find on this board"
+          className={cn(
+            // Collapsed to its icon: no sliver of placeholder beside it.
+            !searchDraft && "not-focus:placeholder:text-transparent",
+          )}
           value={searchDraft}
           onChange={(e) => {
             setSearchDraft(e.target.value);
@@ -262,7 +266,7 @@ export function BoardToolbar({
             }
           >
             <ListFilter className="size-3.5" />
-            <span className="max-lg:hidden">Filter</span>
+            <span className="@max-6xl:hidden">Filter</span>
             {facetCount > 0 ? (
               <span className="bg-primary text-primary-foreground ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.65rem] font-semibold tabular-nums">
                 {facetCount}
@@ -374,7 +378,7 @@ export function BoardToolbar({
           >
             <ArrowDownUp className="size-3.5" />
             {state.sort ? (
-              <span className="flex items-center gap-1 max-lg:max-w-24 max-lg:truncate">
+              <span className="flex items-center gap-1 @max-6xl:max-w-24 @max-6xl:truncate">
                 <SortLabel field={state.sort.field} columns={columns} />
                 {dir === "asc" ? (
                   <ArrowUp className="size-3" />
@@ -383,7 +387,7 @@ export function BoardToolbar({
                 )}
               </span>
             ) : (
-              <span className="max-lg:hidden">Sort</span>
+              <span className="@max-6xl:hidden">Sort</span>
             )}
           </Button>
         </PopoverTrigger>
@@ -449,7 +453,7 @@ export function BoardToolbar({
           onClick={clearAll}
         >
           <X className="size-3.5" />
-          <span className="max-lg:sr-only">Clear all</span>
+          <span className="@max-6xl:sr-only">Clear all</span>
         </Button>
       ) : null}
     </div>

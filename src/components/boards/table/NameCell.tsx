@@ -178,7 +178,7 @@ export const NameCell = memo(function NameCell({
     return (
       <div
         className={cn(
-          "sticky left-0 z-10 flex items-center pr-2 pl-1",
+          "sticky left-0 z-10 flex items-center pr-2 pl-1 max-sm:relative",
           indented ? "bg-surface-sunken" : "bg-surface",
           NAME_FREEZE_EDGE,
           NAME_FREEZE_RULE,
@@ -254,7 +254,7 @@ export const NameCell = memo(function NameCell({
         } as CSSProperties
       }
       className={cn(
-        "group/name ease-keystone relative sticky left-0 z-10 flex h-full items-center bg-[var(--name-bg)] pl-1 transition-colors pointer-coarse:pr-2",
+        "group/name ease-keystone relative sticky left-0 z-10 flex h-full items-center bg-[var(--name-bg)] pl-1 transition-colors max-sm:relative pointer-coarse:pr-2",
         SEAM_CLASSES,
         // Selected: opaque periwinkle wash (via --name-bg, above) + a 3px
         // accent bar (::before, inset 6px), pointer-events-none.

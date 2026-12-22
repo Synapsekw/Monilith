@@ -88,7 +88,7 @@ export const BoardColumnHeader = memo(function BoardColumnHeader({
           shadow without also needing `relative` (the two conflict in cn()). */}
       <div
         className={cn(
-          "bg-surface sticky left-0 z-10 flex items-center pr-2 pl-4",
+          "bg-surface sticky left-0 z-10 flex items-center pr-2 pl-4 max-sm:relative",
           NAME_FREEZE_EDGE,
           NAME_FREEZE_RULE,
         )}

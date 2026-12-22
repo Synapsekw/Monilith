@@ -222,7 +222,7 @@ export const ItemRow = memo(function ItemRow({
       aria-label={`Reorder ${item.name}`}
       {...attributes}
       {...listeners}
-      className="text-muted-foreground hover:text-foreground grid h-6 w-4 shrink-0 cursor-grab touch-none place-items-center rounded opacity-0 transition-opacity group-hover/name:opacity-100 active:cursor-grabbing pointer-coarse:size-11 pointer-coarse:opacity-100"
+      className="text-muted-foreground hover:text-foreground grid h-6 w-4 shrink-0 cursor-grab touch-none place-items-center rounded opacity-0 transition-opacity group-hover/name:opacity-100 active:cursor-grabbing max-sm:hidden pointer-coarse:size-11 pointer-coarse:opacity-100"
     >
       <GripVertical className="size-3.5" />
     </button>
@@ -257,25 +257,27 @@ export const ItemRow = memo(function ItemRow({
       />
     ) : null;
 
+  function addSubitem() {
+    // Expand FIRST, not in `onSuccess`: the optimistic temp subitem
+    // lands at `onMutate`, so `childCount` flips 0→1 immediately. A
+    // parent still collapsed at that moment swaps its own cells for
+    // RollupValueCells over a value-less temp row — its values visibly
+    // blank out and come back one round-trip later.
+    if (!isExpanded) onToggleExpand(item.id);
+    controls.addSubitem(item.id, "New subitem", {
+      // Enter rename mode on the real row once the server answers.
+      onSuccess: (id) => onSubitemAdded?.(id),
+    });
+  }
+
   const trailing = !canEdit ? null : (
     <>
       {childCount === 0 && (
         <button
           type="button"
           aria-label={`Add subitem to ${item.name}`}
-          onClick={() => {
-            // Expand FIRST, not in `onSuccess`: the optimistic temp subitem
-            // lands at `onMutate`, so `childCount` flips 0→1 immediately. A
-            // parent still collapsed at that moment swaps its own cells for
-            // RollupValueCells over a value-less temp row — its values visibly
-            // blank out and come back one round-trip later.
-            if (!isExpanded) onToggleExpand(item.id);
-            controls.addSubitem(item.id, "New subitem", {
-              // Enter rename mode on the real row once the server answers.
-              onSuccess: (id) => onSubitemAdded?.(id),
-            });
-          }}
-          className="text-muted-foreground hover:text-foreground grid size-6 shrink-0 place-items-center rounded-md opacity-0 transition-opacity group-hover/name:opacity-100 group-data-[peek=true]/name:opacity-100 focus-visible:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100"
+          onClick={addSubitem}
+          className="text-muted-foreground hover:text-foreground grid size-6 shrink-0 place-items-center rounded-md opacity-0 transition-opacity group-hover/name:opacity-100 group-data-[peek=true]/name:opacity-100 focus-visible:opacity-100 max-sm:hidden pointer-coarse:size-11 pointer-coarse:opacity-100"
         >
           <Plus className="size-3.5" />
         </button>
@@ -284,6 +286,7 @@ export const ItemRow = memo(function ItemRow({
         label={item.name}
         hasChildren={childCount > 0}
         disabled={pending}
+        onAddSubitem={childCount === 0 ? addSubitem : undefined}
         onDelete={() => controls.deleteItem(item.id)}
       />
     </>

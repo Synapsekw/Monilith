@@ -260,247 +260,247 @@ export function BoardHeader({
 
   return (
     <>
-      {/* Wide: one row. Narrow: title and actions, then views and tools. */}
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-2 md:px-6 lg:flex">
-        {/* Title — compact, editable in place (stable h-7 line box). */}
-        <div className="flex min-w-0 items-center gap-2 lg:min-w-32">
-          {editing && !isViewer ? (
-            <Input
-              autoFocus
-              value={name}
-              disabled={isPending}
-              onChange={(e) => setName(e.target.value)}
-              onBlur={commitRename}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  commitRename();
-                } else if (e.key === "Escape") {
-                  e.preventDefault();
-                  setEditing(false);
-                }
-              }}
-              aria-label="Board name"
-              className={cn(PAGE_TITLE_INPUT_CLASS, "h-7 w-56")}
-            />
-          ) : isViewer ? (
-            <h1
-              className={cn(PAGE_TITLE_CLASS, "h-7 min-w-0 truncate leading-7")}
-            >
-              {boardName}
-            </h1>
-          ) : (
-            <button
-              type="button"
-              onClick={openRename}
-              className={cn(
-                PAGE_TITLE_CLASS,
-                "hover:text-muted-foreground focus-visible:ring-ring ease-keystone h-7 min-w-0 truncate rounded-sm text-left leading-7 transition-colors focus-visible:ring-2 focus-visible:outline-none",
-              )}
-            >
-              {boardName}
-            </button>
-          )}
-          {isViewer ? (
-            <span className="bg-surface text-muted-foreground inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium">
-              <Eye className="size-3.5" />
-              View only
-            </span>
-          ) : null}
-        </div>
+      {/* Wide: one row. Narrow: title and actions, then views and tools.
+          Measured on the header itself, not the window: the sidebar and the
+          dock change how much room there is. */}
+      <div className="@container">
+        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-2 md:px-6 @4xl:flex">
+          {/* Title — compact, editable in place (stable h-7 line box). */}
+          <div className="flex min-w-0 items-center gap-2 @4xl:min-w-28">
+            {editing && !isViewer ? (
+              <Input
+                autoFocus
+                value={name}
+                disabled={isPending}
+                onChange={(e) => setName(e.target.value)}
+                onBlur={commitRename}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    commitRename();
+                  } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    setEditing(false);
+                  }
+                }}
+                aria-label="Board name"
+                className={cn(PAGE_TITLE_INPUT_CLASS, "h-7 w-56")}
+              />
+            ) : isViewer ? (
+              <h1
+                className={cn(
+                  PAGE_TITLE_CLASS,
+                  "h-7 min-w-0 truncate leading-7",
+                )}
+              >
+                {boardName}
+              </h1>
+            ) : (
+              <button
+                type="button"
+                onClick={openRename}
+                className={cn(
+                  PAGE_TITLE_CLASS,
+                  "hover:text-muted-foreground focus-visible:ring-ring ease-keystone h-7 min-w-0 truncate rounded-sm text-left leading-7 transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                )}
+              >
+                {boardName}
+              </button>
+            )}
+            {isViewer ? (
+              <span className="bg-surface text-muted-foreground inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium">
+                <Eye className="size-3.5" />
+                View only
+              </span>
+            ) : null}
+          </div>
 
-        {/* Divider + inline view tabs. */}
-        <span
-          className="bg-border hidden h-4 w-px shrink-0 lg:block"
-          aria-hidden
-        />
-        <div
-          className={cn(
-            "order-3 flex min-w-0 lg:order-none",
-            !filterable && "col-span-2",
-          )}
-        >
-          <ViewSwitcher
-            boardId={boardId}
-            views={views}
-            selectedViewId={selectedViewId}
-            canEdit={!isViewer}
+          {/* Divider + inline view tabs. */}
+          <span
+            className="bg-border hidden h-4 w-px shrink-0 @4xl:block"
+            aria-hidden
           />
-        </div>
+          <div
+            className={cn(
+              "order-3 flex min-w-0 @4xl:order-none",
+              !filterable && "col-span-2",
+            )}
+          >
+            <ViewSwitcher
+              boardId={boardId}
+              views={views}
+              selectedViewId={selectedViewId}
+              canEdit={!isViewer}
+            />
+          </div>
 
-        {/* Filter / sort / search. In-page client state mirrored to the URL
+          {/* Filter / sort / search. In-page client state mirrored to the URL
             (History API) — 0 server round-trips; Table + Kanban read the same
             URL state and narrow/order the loaded cache in memory. */}
-        {filterable ? (
-          <div className="order-4 lg:order-none lg:ml-auto">
-            <BoardToolbar
-              columns={columns}
-              members={members}
-              currentUserId={currentUserId}
-            />
-          </div>
-        ) : null}
-
-        {/* Presence, primary Share, and an overflow menu for the low-frequency
-            board actions. */}
-        <div
-          className={cn(
-            "order-2 flex shrink-0 items-center justify-end gap-1 lg:order-none",
-            !filterable && "lg:ml-auto",
-          )}
-        >
-          <BoardPresenceBar />
-          {/* Export and Report are reads, so viewers get them too. Below `lg`
-            both live in the "…" menu instead. */}
-          <div className="hidden items-center gap-1 lg:flex">
-            <ExportMenu boardId={boardId} iconOnly />
-            <Button type="button" variant="ghost" size="icon" asChild>
-              <Link
-                href={`/boards/${boardId}/reports`}
-                aria-label="Report"
-                title="Report"
-              >
-                <FileText className="size-4" />
-              </Link>
-            </Button>
-          </div>
-          {isOwner ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-label="Share board"
-              onPointerEnter={prefetchShareDialog}
-              onFocus={prefetchShareDialog}
-              onClick={() => setShareOpen(true)}
-            >
-              <UserPlus className="size-3.5" />
-              <span className="max-sm:hidden">Share</span>
-            </Button>
+          {filterable ? (
+            <div className="order-4 @4xl:order-none @4xl:ml-auto">
+              <BoardToolbar
+                columns={columns}
+                members={members}
+                currentUserId={currentUserId}
+              />
+            </div>
           ) : null}
-          <DropdownMenu
-            onOpenChange={(next) => {
-              if (next) prefetchMenuDialogs();
-            }}
+
+          {/* Presence, primary Share, and an overflow menu for the low-frequency
+            board actions. */}
+          <div
+            className={cn(
+              "order-2 flex shrink-0 items-center justify-end gap-1 @4xl:order-none",
+              !filterable && "@4xl:ml-auto",
+            )}
           >
-            <DropdownMenuTrigger asChild>
+            <BoardPresenceBar />
+            {/* Export and Report are reads, so viewers get them too. Both
+            are always in the "…" menu; the shortcuts show when there is room. */}
+            <div className="hidden items-center gap-1 @5xl:flex">
+              <ExportMenu boardId={boardId} iconOnly />
+              <Button type="button" variant="ghost" size="icon" asChild>
+                <Link
+                  href={`/boards/${boardId}/reports`}
+                  aria-label="Report"
+                  title="Report"
+                >
+                  <FileText className="size-4" />
+                </Link>
+              </Button>
+            </div>
+            {isOwner ? (
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                aria-label="More board actions"
+                size="sm"
+                aria-label="Share board"
+                onPointerEnter={prefetchShareDialog}
+                onFocus={prefetchShareDialog}
+                onClick={() => setShareOpen(true)}
               >
-                <MoreHorizontal className="size-4" />
+                <UserPlus className="size-3.5" />
+                <span className="max-sm:hidden">Share</span>
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild className="lg:hidden">
-                <Link href={`/boards/${boardId}/reports`}>
-                  <FileText className="size-3.5" /> Report
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="lg:hidden"
-                onSelect={() => handleExport("xlsx")}
-              >
-                <Download className="size-3.5" /> Export to Excel
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="lg:hidden"
-                onSelect={() => handleExport("csv")}
-              >
-                <Download className="size-3.5" /> Export to CSV
-              </DropdownMenuItem>
-              <DropdownMenuSeparator className="lg:hidden" />
-              <DropdownMenuItem onSelect={() => setAutomationsOpen(true)}>
-                <Zap className="size-3.5" /> Automations
-              </DropdownMenuItem>
-              {/* Work tracking is a board write (RLS: can_edit_board) — hidden
+            ) : null}
+            <DropdownMenu
+              onOpenChange={(next) => {
+                if (next) prefetchMenuDialogs();
+              }}
+            >
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="More board actions"
+                >
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link href={`/boards/${boardId}/reports`}>
+                    <FileText className="size-3.5" /> Report
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => handleExport("xlsx")}>
+                  <Download className="size-3.5" /> Export to Excel
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => handleExport("csv")}>
+                  <Download className="size-3.5" /> Export to CSV
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => setAutomationsOpen(true)}>
+                  <Zap className="size-3.5" /> Automations
+                </DropdownMenuItem>
+                {/* Work tracking is a board write (RLS: can_edit_board) — hidden
                 from viewers like Import and Trash. */}
-              {!isViewer ? (
-                <DropdownMenuItem onSelect={() => setWorkTrackingOpen(true)}>
-                  <ListChecks className="size-3.5" /> Work tracking
-                </DropdownMenuItem>
-              ) : null}
-              {/* Import/Trash are board writes — hidden from viewers (the RPCs
-                also reject them server-side). */}
-              {!isViewer ? (
-                <DropdownMenuItem onSelect={() => setImportOpen(true)}>
-                  <Upload className="size-3.5" /> Import
-                </DropdownMenuItem>
-              ) : null}
-              {!isViewer && onFitAllColumns ? (
-                <DropdownMenuItem onSelect={() => onFitAllColumns()}>
-                  <MoveHorizontal className="size-3.5" /> Fit all columns
-                </DropdownMenuItem>
-              ) : null}
-              {!isViewer ? (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setTrashOpen(true)}>
-                    <Trash2 className="size-3.5" /> Trash
+                {!isViewer ? (
+                  <DropdownMenuItem onSelect={() => setWorkTrackingOpen(true)}>
+                    <ListChecks className="size-3.5" /> Work tracking
                   </DropdownMenuItem>
-                </>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        {automationsMounted ? (
-          <AutomationsDialog
-            boardId={boardId}
-            columns={columns}
-            members={peopleOnly(members)}
-            groups={groups}
-            open={automationsOpen}
-            onOpenChange={(next) => {
-              setAutomationsOpen(next);
-              if (!next) setSeedDraft(undefined);
-            }}
-            seedDraft={seedDraft}
-            canEdit={!isViewer}
-            workSettings={board}
-          />
-        ) : null}
-        {!isViewer && workTrackingMounted ? (
-          <WorkTrackingDialog
-            boardId={boardId}
-            columns={columns}
-            current={workSettings}
-            onSaved={applyWorkSettings}
-            getPreviewData={getPreviewData}
-            open={workTrackingOpen}
-            onOpenChange={setWorkTrackingOpen}
-          />
-        ) : null}
-        {importMounted ? (
-          <ImportWizard
-            destination={{
-              type: "existing",
-              boardId,
-              boardColumns: importBoardColumns,
-              groups,
-            }}
-            open={importOpen}
-            onOpenChange={setImportOpen}
-          />
-        ) : null}
-        {isOwner && shareMounted ? (
-          <ShareBoardDialog
-            boardId={boardId}
-            members={peopleOnly(members)}
-            grants={grants}
-            open={shareOpen}
-            onOpenChange={setShareOpen}
-          />
-        ) : null}
-        {!isViewer && trashMounted ? (
-          <BoardTrashDialog
-            boardId={boardId}
-            open={trashOpen}
-            onOpenChange={setTrashOpen}
-          />
-        ) : null}
-      </header>
+                ) : null}
+                {/* Import/Trash are board writes — hidden from viewers (the RPCs
+                also reject them server-side). */}
+                {!isViewer ? (
+                  <DropdownMenuItem onSelect={() => setImportOpen(true)}>
+                    <Upload className="size-3.5" /> Import
+                  </DropdownMenuItem>
+                ) : null}
+                {!isViewer && onFitAllColumns ? (
+                  <DropdownMenuItem onSelect={() => onFitAllColumns()}>
+                    <MoveHorizontal className="size-3.5" /> Fit all columns
+                  </DropdownMenuItem>
+                ) : null}
+                {!isViewer ? (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => setTrashOpen(true)}>
+                      <Trash2 className="size-3.5" /> Trash
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          {automationsMounted ? (
+            <AutomationsDialog
+              boardId={boardId}
+              columns={columns}
+              members={peopleOnly(members)}
+              groups={groups}
+              open={automationsOpen}
+              onOpenChange={(next) => {
+                setAutomationsOpen(next);
+                if (!next) setSeedDraft(undefined);
+              }}
+              seedDraft={seedDraft}
+              canEdit={!isViewer}
+            />
+          ) : null}
+          {!isViewer && workTrackingMounted ? (
+            <WorkTrackingDialog
+              boardId={boardId}
+              columns={columns}
+              current={workSettings}
+              onSaved={applyWorkSettings}
+              getPreviewData={getPreviewData}
+              open={workTrackingOpen}
+              onOpenChange={setWorkTrackingOpen}
+            />
+          ) : null}
+          {importMounted ? (
+            <ImportWizard
+              destination={{
+                type: "existing",
+                boardId,
+                boardColumns: importBoardColumns,
+                groups,
+              }}
+              open={importOpen}
+              onOpenChange={setImportOpen}
+            />
+          ) : null}
+          {isOwner && shareMounted ? (
+            <ShareBoardDialog
+              boardId={boardId}
+              members={peopleOnly(members)}
+              grants={grants}
+              open={shareOpen}
+              onOpenChange={setShareOpen}
+            />
+          ) : null}
+          {!isViewer && trashMounted ? (
+            <BoardTrashDialog
+              boardId={boardId}
+              open={trashOpen}
+              onOpenChange={setTrashOpen}
+            />
+          ) : null}
+        </header>
+      </div>
       {/* Board Intelligence strip (spec §2.1): its own ~32px row between the
           header and the view. Mounted HERE because every view renders its own
           BoardHeader, so this is the one place that appears exactly once in

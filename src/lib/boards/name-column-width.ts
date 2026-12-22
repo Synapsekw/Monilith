@@ -140,3 +140,13 @@ export function fitNameColumnWidth(
   }
   return Math.min(NAME_COL_AUTOFIT_MAX, Math.max(NAME_COL_MIN, widest));
 }
+
+/** Widest Name column on a phone: under the ~330px board, so the next column
+ *  peeks in and invites a sideways scroll. */
+export const NAME_COL_PHONE_MAX = 288;
+
+/** The width to draw: the chosen or fitted one, capped on phones only. The
+ *  saved width is never changed by viewing the board on a phone. */
+export function visibleNameColumnWidth(width: number, phone: boolean): number {
+  return phone ? Math.min(width, NAME_COL_PHONE_MAX) : width;
+}

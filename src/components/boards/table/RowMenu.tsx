@@ -19,16 +19,19 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-/** Row ⋯ menu: Delete with an AlertDialog confirm for parents-with-children. */
+/** Row ⋯ menu: Add subitem (phones) and Delete, with an AlertDialog confirm for parents-with-children. */
 export function RowMenu({
   label,
   hasChildren,
   onDelete,
+  onAddSubitem,
   disabled = false,
 }: {
   label: string;
   hasChildren: boolean;
   onDelete: () => void;
+  /** Phones only, where the row has no room for its own + button. */
+  onAddSubitem?: () => void;
   /** Temp-row rule: an optimistic row can't be deleted (see @/lib/boards/optimistic-id). */
   disabled?: boolean;
 }) {
@@ -48,6 +51,11 @@ export function RowMenu({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
+          {onAddSubitem ? (
+            <DropdownMenuItem className="sm:hidden" onSelect={onAddSubitem}>
+              Add subitem
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem
             className="text-destructive"
             onSelect={() => (hasChildren ? setConfirming(true) : onDelete())}
