@@ -80,6 +80,30 @@ describe("manage_portfolio create", () => {
     });
   });
 
+  it("creates in the requested org for a caller in two", async () => {
+    let rpcArgs: Record<string, unknown> | undefined;
+    const supabase = client({
+      orgs: [
+        { id: BOARD, name: "Acme" },
+        { id: ORG, name: "Globex" },
+      ],
+      rpc: (_fn, args) => {
+        rpcArgs = args;
+        return {
+          data: { id: PORTFOLIO, name: "FY26", org_id: ORG },
+          error: null,
+        };
+      },
+    });
+    const r = await managePortfolioDescriptor.invoke(ctx(supabase), {
+      action: "create",
+      name: "FY26",
+      orgId: ORG,
+    });
+    expect(r.isError).toBeUndefined();
+    expect(rpcArgs).toEqual({ p_name: "FY26", p_org_id: ORG });
+  });
+
   it("refuses an orgId the caller is not a member of", async () => {
     const supabase = client({ orgs: [{ id: ORG, name: "Acme" }] });
     const r = await managePortfolioDescriptor.invoke(ctx(supabase), {

@@ -33,15 +33,13 @@ describe("unsupportedReason", () => {
     ).toBe(null);
   });
 
-  it("refuses creating a goal", () => {
-    expect(unsupportedReason("manage_goal", { action: "create" })).toBe(
-      "Creating goals from the assistant isn't available yet. Create it from the Goals page.",
-    );
+  it("allows creating a goal", () => {
+    expect(unsupportedReason("manage_goal", { action: "create" })).toBe(null);
   });
 
-  it("refuses creating a portfolio", () => {
+  it("allows creating a portfolio", () => {
     expect(unsupportedReason("manage_portfolio", { action: "create" })).toBe(
-      "Creating portfolios from the assistant isn't available yet. Create it from the Portfolios page.",
+      null,
     );
   });
 

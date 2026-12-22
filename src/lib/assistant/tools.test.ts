@@ -76,10 +76,10 @@ describe("buildAssistantTools", () => {
     expect(staged[0]!.summary.length).toBeGreaterThan(0);
   });
 
-  it("refuses a goal create without invoking or staging", async () => {
-    const goal = descriptor({
-      name: "manage_goal",
-      capability: { create: "goal.write" } as never,
+  it("refuses an unsupported create without invoking or staging", async () => {
+    const dashboard = descriptor({
+      name: "manage_dashboard",
+      capability: { create: "board.structure" },
     });
     const stage = vi.fn(() => true);
     const tools = buildAssistantTools({
@@ -87,16 +87,17 @@ describe("buildAssistantTools", () => {
       client,
       orgId: ORG,
       stage,
-      descriptors: [goal],
+      descriptors: [dashboard],
     });
-    const out = await executeAgentTool(tools, "manage_goal", {
+    const out = await executeAgentTool(tools, "manage_dashboard", {
       action: "create",
+      workspaceId: "w-1",
     });
     expect(out).toEqual({
       error:
-        "Creating goals from the assistant isn't available yet. Create it from the Goals page.",
+        "Leave out the workspace: a dashboard is created in the current organisation's workspace.",
     });
-    expect(goal.invoke).not.toHaveBeenCalled();
+    expect(dashboard.invoke).not.toHaveBeenCalled();
     expect(stage).not.toHaveBeenCalled();
   });
 

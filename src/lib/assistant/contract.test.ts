@@ -83,6 +83,17 @@ describe("staged call contract: stage → store → reload → apply-validate", 
     ).toBe(true);
   });
 
+  it.each(["manage_goal", "manage_portfolio"])(
+    "stages a %s create pinned to the active org",
+    async (tool) => {
+      const { staged, tools } = stageAll();
+      expect(
+        await executeAgentTool(tools, tool, { action: "create", name: "FY27" }),
+      ).toMatchObject({ staged: true });
+      expect(staged[0]!.input).toMatchObject({ action: "create", orgId: ORG });
+    },
+  );
+
   it("stages a comment for confirmation and never posts it during the turn", async () => {
     const d = findDescriptor("add_comment")!;
     const invoke = vi

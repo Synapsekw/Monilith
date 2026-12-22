@@ -16,17 +16,17 @@ import { fail, type ActionResult } from "@/lib/actions/result";
  * (the `"use server"` wrappers in `./actions`, and `manage_goal` over MCP).
  * `revalidatePath` stays in the wrapper: an MCP call has no route to revalidate.
  *
- * ORG DERIVATION, stated because it is not obvious: `create_goal` is a
- * SECURITY DEFINER function that resolves the org from the caller's
- * `org_members` row itself — there is no `p_org_id`. So no core here takes an
- * `orgId`; the MCP tool resolves one only to REFUSE a caller who names an org
- * they are not in, and echoes the org the row actually landed in.
+ * Creating takes the destination `orgId` as a required argument, resolved by
+ * the transport: the active-org cookie in the app, the named or default org
+ * over MCP. `create_goal` checks the membership itself. The other cores
+ * address an existing goal, whose org is already fixed.
  */
 
 type Db = SupabaseClient<Database>;
 
 export async function createGoalCore(
   supabase: Db,
+  orgId: string,
   input: z.input<typeof createGoalSchema>,
 ): Promise<ActionResult<{ goal: Tables<"goals"> }>> {
   const parsed = createGoalSchema.safeParse(input);
@@ -48,6 +48,7 @@ export async function createGoalCore(
     p_percent: d.percent ?? null,
     p_start_date: d.startDate ?? null,
     p_due_date: d.dueDate ?? null,
+    p_org_id: orgId,
   });
   if (error || !data) return fail(error?.message ?? "Could not create goal.");
 

@@ -8,9 +8,8 @@ export const ASSISTANT_COMMENT_MAX_CHARS = 300;
 
 /**
  * Calls the assistant refuses for now, with the message the model (and, at
- * Apply, the user) sees. Each `create` entry exists because the underlying
- * tool cannot yet be kept inside the active organisation; see the acceptance
- * notes in docs/superpowers/plans/2026-11-13-unified-assistant-acceptance.md.
+ * Apply, the user) sees. See the acceptance notes in
+ * docs/superpowers/plans/2026-11-13-unified-assistant-acceptance.md.
  */
 export function unsupportedReason(
   tool: string,
@@ -31,10 +30,6 @@ export function unsupportedReason(
     (typeof input.workspaceId !== "string" || input.workspaceId === "")
   )
     return "Pass workspaceId: list_boards and get_board return each board's workspaceId. Use the workspace of the board the user is on unless they name another.";
-  if (tool === "manage_goal")
-    return "Creating goals from the assistant isn't available yet. Create it from the Goals page.";
-  if (tool === "manage_portfolio")
-    return "Creating portfolios from the assistant isn't available yet. Create it from the Portfolios page.";
   if (
     tool === "manage_dashboard" &&
     input.workspaceId !== undefined &&

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 
 import { createClient } from "@/lib/supabase/server";
+import { getActiveOrgId } from "@/lib/org/active";
 import {
   getBoardStatusColumns,
   type StatusColumn,
@@ -26,8 +27,12 @@ import { fail, type ActionResult } from "@/lib/actions/result";
 export async function createPortfolio(input: {
   name: string;
 }): Promise<ActionResult<{ portfolio: Tables<"portfolios"> }>> {
-  const supabase = await createClient();
-  const res = await createPortfolioCore(supabase, input);
+  const [supabase, orgId] = await Promise.all([
+    createClient(),
+    getActiveOrgId(),
+  ]);
+  if (!orgId) return fail("No organization.");
+  const res = await createPortfolioCore(supabase, orgId, input);
   if (!res.ok) return res;
 
   revalidatePath("/portfolios");

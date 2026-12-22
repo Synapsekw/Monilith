@@ -118,12 +118,13 @@ vi.mock("./catalog", () => ({
           capability: "board.write",
           invoke,
         }
-      : name === "manage_goal"
+      : name === "manage_goal" || name === "manage_dashboard"
         ? {
             name,
             inputSchema: {
               action: z.string(),
               orgId: z.string().optional(),
+              workspaceId: z.string().optional(),
             },
             capability: { create: "board.write", update: "board.write" },
             invoke,
@@ -301,12 +302,12 @@ describe("applyBatch", () => {
 });
 
 describe("applyBatch · refused creates", () => {
-  it("refuses a stored goal create at Apply without invoking", async () => {
+  it("refuses a stored dashboard create that names a workspace, without invoking", async () => {
     state.trace = {
       stagedCalls: [
         call("g", {
-          tool: "manage_goal",
-          input: { action: "create", orgId: "o-1" },
+          tool: "manage_dashboard",
+          input: { action: "create", orgId: "o-1", workspaceId: "w-1" },
           boardId: null,
         }),
       ],
@@ -325,7 +326,7 @@ describe("applyBatch · refused creates", () => {
             id: "g",
             ok: false,
             error:
-              "Creating goals from the assistant isn't available yet. Create it from the Goals page.",
+              "Leave out the workspace: a dashboard is created in the current organisation's workspace.",
           },
         ],
       });
@@ -492,6 +493,24 @@ describe("applyBatch · pinned to the active org", () => {
     };
     await applyBatch(args);
     expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("runs a goal create in the active org", async () => {
+    state.trace = {
+      stagedCalls: [
+        call("g", {
+          tool: "manage_goal",
+          input: { action: "create", orgId: "o-1" },
+          boardId: null,
+        }),
+      ],
+    };
+    await applyBatch(args);
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(invoke.mock.calls[0]![1]).toMatchObject({
+      action: "create",
+      orgId: "o-1",
+    });
   });
 
   it("runs a row for the active org", async () => {

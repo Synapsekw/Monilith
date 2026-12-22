@@ -18,16 +18,18 @@ const PASSWORD = "Test-Password-123!";
 
 type Mode = Database["public"]["Enums"]["goal_progress_mode"];
 
-/** create_goal has 13 positional args; this fills the optionals with null. */
+/** create_goal has 14 named args; this fills the optionals with null. */
 function createGoalArgs(over: {
   name: string;
   mode: Mode;
   parent?: string | null;
+  org?: string;
+  owner?: string;
 }) {
   return {
     p_name: over.name,
     p_progress_mode: over.mode,
-    p_owner_id: null,
+    p_owner_id: over.owner ?? null,
     p_parent_goal_id: over.parent ?? null,
     p_workspace_id: null,
     p_status: null,
@@ -38,6 +40,7 @@ function createGoalArgs(over: {
     p_percent: null,
     p_start_date: null,
     p_due_date: null,
+    p_org_id: over.org ?? null,
   };
 }
 
@@ -49,6 +52,7 @@ describe.skipIf(!integrationTargetReady())("RLS + RPCs: goals", () => {
   let orgA: string;
   let orgB: string;
   let bBoardId: string;
+  let bUserId: string;
 
   async function provisionUser(label: string) {
     const email = `goals-${label}-${randomUUID()}@example.com`;
@@ -88,6 +92,7 @@ describe.skipIf(!integrationTargetReady())("RLS + RPCs: goals", () => {
     const b = await provisionUser("b");
     bAnon = b.anon;
     orgB = b.orgId;
+    bUserId = b.id;
 
     // Org B gets a board (used to prove set_goal_links' can_read_board gate).
     const { data: ws } = await bAnon
@@ -122,6 +127,49 @@ describe.skipIf(!integrationTargetReady())("RLS + RPCs: goals", () => {
       .select("id")
       .eq("id", goal.id);
     expect((read ?? []).length).toBe(1);
+  });
+
+  it("create_goal lands in the org asked for when the caller is in two", async () => {
+    const { data: second, error: secondErr } = await aAnon.rpc(
+      "create_organization",
+      {
+        p_name: `Org a2 ${randomUUID().slice(0, 8)}`,
+        p_slug: `goal-a2-${randomUUID().slice(0, 8)}`,
+      },
+    );
+    expect(secondErr).toBeNull();
+    const orgA2 = (second as { id: string }).id;
+
+    for (const org of [orgA, orgA2]) {
+      const { data, error } = await typedRpc(
+        aAnon,
+        "create_goal",
+        createGoalArgs({ name: "Placed", mode: "manual_percent", org }),
+      );
+      expect(error).toBeNull();
+      expect((data as { org_id: string }).org_id).toBe(org);
+    }
+  });
+
+  it("create_goal refuses an org the caller is not in, and an owner from outside", async () => {
+    const foreignOrg = await typedRpc(
+      aAnon,
+      "create_goal",
+      createGoalArgs({ name: "X", mode: "manual_percent", org: orgB }),
+    );
+    expect(foreignOrg.error?.code).toBe("42501");
+
+    const foreignOwner = await typedRpc(
+      aAnon,
+      "create_goal",
+      createGoalArgs({
+        name: "X",
+        mode: "manual_percent",
+        org: orgA,
+        owner: bUserId,
+      }),
+    );
+    expect(foreignOwner.error?.code).toBe("23514");
   });
 
   it("rejects a self-parent and a parent↔child cycle", async () => {

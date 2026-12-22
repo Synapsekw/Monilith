@@ -15,15 +15,15 @@ import { fail, type ActionResult } from "@/lib/actions/result";
  * transports (the `"use server"` wrappers in `./actions`, and `manage_portfolio`
  * over MCP). `revalidatePath` stays in the wrapper.
  *
- * Like `create_goal`, `create_portfolio` is a SECURITY DEFINER function that
- * derives the org from the caller's own `org_members` row, so no core here
- * takes an `orgId`.
+ * As with goals, creating takes the destination `orgId`, resolved by the
+ * transport and checked by `create_portfolio` itself.
  */
 
 type Db = SupabaseClient<Database>;
 
 export async function createPortfolioCore(
   supabase: Db,
+  orgId: string,
   input: { name: string },
 ): Promise<ActionResult<{ portfolio: Tables<"portfolios"> }>> {
   const parsed = createPortfolioSchema.safeParse(input);
@@ -32,6 +32,7 @@ export async function createPortfolioCore(
 
   const { data, error } = await supabase.rpc("create_portfolio", {
     p_name: parsed.data.name,
+    p_org_id: orgId,
   });
   if (error || !data)
     return fail(error?.message ?? "Could not create portfolio.");
