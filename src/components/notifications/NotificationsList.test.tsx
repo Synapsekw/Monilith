@@ -43,6 +43,52 @@ describe("NotificationsList", () => {
     expect(screen.getByText(matcher)).toBeInTheDocument();
   });
 
+  it("shows the author, location, timestamp and short text in one actionable mention row", () => {
+    const n = notif({ update_id: "u1" });
+    const onOpen = vi.fn();
+    render(
+      <NotificationsList
+        notifications={[n]}
+        previews={{
+          n1: {
+            author: "Ann Davis",
+            board: "Roadmap",
+            item: "Launch",
+            snippet: "@Mo can you check?",
+          },
+        }}
+        onOpen={onOpen}
+      />,
+    );
+    const row = screen.getByRole("button", {
+      name: /Ann Davis mentioned you.*Roadmap.*Launch.*can you check.*Open update/i,
+    });
+    expect(row.querySelector("time")).toHaveAttribute("datetime", n.created_at);
+    expect(row.querySelector("time")).toHaveTextContent("just now");
+    fireEvent.click(screen.getByText("Open update"));
+    expect(onOpen).toHaveBeenCalledWith(n);
+  });
+
+  it("ignores untrusted mention payloads when the preview is unavailable", () => {
+    render(
+      <NotificationsList
+        notifications={[
+          notif({
+            update_id: "u1",
+            payload: { author: "Secret", snippet: "Private text" },
+          }),
+        ]}
+        onOpen={() => {}}
+      />,
+    );
+    expect(screen.queryByText(/Secret|Private text/)).toBeNull();
+    expect(
+      screen.getByRole("button", {
+        name: /Someone mentioned you.*Open update/i,
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("renders health_digest copy from payload", () => {
     render(
       <NotificationsList

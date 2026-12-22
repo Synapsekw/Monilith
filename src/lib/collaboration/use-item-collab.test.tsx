@@ -47,6 +47,61 @@ beforeEach(() => {
 });
 
 describe("useItemCollab", () => {
+  it("includes a linked update outside the newest page, scoped to this item", async () => {
+    const filters: Record<string, string> = {};
+    from.mockImplementation((table: string) => {
+      const chain = {
+        select: () => chain,
+        eq: (name: string, val: string) => {
+          filters[name] = val;
+          return chain;
+        },
+        order: () => chain,
+        limit: async () => ({
+          data: table === "item_updates" ? [{ id: "new", item_id: "i1" }] : [],
+          error: null,
+        }),
+        maybeSingle: async () => ({
+          data:
+            filters.item_id === "i1" && filters.id === "older"
+              ? { id: "older", item_id: "i1" }
+              : null,
+          error: null,
+        }),
+      };
+      return chain;
+    });
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { result } = renderHook(() => useItemCollab("i1", "older"), {
+      wrapper: wrapperFor(qc),
+    });
+    await waitFor(() =>
+      expect(result.current.updates.data?.updates.map((u) => u.id)).toEqual([
+        "new",
+        "older",
+      ]),
+    );
+    expect(qc.getQueryData(["item-updates", "i1"])).toEqual({
+      updates: [{ id: "new", item_id: "i1" }],
+    });
+  });
+
+  it("refetches a previously closed item to reveal updates received while away", async () => {
+    mockReads(
+      { data: [{ id: "new", item_id: "i1" }], error: null },
+      { data: [], error: null },
+    );
+    const qc = new QueryClient();
+    qc.setQueryData(["item-updates", "i1"], { updates: [] });
+    const { result } = renderHook(() => useItemCollab("i1"), {
+      wrapper: wrapperFor(qc),
+    });
+    await waitFor(() =>
+      expect(result.current.updates.data?.updates[0]?.id).toBe("new"),
+    );
+  });
   it("resolves updates and activity from the two reads", async () => {
     mockReads(
       { data: [{ id: "u1", item_id: "i1" }], error: null },

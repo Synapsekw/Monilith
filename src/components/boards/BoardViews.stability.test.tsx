@@ -12,7 +12,12 @@ import { EMPTY_BOARD_VIEW_PREFS } from "@/lib/validations/view-prefs";
  * drags the presence-context consumers and the item panel along with it.
  */
 const { panelProps, contextValues, tableRenders } = vi.hoisted(() => ({
-  panelProps: [] as { members: unknown; onClose: unknown; itemId: unknown }[],
+  panelProps: [] as {
+    members: unknown;
+    onClose: () => void;
+    itemId: unknown;
+    targetUpdateId?: string | null;
+  }[],
   contextValues: [] as unknown[],
   tableRenders: { count: 0 },
 }));
@@ -63,10 +68,12 @@ vi.mock("@/components/boards/BoardTable", () => ({
 vi.mock("@/components/boards/item-panel/ItemPanel", () => ({
   ItemPanel: (props: {
     members: unknown;
-    onClose: unknown;
+    onClose: () => void;
+    targetUpdateId?: string | null;
     itemId: unknown;
   }) => {
     panelProps.push({
+      targetUpdateId: props.targetUpdateId,
       members: props.members,
       onClose: props.onClose,
       itemId: props.itemId,
@@ -88,12 +95,21 @@ const members = [
   { userId: "u1", fullName: "Ada", email: "ada@example.com", avatarUrl: null },
 ] as never;
 const grants = [] as never;
+const eligible = [
+  {
+    userId: "u2",
+    fullName: null,
+    email: "noah.kim@example.com",
+    avatarUrl: null,
+  },
+];
 
 function tree() {
   return (
     <BoardViews
       payload={payload}
       members={members}
+      mentionableMembers={eligible}
       initialViewId="v1"
       currentUserId="u1"
       access="owner"
@@ -112,6 +128,30 @@ describe("BoardViews referential stability", () => {
     search = "item=i1";
   });
 
+  it("passes a board-only picker roster alongside authors and clears the linked target on close", () => {
+    const updateId = "deadbeef-0000-4000-8888-000000000001";
+    search = "item=i1&view=v1&update=" + updateId;
+    window.history.replaceState({}, "", "?" + search);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        {tree()}
+      </QueryClientProvider>,
+    );
+    const props = panelProps.at(-1)!;
+    expect(props.targetUpdateId).toBe(updateId);
+    expect(props.members).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ userId: "u1", mentionable: false }),
+        expect.objectContaining({
+          userId: "u2",
+          email: "noah.kim@example.com",
+          mentionable: true,
+        }),
+      ]),
+    );
+    props.onClose();
+    expect(window.location.search).toBe("?view=v1");
+  });
   it("hands the same presence value, panel members and onClose to a re-render", () => {
     const qc = new QueryClient();
     const view = render(

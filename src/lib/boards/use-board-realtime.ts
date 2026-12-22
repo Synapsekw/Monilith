@@ -22,6 +22,7 @@ export function useBoardRealtime(
   boardId: string,
   opts?: {
     onRemoteChange?: (e: { targetId: string; valueChanged: boolean }) => void;
+    onUpdatesChanged?: () => void;
     // Set false to skip opening the Supabase realtime channel entirely — the
     // offline read-only render (`/offline`) has no network by definition, so
     // there is nothing to subscribe to. Defaults to true so every existing
@@ -34,8 +35,10 @@ export function useBoardRealtime(
   // Keep latest callback in a ref so a new identity each render does NOT
   // resubscribe the channel (effect deps stay [boardId, qc]).
   const cbRef = useRef(opts?.onRemoteChange);
+  const updatesRef = useRef(opts?.onUpdatesChanged);
   useEffect(() => {
     cbRef.current = opts?.onRemoteChange;
+    updatesRef.current = opts?.onUpdatesChanged;
   });
 
   useEffect(() => {
@@ -49,6 +52,7 @@ export function useBoardRealtime(
     // Whether the channel has dropped since it last held a SUBSCRIBED state.
     // Gates the resync so only a RE-subscribe (not the first) triggers a refetch.
     let hadDrop = false;
+    let updatesTimer: ReturnType<typeof setTimeout> | undefined;
 
     function flush() {
       frame = null;
@@ -71,6 +75,18 @@ export function useBoardRealtime(
 
     const channel = supabase
       .channel(`board:${boardId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "item_updates", filter },
+        () => {
+          // Reconcile counts rather than incrementing on duplicate echoes.
+          if (updatesTimer) return;
+          updatesTimer = setTimeout(() => {
+            updatesTimer = undefined;
+            updatesRef.current?.();
+          }, 150);
+        },
+      )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "cell_values", filter },
@@ -124,6 +140,7 @@ export function useBoardRealtime(
         if (status === "SUBSCRIBED") {
           if (hadDrop) {
             hadDrop = false;
+            updatesRef.current?.();
             void qc.invalidateQueries({ queryKey: key });
           }
         } else if (
@@ -137,6 +154,7 @@ export function useBoardRealtime(
 
     return () => {
       if (frame != null) cancelAnimationFrame(frame);
+      clearTimeout(updatesTimer);
       buffer.length = 0;
       supabase.removeChannel(channel);
     };

@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { addUpdateCore } from "./update-core";
 
 const from = vi.fn();
+const rpc = vi.fn();
 const getUser = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ from, auth: { getUser } }),
+  createClient: async () => ({ from, rpc, auth: { getUser } }),
 }));
 // The actor comes from the session helper (`getClaims()` — a LOCAL JWKS verify),
 // never from `supabase.auth.getUser()` (a network round-trip to Supabase Auth
@@ -25,6 +27,7 @@ const USER = "99999999-9999-4999-8999-999999999999";
 
 beforeEach(() => {
   from.mockReset();
+  rpc.mockReset();
   getUser.mockReset();
   getUser.mockResolvedValue({ data: { user: { id: USER } }, error: null });
   sessionGetUser.mockReset().mockResolvedValue({ id: USER });
@@ -174,6 +177,7 @@ describe("addUpdate", () => {
       }),
     );
     expect(notifInsert).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
 
@@ -187,10 +191,9 @@ describe("addUpdate Mono id hardening", () => {
       }),
     });
     const notifInsert = vi.fn(async () => ({ error: null }));
-    const inIds = vi.fn(async () => ({
-      data: [{ user_id: MONO, owner_id: USER }],
-      error: null,
-    }));
+    rpc.mockReturnValue({
+      select: async () => ({ data: [{ user_id: PERSON }], error: null }),
+    });
     from.mockImplementation((table: string) => {
       if (table === "items")
         return {
@@ -204,7 +207,16 @@ describe("addUpdate Mono id hardening", () => {
           }),
         } as never;
       if (table === "monos")
-        return { select: () => ({ eq: () => ({ in: inIds }) }) } as never;
+        return {
+          select: () => ({
+            eq: () => ({
+              in: async () => ({
+                data: [{ user_id: MONO, owner_id: USER }],
+                error: null,
+              }),
+            }),
+          }),
+        } as never;
       if (table === "item_updates") return { insert: updInsert } as never;
       if (table === "notifications") return { insert: notifInsert } as never;
       return {} as never;
@@ -217,7 +229,11 @@ describe("addUpdate Mono id hardening", () => {
         { kind: "user", userId: PERSON },
       ],
     });
-    expect(inIds).toHaveBeenCalledWith("user_id", [MONO, PERSON]);
+    expect(rpc).toHaveBeenCalledWith("board_mentionable_users", {
+      p_board_id: "board",
+      p_user_ids: [MONO, PERSON],
+    });
+    expect(from).not.toHaveBeenCalledWith("monos");
     expect(updInsert).toHaveBeenCalledWith(
       expect.objectContaining({
         body: {
@@ -256,6 +272,7 @@ describe("addUpdate Mono id hardening", () => {
     });
     await addUpdate({ itemId: ITEM, text: "hi" });
     expect(from).not.toHaveBeenCalledWith("monos");
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
 
@@ -271,43 +288,21 @@ describe("deleteUpdate", () => {
 
 describe("addUpdate mention fan-out", () => {
   const OTHER = "33333333-3333-4333-8333-333333333333";
-  /** The item/item_updates/notifications triple every fan-out case needs. */
-  function mockTables(notifInsert: ReturnType<typeof vi.fn>) {
-    from.mockImplementation((table: string) => {
-      if (table === "items")
-        return {
-          select: () => ({
-            eq: () => ({
-              maybeSingle: async () => ({
-                data: { org_id: "org", board_id: "board" },
-                error: null,
-              }),
-            }),
-          }),
-        } as never;
-      if (table === "item_updates")
-        return {
-          insert: () => ({
-            select: () => ({
-              single: async () => ({ data: { id: UPD }, error: null }),
-            }),
-          }),
-        } as never;
-      if (table === "monos")
-        return {
-          select: () => ({
-            eq: () => ({ in: async () => ({ data: [], error: null }) }),
-          }),
-        } as never;
-      if (table === "notifications") return { insert: notifInsert } as never;
-      return {} as never;
-    });
-  }
-  it("inserts one notification per mention, excluding the author", async () => {
-    const notifInsert = vi.fn().mockResolvedValue({ error: null });
+  const REMOVED = "55555555-5555-4555-8555-555555555555";
+
+  function mockTables(
+    notifInsert: ReturnType<typeof vi.fn>,
+    monos: { user_id: string; owner_id: string }[] = [],
+  ) {
     const updInsert = vi.fn().mockReturnValue({
       select: () => ({
         single: async () => ({ data: { id: UPD }, error: null }),
+      }),
+    });
+    rpc.mockReturnValue({
+      select: async () => ({
+        data: [{ user_id: OTHER }, { user_id: USER }],
+        error: null,
       }),
     });
     from.mockImplementation((table: string) => {
@@ -322,16 +317,98 @@ describe("addUpdate mention fan-out", () => {
             }),
           }),
         } as never;
-      if (table === "item_updates") return { insert: updInsert } as never;
       if (table === "monos")
         return {
           select: () => ({
-            eq: () => ({ in: async () => ({ data: [], error: null }) }),
+            eq: () => ({ in: async () => ({ data: monos, error: null }) }),
           }),
         } as never;
+      if (table === "item_updates") return { insert: updInsert } as never;
       if (table === "notifications") return { insert: notifInsert } as never;
       return {} as never;
     });
+    return updInsert;
+  }
+
+  it("keeps only active board readers when a mention goes stale, preserving text", async () => {
+    const notifInsert = vi.fn().mockResolvedValue({ error: null });
+    const updInsert = mockTables(notifInsert);
+    const text = "hi @Ben @Remy @Ben";
+    const ben = { kind: "user" as const, userId: OTHER };
+    await addUpdate({
+      itemId: ITEM,
+      text,
+      mentions: [ben, { kind: "user", userId: REMOVED }, ben],
+    });
+    expect(rpc).toHaveBeenCalledWith("board_mentionable_users", {
+      p_board_id: "board",
+      p_user_ids: [OTHER, REMOVED],
+    });
+    expect(updInsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: { text, mentions: [ben, ben] },
+        body_text: text,
+      }),
+    );
+    expect(notifInsert).toHaveBeenCalledWith([
+      expect.objectContaining({ recipient_id: OTHER }),
+    ]);
+  });
+
+  it("preserves labels and the author's own Mono alongside eligible people", async () => {
+    const MONO = "44444444-4444-4444-8444-444444444444";
+    const notifInsert = vi.fn().mockResolvedValue({ error: null });
+    const updInsert = mockTables(notifInsert, [
+      { user_id: MONO, owner_id: USER },
+    ]);
+    const text = "hi @Ben @Nova @Remy";
+    const ben = { kind: "user" as const, userId: OTHER, label: "Ben" };
+    const nova = { kind: "mono" as const, userId: MONO, label: "Nova" };
+    await addUpdateCore(
+      { from, rpc } as never,
+      {
+        itemId: ITEM,
+        text,
+        mentions: [ben, nova, { kind: "user", userId: REMOVED }],
+      },
+      USER,
+    );
+    expect(updInsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: { text, mentions: [ben, nova] },
+        body_text: text,
+      }),
+    );
+    expect(rpc).toHaveBeenCalledWith("board_mentionable_users", {
+      p_board_id: "board",
+      p_user_ids: [OTHER, REMOVED],
+    });
+    expect(notifInsert).toHaveBeenCalledWith([
+      expect.objectContaining({ recipient_id: OTHER }),
+    ]);
+  });
+
+  it("posts the text without tagging or notifying anyone when the roster check fails", async () => {
+    const notifInsert = vi.fn().mockResolvedValue({ error: null });
+    const updInsert = mockTables(notifInsert);
+    rpc.mockReturnValue({
+      select: async () => ({ data: null, error: { message: "unavailable" } }),
+    });
+    const res = await addUpdate({
+      itemId: ITEM,
+      text: "@Ben",
+      mentions: [{ kind: "user", userId: OTHER }],
+    });
+    expect(res.ok).toBe(true);
+    expect(updInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { text: "@Ben", mentions: [] } }),
+    );
+    expect(notifInsert).not.toHaveBeenCalled();
+  });
+
+  it("inserts one notification per mention, excluding the author", async () => {
+    const notifInsert = vi.fn().mockResolvedValue({ error: null });
+    mockTables(notifInsert);
     await addUpdate({
       itemId: ITEM,
       text: "hi @x @me",
@@ -371,35 +448,7 @@ describe("addUpdate mention fan-out", () => {
 
   it("does not touch notifications when there are no mentions", async () => {
     const notifInsert = vi.fn();
-    from.mockImplementation((table: string) => {
-      if (table === "items")
-        return {
-          select: () => ({
-            eq: () => ({
-              maybeSingle: async () => ({
-                data: { org_id: "org", board_id: "board" },
-                error: null,
-              }),
-            }),
-          }),
-        } as never;
-      if (table === "item_updates")
-        return {
-          insert: () => ({
-            select: () => ({
-              single: async () => ({ data: { id: UPD }, error: null }),
-            }),
-          }),
-        } as never;
-      if (table === "monos")
-        return {
-          select: () => ({
-            eq: () => ({ in: async () => ({ data: [], error: null }) }),
-          }),
-        } as never;
-      if (table === "notifications") return { insert: notifInsert } as never;
-      return {} as never;
-    });
+    mockTables(notifInsert);
     await addUpdate({ itemId: ITEM, text: "no mentions" });
     expect(notifInsert).not.toHaveBeenCalled();
   });
@@ -409,34 +458,7 @@ describe("addUpdate mention fan-out", () => {
     const notifInsert = vi
       .fn()
       .mockResolvedValue({ error: { message: "insert denied" } });
-    const updInsert = vi.fn().mockReturnValue({
-      select: () => ({
-        single: async () => ({ data: { id: UPD }, error: null }),
-      }),
-    });
-    from.mockImplementation((table: string) => {
-      if (table === "items")
-        return {
-          select: () => ({
-            eq: () => ({
-              maybeSingle: async () => ({
-                data: { org_id: "org", board_id: "board" },
-                error: null,
-              }),
-            }),
-          }),
-        } as never;
-      if (table === "item_updates") return { insert: updInsert } as never;
-      if (table === "monos")
-        return {
-          select: () => ({
-            eq: () => ({ in: async () => ({ data: [], error: null }) }),
-          }),
-        } as never;
-      if (table === "notifications") return { insert: notifInsert } as never;
-      return {} as never;
-    });
-
+    mockTables(notifInsert);
     const res = await addUpdate({
       itemId: ITEM,
       text: "hi",

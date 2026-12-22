@@ -1,5 +1,6 @@
 "use client";
 
+import { UpdateIndicator } from "@/components/boards/UpdateIndicator";
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 
@@ -41,9 +42,10 @@ export function UnscheduledSection({
               onClick={(e) =>
                 onItemTap(row.itemId, e.currentTarget.getBoundingClientRect())
               }
-              className="text-foreground hover:bg-state-hover focus-visible:ring-ring block w-full truncate rounded-md px-1 py-0.5 text-left text-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11"
+              className="text-foreground hover:bg-state-hover focus-visible:ring-ring flex w-full items-center gap-2 rounded-md px-1 py-0.5 text-left text-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11"
             >
-              {row.name}
+              <span className="truncate">{row.name}</span>
+              <UpdateIndicator itemId={row.itemId} name={row.name} compact />
             </button>
           </li>
         ))}

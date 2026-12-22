@@ -127,7 +127,12 @@ export function serverEnvSummary(): string {
   return `[env] supabase ref ${ref} (${label}) · service role: present · anthropic: ${anthropic}`;
 }
 
-// Available at build time even when server secrets are intentionally absent.
+// The same commit can be deployed more than once. Prefer the identity Vercel
+// shares between build and runtime, retaining the original commit fallback.
 export function desktopBuildId(): string | undefined {
-  return process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12);
+  return (
+    process.env.VERCEL_DEPLOYMENT_ID ||
+    process.env.NEXT_DEPLOYMENT_ID ||
+    process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12)
+  );
 }

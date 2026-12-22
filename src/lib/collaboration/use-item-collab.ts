@@ -28,16 +28,30 @@ const ACTIVITY_LIMIT = 50;
 export function itemUpdatesKey(itemId: string) {
   return ["item-updates", itemId] as const;
 }
+export function linkedUpdateKey(
+  itemId: string | null,
+  updateId: string | null | undefined,
+) {
+  return ["linked-item-update", itemId, updateId] as const;
+}
 export function itemActivityKey(itemId: string) {
   return ["item-activity", itemId] as const;
 }
 
-export function useItemCollab(itemId: string | null) {
+export function useItemCollab(
+  itemId: string | null,
+  targetUpdateId?: string | null,
+) {
   const qc = useQueryClient();
 
   const updates = useQuery({
     queryKey: itemUpdatesKey(itemId ?? "none"),
     enabled: !!itemId,
+    // We only subscribe while the sheet is open. A closed thread may have
+    // acquired a new mention since the last time it was viewed.
+    refetchOnMount: "always",
+    refetchOnReconnect: "always",
+    refetchOnWindowFocus: "always",
     staleTime: Infinity,
     queryFn: async (): Promise<UpdatesCache> => {
       const supabase = createClient();
@@ -46,6 +60,7 @@ export function useItemCollab(itemId: string | null) {
         .select("*")
         .eq("item_id", itemId!)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(UPDATES_LIMIT);
       // Throw, don't swallow: a discarded error was cached as a SUCCESSFUL
       // empty list, so the panel rendered blank and react-query never retried.
@@ -54,6 +69,29 @@ export function useItemCollab(itemId: string | null) {
     },
   });
 
+  // Keep the deep link separate from the shared latest-page cache so an
+  // older post never displaces a recent one, or appears on later opens.
+  const needsTarget =
+    !!itemId &&
+    !!targetUpdateId &&
+    updates.isSuccess &&
+    !updates.isFetching &&
+    !updates.data.updates.some((u) => u.id === targetUpdateId);
+  const target = useQuery({
+    queryKey: linkedUpdateKey(itemId, targetUpdateId),
+    enabled: needsTarget,
+    gcTime: 0,
+    queryFn: async () => {
+      const { data, error } = await createClient()
+        .from("item_updates")
+        .select("*")
+        .eq("item_id", itemId!)
+        .eq("id", targetUpdateId!)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
   const activity = useQuery({
     queryKey: itemActivityKey(itemId ?? "none"),
     enabled: !!itemId,
@@ -84,18 +122,25 @@ export function useItemCollab(itemId: string | null) {
     function onUpdate(p: RealtimePostgresChangesPayload<ItemUpdate>) {
       if (p.eventType === "DELETE") {
         const id = (p.old as Partial<ItemUpdate>).id;
-        if (id)
+        if (id) {
+          qc.setQueriesData({ queryKey: linkedUpdateKey(itemId, id) }, null);
           qc.setQueryData<UpdatesCache>(uKey, (prev) =>
             prev ? removeUpdate(prev, id) : prev,
           );
+        }
         return;
       }
       const row = p.new as ItemUpdate;
+      if (p.eventType === "UPDATE") {
+        qc.setQueriesData({ queryKey: linkedUpdateKey(itemId, row.id) }, row);
+      }
       qc.setQueryData<UpdatesCache>(uKey, (prev) =>
         prev
           ? prev.updates.some((u) => u.id === row.id)
             ? replaceUpdate(prev, row)
-            : prependUpdate(prev, row)
+            : p.eventType === "INSERT"
+              ? prependUpdate(prev, row)
+              : prev
           : prev,
       );
     }
@@ -148,5 +193,16 @@ export function useItemCollab(itemId: string | null) {
     };
   }, [itemId, qc]);
 
-  return { updates, activity };
+  return {
+    updates:
+      needsTarget && target.data
+        ? {
+            ...updates,
+            data: { updates: [...updates.data.updates, target.data] },
+          }
+        : updates,
+    targetUnavailable:
+      needsTarget && (target.isError || (target.isSuccess && !target.data)),
+    activity,
+  };
 }

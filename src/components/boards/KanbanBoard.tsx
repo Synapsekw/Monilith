@@ -1,5 +1,6 @@
 "use client";
 
+import { UpdateIndicator } from "@/components/boards/UpdateIndicator";
 import { memo, useState, useTransition, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -592,9 +593,12 @@ const KanbanCard = memo(function KanbanCard({
       )}
     >
       <PresenceRing target={target} />
-      <p className="line-clamp-2 text-sm leading-snug font-medium">
-        {item.name}
-      </p>
+      <div className="flex items-start">
+        <p className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug font-medium">
+          {item.name}
+        </p>
+        {!pending && <UpdateIndicator itemId={item.id} name={item.name} />}
+      </div>
 
       {pills.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">

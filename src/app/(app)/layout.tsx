@@ -1,5 +1,3 @@
-import { desktopBuildId } from "@/lib/env.server";
-import { DesktopDeploymentNotice } from "@/components/settings/desktop/deployment-notice";
 import type { ReactNode } from "react";
 import { AuthenticatedShell } from "@/components/shell/authenticated-shell";
 import { ServiceWorkerRegistrar } from "@/components/offline/ServiceWorkerRegistrar";
@@ -56,7 +54,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     <>
       <AuthenticatedShell>{children}</AuthenticatedShell>
       <Toaster />
-      <DesktopDeploymentNotice build={desktopBuildId()} />
       <ServiceWorkerRegistrar />
       {/* Sends offline link clicks through a real document navigation so the
           service worker's navigate fallback can serve the cached board. Mounted

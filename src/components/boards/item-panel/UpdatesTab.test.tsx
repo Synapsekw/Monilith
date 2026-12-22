@@ -67,10 +67,10 @@ describe("UpdatesTab", () => {
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "hi @Ad", selectionStart: 6 },
     });
-    fireEvent.mouseDown(screen.getByText("@Ada Lovelace"));
+    fireEvent.click(screen.getByText("@Ada Lovelace"));
     fireEvent.click(screen.getByRole("button", { name: "Update" }));
     expect(onAdd).toHaveBeenCalledWith("hi @Ada Lovelace", [
-      { kind: "user", userId: "user-1" },
+      { kind: "user", userId: "user-1", label: "@Ada Lovelace" },
     ]);
   });
 
@@ -90,7 +90,7 @@ describe("UpdatesTab", () => {
     fireEvent.click(screen.getByRole("button", { name: /write an update/i }));
     const ta = screen.getByRole("textbox");
     fireEvent.change(ta, { target: { value: "hi @Ad", selectionStart: 6 } });
-    fireEvent.mouseDown(screen.getByText("@Ada Lovelace"));
+    fireEvent.click(screen.getByText("@Ada Lovelace"));
     fireEvent.change(ta, {
       target: { value: "never mind", selectionStart: 10 },
     });
@@ -304,5 +304,181 @@ describe("UpdatesTab view-only access", () => {
       screen.getByRole("button", { name: "Write an update" }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Delete update")).toBeInTheDocument();
+  });
+});
+
+describe("UpdatesTab mentions", () => {
+  const sams = [
+    { userId: "one", fullName: "Sam Roy", email: "one@example.org" },
+    { userId: "two", fullName: "Sam Roy", email: "two@example.org" },
+  ];
+  function compose() {
+    const onAdd = vi.fn();
+    render(
+      <TimeZoneProvider timeZone="UTC">
+        <UpdatesTab
+          itemId="item-1"
+          members={[
+            ...sams,
+            { userId: "old", fullName: "Former Member", mentionable: false },
+          ]}
+          cache={cache}
+          onAdd={onAdd}
+          onDelete={vi.fn()}
+        />
+      </TimeZoneProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Write an update" }));
+    return { onAdd, field: screen.getByRole<HTMLTextAreaElement>("textbox") };
+  }
+
+  it("preserves the selected identity when one of two identical names is deleted", () => {
+    const { field, onAdd } = compose();
+    fireEvent.change(field, { target: { value: "@" } });
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("option", { name: /one@example.org/ }));
+    fireEvent.change(field, { target: { value: "@Sam Roy @two@example.org" } });
+    fireEvent.click(screen.getByRole("option", { name: /two@example.org/ }));
+    expect(field).toHaveValue("@Sam Roy @Sam Roy ");
+    fireEvent.change(field, {
+      target: { value: "@Sam Roy ", selectionStart: 0, selectionEnd: 0 },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    expect(onAdd).toHaveBeenCalledWith("@Sam Roy", [
+      { kind: "user", userId: "two", label: "@Sam Roy" },
+    ]);
+  });
+
+  it("unlinks an edited name, even if a matching label remains in plain text", () => {
+    const { field, onAdd } = compose();
+    fireEvent.change(field, { target: { value: "@" } });
+    fireEvent.click(screen.getByRole("option", { name: /one@example.org/ }));
+    fireEvent.change(field, { target: { value: "@Sam Royal and @Sam Roy" } });
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    expect(onAdd).toHaveBeenCalledWith("@Sam Royal and @Sam Roy", []);
+  });
+
+  it("deduplicates repeated selections after shifting a mention in the draft", () => {
+    const { field, onAdd } = compose();
+    fireEvent.change(field, { target: { value: "@" } });
+    fireEvent.click(screen.getByRole("option", { name: /one@example.org/ }));
+    fireEvent.change(field, {
+      target: { value: "Hi @Sam Roy ", selectionStart: 3, selectionEnd: 3 },
+    });
+    expect(screen.getByText("@Sam Roy")).toHaveClass("bg-primary/15");
+    fireEvent.change(field, { target: { value: "Hi @Sam Roy @" } });
+    fireEvent.click(screen.getByRole("option", { name: /one@example.org/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    expect(onAdd).toHaveBeenCalledWith("Hi @Sam Roy @Sam Roy", [
+      { kind: "user", userId: "one", label: "@Sam Roy" },
+    ]);
+  });
+
+  it("resolves a tagged profile's original shortcut or saved label without changing plain text", () => {
+    const member = {
+      userId: "noah",
+      fullName: "Noah Kim",
+      email: "noah.kim@example.org",
+      mentionable: false,
+    };
+    const tag = { kind: "user", userId: "noah" };
+    const text = "Thanks @noah.kim! mail@noah.kim @noah.kimball";
+    const old = "From @Previous Name";
+    const updates = [
+      {
+        ...cache.updates[0]!,
+        id: "u1",
+        body_text: text,
+        body: { text, mentions: [tag] },
+      },
+      {
+        ...cache.updates[0]!,
+        id: "u2",
+        body_text: old,
+        body: { text: old, mentions: [{ ...tag, label: "@Previous Name" }] },
+      },
+      {
+        ...cache.updates[0]!,
+        id: "u3",
+        body_text: "Hello @noah.kim",
+        body: { text: "Hello @noah.kim", mentions: [] },
+      },
+    ];
+    render(
+      <TimeZoneProvider timeZone="UTC">
+        <UpdatesTab
+          itemId="item-1"
+          members={[...members, member]}
+          cache={{ updates }}
+          onAdd={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      </TimeZoneProvider>,
+    );
+    expect(screen.getAllByText("@Noah Kim")).toHaveLength(2);
+    const posts = screen.getAllByRole("listitem");
+    expect(posts[0]).toHaveTextContent(
+      "Thanks @Noah Kim! mail@noah.kim @noah.kimball",
+    );
+    expect(posts[1]).toHaveTextContent("From @Noah Kim");
+    expect(posts[2]).toHaveTextContent("Hello @noah.kim");
+    expect(updates[0].body_text).toBe(text);
+  });
+
+  it("never guesses which profile an ambiguous old label referred to", () => {
+    const text = "@Sam Roy and @Sam Roy";
+    const mentions = sams.map((m) => ({
+      kind: "user",
+      userId: m.userId,
+      label: "@Sam Roy",
+    }));
+    const updates = [
+      { ...cache.updates[0]!, body_text: text, body: { text, mentions } },
+    ];
+    render(
+      <TimeZoneProvider timeZone="UTC">
+        <UpdatesTab
+          itemId="item-1"
+          members={[
+            { ...sams[0], fullName: "Sam Lewis" },
+            { ...sams[1], fullName: "Sam Young" },
+          ]}
+          cache={{ updates }}
+          onAdd={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      </TimeZoneProvider>,
+    );
+    expect(screen.getByRole("listitem")).toHaveTextContent(text);
+  });
+
+  it("scrolls to the requested update once it arrives, leaving neighboring posts untouched", () => {
+    const scroll = vi.mocked(Element.prototype.scrollIntoView);
+    scroll.mockClear();
+    const row = cache.updates[0]!;
+    const tab = (data: UpdatesCache) => (
+      <TimeZoneProvider timeZone="UTC">
+        <UpdatesTab
+          itemId="item-1"
+          targetUpdateId="u2"
+          members={members}
+          cache={data}
+          onAdd={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      </TimeZoneProvider>
+    );
+    const { rerender } = render(tab(cache));
+    expect(scroll).not.toHaveBeenCalled();
+    const data = {
+      updates: [row, { ...row, id: "u2", body_text: "Here it is" }],
+    };
+    rerender(tab(data));
+    const target = screen.getByRole("listitem", { name: /linked update/i });
+    expect(target).toHaveTextContent("Here it is");
+    expect(target).toHaveClass("ring-primary");
+    expect(scroll.mock.contexts).toEqual([target]);
+    rerender(tab({ ...data }));
+    expect(scroll).toHaveBeenCalledTimes(1);
   });
 });

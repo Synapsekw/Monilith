@@ -6,6 +6,20 @@ export const GENERATED: ChangelogEntry[] = [
   {
     date: "2026-12-22",
     kind: "new",
+    title: "Desktop updates",
+    description:
+      "The bell lets you refresh your workspace or find the latest app for your computer. Windows 1.2.0 and later download updates automatically and install them when you quit.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "Mentions and unread updates",
+    description:
+      "Type @ to find board members by name or email. A count beside each item shows unread updates, and mention notifications take you straight to the highlighted post.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "new",
     title: "Monolith for Windows",
     description:
       "Download the unsigned Windows x64 preview alongside the Mac app. Get manual updates from Help → Download Updates.",

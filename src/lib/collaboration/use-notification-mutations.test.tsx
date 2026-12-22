@@ -3,6 +3,12 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
+const markItemMentionsRead = vi.fn();
+const fetchNotifications = vi.fn();
+vi.mock("@/lib/collaboration/notification-actions", () => ({
+  markItemMentionsRead: (...a: unknown[]) => markItemMentionsRead(...a),
+}));
+
 const markNotificationRead = vi.fn();
 const markAllNotificationsRead = vi.fn();
 vi.mock("@/lib/collaboration/actions", () => ({
@@ -12,10 +18,14 @@ vi.mock("@/lib/collaboration/actions", () => ({
 // `notificationsKey` lives next to the realtime hook; importing the real module
 // would drag the browser Supabase client into jsdom for a one-line key helper.
 vi.mock("@/lib/collaboration/use-notifications", () => ({
+  fetchNotifications: () => fetchNotifications(),
   notificationsKey: (userId: string) => ["notifications", userId] as const,
 }));
 
-import { useNotificationMutations } from "./use-notification-mutations";
+import {
+  useNotificationMutations,
+  useMarkItemMentionsRead,
+} from "./use-notification-mutations";
 import type {
   AppNotification,
   NotificationsCache,
@@ -40,10 +50,12 @@ function setup(seed?: NotificationsCache) {
     wrapper,
   });
   const cached = () => qc.getQueryData<NotificationsCache>(KEY);
-  return { result, invalidate, cached };
+  return { result, invalidate, cached, qc, wrapper };
 }
 
 beforeEach(() => {
+  markItemMentionsRead.mockReset().mockResolvedValue({ ok: true });
+  fetchNotifications.mockReset();
   markNotificationRead.mockReset().mockResolvedValue({ ok: true });
   markAllNotificationsRead.mockReset().mockResolvedValue({ ok: true });
 });
@@ -58,7 +70,9 @@ describe("useNotificationMutations", () => {
       notifications: [row("n1"), row("n2")],
     });
 
-    act(() => result.current.markRead("n1"));
+    act(() => {
+      void result.current.markRead("n1");
+    });
 
     await waitFor(() =>
       expect(markNotificationRead).toHaveBeenCalledWith({
@@ -74,6 +88,18 @@ describe("useNotificationMutations", () => {
     });
     expect(cached()?.notifications[1].read_at).toBeNull();
     expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it("returns a promise for markRead that waits for the write, even on failure", async () => {
+    const write = Promise.withResolvers<{ ok: false; error: string }>();
+    markNotificationRead.mockReturnValue(write.promise);
+    const { result } = setup({ notifications: [row("n1")] });
+    const done = result.current.markRead("n1");
+    expect(done).toBeInstanceOf(Promise);
+    await act(async () => {
+      write.resolve({ ok: false, error: "offline" });
+      await expect(done).resolves.toBeUndefined();
+    });
   });
 
   it("marks all read optimistically and does NOT refetch the list on success", async () => {
@@ -111,10 +137,112 @@ describe("useNotificationMutations", () => {
       notifications: [row("n1")],
     });
 
-    act(() => result.current.markRead("n1"));
+    act(() => {
+      void result.current.markRead("n1");
+    });
 
     await waitFor(() => expect(markNotificationRead).toHaveBeenCalled());
     await waitFor(() => expect(cached()?.notifications[0].read_at).toBeNull());
     expect(invalidate).not.toHaveBeenCalled();
+  });
+});
+
+const mention = (id: string, updateId: string): AppNotification => ({
+  ...row(id),
+  recipient_id: USER,
+  item_id: "item",
+  kind: "mention",
+  update_id: updateId,
+});
+
+describe("useMarkItemMentionsRead", () => {
+  it("waits for the bell cache and the visible tab, batches only shown unread mentions, and handles later arrivals", async () => {
+    const { qc, wrapper, invalidate, cached } = setup();
+    const updates = [{ id: "u1" }, { id: "u2" }];
+    const { rerender } = renderHook(
+      (itemId: string | null) => useMarkItemMentionsRead(USER, itemId, updates),
+      { wrapper, initialProps: null as string | null },
+    );
+    const notifications: AppNotification[] = [
+      mention("n1", "u1"),
+      mention("n2", "u2"),
+      mention("n3", "unseen"),
+      { ...mention("n4", "u1"), item_id: "different" },
+      { ...mention("n5", "u1"), kind: "assigned" },
+      { ...mention("n6", "u1"), read_at: "already read" },
+    ];
+    await act(async () => {
+      qc.setQueryData(KEY, { notifications });
+    });
+    expect(markItemMentionsRead).not.toHaveBeenCalled();
+    rerender("item");
+    await waitFor(() =>
+      expect(markItemMentionsRead).toHaveBeenCalledWith({
+        itemId: "item",
+        notificationIds: ["n1", "n2"],
+      }),
+    );
+    expect(cached()?.notifications.map((n) => !!n.read_at)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+    ]);
+    rerender("item");
+    expect(markItemMentionsRead).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      qc.setQueryData(KEY, {
+        notifications: [mention("n7", "u2"), ...cached()!.notifications],
+      });
+    });
+    await waitFor(() =>
+      expect(markItemMentionsRead).toHaveBeenLastCalledWith({
+        itemId: "item",
+        notificationIds: ["n7"],
+      }),
+    );
+    expect(fetchNotifications).not.toHaveBeenCalled();
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it("sends a single write on mount even under strict mode", async () => {
+    const { wrapper } = setup({ notifications: [mention("n1", "u1")] });
+    renderHook(() => useMarkItemMentionsRead(USER, "item", [{ id: "u1" }]), {
+      wrapper,
+      reactStrictMode: true,
+    });
+    await waitFor(() => expect(markItemMentionsRead).toHaveBeenCalled());
+    expect(markItemMentionsRead).toHaveBeenCalledTimes(1);
+  });
+
+  it("rolls back only its own rows on failure, without dropping a new arrival or retrying on every render", async () => {
+    const { qc, wrapper, cached } = setup({
+      notifications: [mention("n1", "u1")],
+    });
+    const write = Promise.withResolvers<{ ok: false; error: string }>();
+    markItemMentionsRead.mockReturnValue(write.promise);
+    const { rerender } = renderHook(
+      () => useMarkItemMentionsRead(USER, "item", [{ id: "u1" }]),
+      { wrapper },
+    );
+    await waitFor(() =>
+      expect(cached()?.notifications[0].read_at).toBeTruthy(),
+    );
+    await act(async () => {
+      qc.setQueryData(KEY, {
+        notifications: [mention("new", "u2"), ...cached()!.notifications],
+      });
+      write.resolve({ ok: false, error: "failed" });
+    });
+    await waitFor(() =>
+      expect(cached()?.notifications.map((n) => [n.id, n.read_at])).toEqual([
+        ["new", null],
+        ["n1", null],
+      ]),
+    );
+    rerender();
+    expect(markItemMentionsRead).toHaveBeenCalledTimes(1);
   });
 });

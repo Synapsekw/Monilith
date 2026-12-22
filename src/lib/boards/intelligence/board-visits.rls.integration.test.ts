@@ -7,6 +7,8 @@ import { type SupabaseClient, createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { signInWithRetry } from "@/test/integration-auth";
 import type { Database } from "@/types/database.types";
+import { typedRpc } from "@/lib/supabase/typed-rpc";
+import { addUpdateCore } from "@/lib/collaboration/update-core";
 
 loadIntegrationEnv();
 
@@ -118,6 +120,63 @@ describe.skipIf(!integrationTargetReady())("RLS: board_visits", () => {
   afterAll(async () => {
     for (const id of createdUserIds) await admin.auth.admin.deleteUser(id);
   }, 60_000);
+
+  it("routes a mention to a reader and keeps the item's read state private", async () => {
+    const board = { p_board_id: owner.boardId };
+    const { data: item, error } = await typedRpc(owner.anon, "create_item", {
+      p_group_id: owner.groupId,
+      p_name: "Review",
+    });
+    expect(error).toBeNull();
+    const itemId = item!.id;
+    const posted = await addUpdateCore(
+      owner.anon,
+      {
+        itemId,
+        text: "Hi @reader",
+        mentions: [
+          { kind: "user", userId: other.id, label: "@reader" },
+          { kind: "user", userId: outsider.id },
+        ],
+      },
+      owner.id,
+    );
+    if (!posted.ok) throw new Error(posted.error);
+    const updateId = posted.data.updateId;
+    const { data: notifications } = await admin
+      .from("notifications")
+      .select("recipient_id")
+      .eq("kind", "mention")
+      .eq("update_id", updateId);
+    expect(notifications).toEqual([{ recipient_id: other.id }]);
+    const indicators = async (client: SupabaseClient<Database>) =>
+      (await typedRpc(client, "board_update_indicators", board)).data;
+    expect(await indicators(other.anon)).toMatchObject({
+      [itemId]: { unread: 1, mentioned: true, latestId: updateId },
+    });
+    expect(await indicators(owner.anon)).toMatchObject({
+      [itemId]: { unread: 0, mentioned: false },
+    });
+    expect(await indicators(outsider.anon)).toEqual({});
+    const args = { p_item_id: itemId, p_update_id: updateId };
+    expect(
+      (await typedRpc(outsider.anon, "mark_item_updates_read", args)).data,
+    ).toBe(false);
+    expect(
+      (await typedRpc(other.anon, "mark_item_updates_read", args)).data,
+    ).toBe(true);
+    expect(await indicators(other.anon)).toMatchObject({
+      [itemId]: { unread: 0, mentioned: false },
+    });
+    expect(
+      (
+        await owner.anon
+          .from("item_update_reads")
+          .select("user_id")
+          .eq("item_id", itemId)
+      ).data,
+    ).toEqual([]);
+  });
 
   it("stamps and reads back the owner's own visit", async () => {
     const { error } = await owner.anon.rpc("touch_board_visit", {

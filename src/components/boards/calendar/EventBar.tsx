@@ -1,5 +1,6 @@
 "use client";
 
+import { UpdateIndicator } from "@/components/boards/UpdateIndicator";
 import { useDraggable } from "@dnd-kit/core";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { cn } from "@/lib/utils";
@@ -122,6 +123,9 @@ export function EventBar({
     onOpen?.(interval.itemId, e.currentTarget.getBoundingClientRect());
   };
 
+  const indicator = showName && (
+    <UpdateIndicator compact itemId={interval.itemId} name={interval.name} />
+  );
   if (interval.isSingle) {
     return (
       <div
@@ -145,6 +149,7 @@ export function EventBar({
           />
         )}
         <span className="truncate">{interval.name}</span>
+        {indicator}
       </div>
     );
   }
@@ -172,6 +177,7 @@ export function EventBar({
         >
           {showName ? interval.name : ""}
         </ColorChip>
+        {indicator}
       </div>
     );
   }
@@ -192,6 +198,7 @@ export function EventBar({
     >
       <PresenceRing target={target} />
       {showName && <span className="truncate">{interval.name}</span>}
+      {indicator}
     </div>
   );
 }

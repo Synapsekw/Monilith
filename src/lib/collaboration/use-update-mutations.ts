@@ -17,7 +17,9 @@ import {
 import {
   itemActivityKey,
   itemUpdatesKey,
+  linkedUpdateKey,
 } from "@/lib/collaboration/use-item-collab";
+import { indicatorsKey } from "./update-indicators";
 import { assertOnline } from "@/lib/offline/online-status";
 import type { MentionTargetInput } from "@/lib/validations/collaboration-actions";
 
@@ -85,6 +87,7 @@ export function useUpdateMutations(
       // so it is present on refetch too. Realtime keeps both lists live after.
       qc.invalidateQueries({ queryKey: key });
       qc.invalidateQueries({ queryKey: itemActivityKey(itemId) });
+      qc.invalidateQueries({ queryKey: indicatorsKey(ctx.boardId) });
     },
   });
 
@@ -124,6 +127,10 @@ export function useUpdateMutations(
   });
 
   const remove = useMutation<void, Error, { updateId: string }, Ctx>({
+    onSuccess: (_data, { updateId }) => {
+      qc.setQueriesData({ queryKey: linkedUpdateKey(itemId, updateId) }, null);
+      qc.invalidateQueries({ queryKey: indicatorsKey(ctx.boardId) });
+    },
     mutationFn: async (vars) => {
       assertOnline();
       const res = await deleteUpdate({ updateId: vars.updateId });
