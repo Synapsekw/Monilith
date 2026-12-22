@@ -26,6 +26,9 @@ the owner on 2026-12-22. This document turns that prototype into a build. Protot
   "Complete", "No dates, so no pace").
 - Goals and Portfolios keep their current UTC day and their current scope (every organisation the
   person belongs to). My Work keeps the member's own day and the active organisation.
+- **Organisation name.** Goals and Portfolios list entries from every organisation the person belongs
+  to. When the loaded entries come from more than one, each top-level goal and each portfolio card
+  names its organisation. With one organisation nothing is added. This is not in the prototype.
 - Monolith Keystone tokens and existing primitives. Dark and light, 44px touch targets, WCAG AA,
   reduced motion. The product is never called "Pulse" in visible copy.
 
