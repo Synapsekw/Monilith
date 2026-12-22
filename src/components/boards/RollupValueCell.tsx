@@ -7,6 +7,13 @@ import {
 } from "@/lib/boards/cache";
 import type { Column, Item } from "@/lib/boards/queries";
 import {
+  dueISO,
+  isDueColumn,
+  isStatusValueComplete,
+  type BoardWorkRule,
+} from "@/lib/boards/overdue";
+import {
+  COMPLETED_SUBITEM_PERCENT,
   isTextualKind,
   rollupCell,
   rollupTimeTracking,
@@ -14,7 +21,7 @@ import {
 } from "@/lib/boards/rollup";
 import { relationRollup } from "@/lib/boards/relations";
 import { RollupCell } from "@/components/boards/RollupCell";
-import { CellRenderer } from "@/components/boards/cells";
+import { CellRenderer, DateCell } from "@/components/boards/cells";
 import { CELL_CENTER } from "@/components/boards/table/shared";
 import type { ColumnOption } from "@/lib/validations/boards";
 
@@ -22,21 +29,13 @@ const CELL_CLASS = `flex h-full items-center truncate px-2 ${CELL_CENTER}`;
 
 /**
  * One column's read-only rollup over a set of items — the cell shown for a
- * collapsed parent's subitems and for a collapsed group's items. Mirrors the
- * per-item-kind logic so a collapsed parent and a collapsed group read
- * identically: numeric/percent/rating/etc. via {@link rollupCell}, time
- * tracking via {@link rollupTimeTracking}, relations via {@link relationRollup},
- * and mirror columns blank.
+ * collapsed parent's subitems and for a collapsed group's items.
  *
  * `nowMs` is the snapshot time for any running time-tracking entry (passed in so
  * the caller controls react-hooks purity); unused for other kinds.
  *
- * `ownValue` is the collapsed PARENT's own cell value for this column. It is
- * only supplied when this rollup renders for a parent item (not a whole group),
- * and drives the free-text fallback: text/link/email/phone have no arithmetic
- * aggregate, so instead of a blank cell we show the parent's own value, or a
- * count of subitems that carry one. In a group context it is omitted and those
- * kinds stay blank (as before).
+ * Only a collapsed parent supplies its own cell and Work tracking rule.
+ * Groups keep their ordinary date spans and filled-cell averages.
  */
 export function RollupValueCell({
   col,
@@ -44,15 +43,36 @@ export function RollupValueCell({
   cellMap,
   cache,
   nowMs,
-  ownValue,
+  parent,
 }: {
   col: Column;
   items: Item[];
   cellMap: Map<string, CacheCellValue["value"]>;
   cache: BoardCache;
   nowMs: number;
-  ownValue?: CacheCellValue["value"];
+  parent?: {
+    value: CacheCellValue["value"];
+    workRule: BoardWorkRule;
+    overdue: boolean;
+  };
 }) {
+  const ownValue = parent?.value;
+  if (parent && isDueColumn(parent.workRule, col.id)) {
+    const due = dueISO(ownValue);
+    if (due) {
+      return (
+        <div className={CELL_CLASS}>
+          <DateCell
+            value={{ date: due }}
+            settings={{}}
+            overdue={parent.overdue}
+          />
+        </div>
+      );
+    }
+    // No parent deadline: retain the subitems' date span.
+  }
+
   if (col.kind === "time_tracking") {
     const entries = items.flatMap((c) =>
       timeEntriesForCell(cache, c.id, col.id),
@@ -122,7 +142,16 @@ export function RollupValueCell({
     );
   }
 
-  const values = items.map((c) => cellMap.get(cellKey(c.id, col.id)) ?? null);
+  const rule = col.kind === "percent" ? parent?.workRule : undefined;
+  const values = items.map((c) => {
+    const value = cellMap.get(cellKey(c.id, col.id)) ?? null;
+    if (!rule?.statusColumn) return value;
+    // Every tracked subitem counts, even before anyone fills the new column.
+    const status = cellMap.get(cellKey(c.id, rule.statusColumn.id));
+    return isStatusValueComplete(status, rule)
+      ? COMPLETED_SUBITEM_PERCENT
+      : (value ?? { percent: 0 });
+  });
   const settings = (col.settings ?? {}) as {
     options?: Parameters<typeof rollupCell>[2];
     currency?: string;
