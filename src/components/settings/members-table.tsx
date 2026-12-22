@@ -11,10 +11,10 @@ import {
 } from "@/lib/org/admin-actions";
 import { platformSetOrgRole } from "@/lib/platform/actions";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/lib/actions/result";
 import { StatusPill } from "@/components/ui/status-pill";
 import { GuestBadge } from "@/components/ui/guest-badge";
+import { Select } from "@/components/ui/select";
 
 type Role = Database["public"]["Enums"]["org_role"];
 
@@ -99,7 +99,8 @@ export function MembersTable({
                     </div>
                   </td>
                   <td className="px-3 py-2.5 align-middle">
-                    <select
+                    <Select
+                      density="sm"
                       aria-label={`Role for ${m.email ?? m.user_id}`}
                       defaultValue={m.role}
                       disabled={
@@ -107,18 +108,14 @@ export function MembersTable({
                         (mode === "org" && isSelf && m.role === "owner")
                       }
                       onChange={(e) => changeRole(m, e.target.value as Role)}
-                      className={cn(
-                        "border-border bg-background text-foreground hover:bg-state-hover hover:border-border-hover focus-visible:ring-ring/50 focus-visible:border-ring rounded-md border px-2 py-1 text-xs capitalize transition-colors",
-                        "focus-visible:ring-3 focus-visible:outline-none",
-                        "disabled:pointer-events-none disabled:opacity-50",
-                      )}
+                      className="capitalize"
                     >
                       {ROLES.map((r) => (
                         <option key={r} value={r} className="capitalize">
                           {r}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </td>
                   <td className="px-3 py-2.5 align-middle">
                     <StatusPill

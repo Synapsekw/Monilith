@@ -19,7 +19,6 @@ import { Label } from "@/components/ui/label";
 import { Kicker } from "@/components/ui/kicker";
 import { FieldStatus, useFieldStatus } from "@/components/ui/field-status";
 import { useRestoreFocusAfterPending } from "@/lib/hooks/use-restore-focus-after-pending";
-import { selectClass } from "@/components/boards/automations/builder-utils";
 import { SectionRail } from "./SectionRail";
 import { PreviewPane } from "./PreviewPane";
 import { ChartBlockOptionsEditor } from "./ChartBlockOptions";
@@ -29,6 +28,7 @@ import {
   type ScopePortfolio,
 } from "./ReportScopePicker";
 import { TemplateActions } from "./TemplateActions";
+import { Select } from "@/components/ui/select";
 
 /**
  * Block types that carry a `boardScope` — the ones that render board-specific
@@ -391,9 +391,9 @@ export function ReportBuilder({
                   return (
                     <label key={type} className="text-sm">
                       {SCOPED_LABEL[type]}
-                      <select
+                      <Select
                         aria-label={`${SCOPED_LABEL[type]} board`}
-                        className={selectClass}
+                        className="mt-1 w-full"
                         value={value}
                         onChange={(e) =>
                           edit(
@@ -413,7 +413,7 @@ export function ReportBuilder({
                             {b.boardName}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                   );
                 })}

@@ -4,8 +4,8 @@ import { Check } from "lucide-react";
 import type { ReportScope } from "@/lib/reports/queries";
 import { setReportScope } from "@/lib/reports/actions";
 import { showMutationError } from "@/lib/ui/mutation-toast";
-import { selectClass } from "@/components/boards/automations/builder-utils";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 
 export type ScopeBoard = { id: string; name: string };
 export type ScopePortfolio = { id: string; name: string };
@@ -142,9 +142,9 @@ export function ReportScopePicker({
     <div className="flex flex-col gap-3">
       <label className="text-sm">
         This report covers
-        <select
+        <Select
           aria-label="Report scope"
-          className={selectClass}
+          className="mt-1 w-full"
           value={mode}
           disabled={disabled}
           onChange={(e) => setMode(e.target.value as PickableScope)}
@@ -154,15 +154,15 @@ export function ReportScopePicker({
               {SCOPE_LABEL[s]}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
 
       {mode === "board" ? (
         <label className="text-sm">
           Board
-          <select
+          <Select
             aria-label="Board"
-            className={selectClass}
+            className="mt-1 w-full"
             value={draftBoardId}
             disabled={disabled}
             onChange={(e) => setDraftBoardId(e.target.value)}
@@ -173,7 +173,7 @@ export function ReportScopePicker({
                 {b.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       ) : null}
 
@@ -216,9 +216,9 @@ export function ReportScopePicker({
       {mode === "portfolio" ? (
         <label className="text-sm">
           Portfolio
-          <select
+          <Select
             aria-label="Portfolio"
-            className={selectClass}
+            className="mt-1 w-full"
             value={draftPortfolioId}
             disabled={disabled}
             onChange={(e) => setDraftPortfolioId(e.target.value)}
@@ -231,7 +231,7 @@ export function ReportScopePicker({
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
           <span className="text-muted-foreground mt-1 block text-xs">
             The report follows the portfolio. Add a board to it and the next
             export includes that board — no edit here needed.

@@ -7,10 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFieldStatus } from "@/components/ui/field-status";
 import { useRestoreFocusAfterPending } from "@/lib/hooks/use-restore-focus-after-pending";
-import { cn } from "@/lib/utils";
-
-const SELECT_CLASS =
-  "border-input bg-transparent focus-visible:border-ring focus-visible:ring-ring/50 h-8 w-full rounded-lg border px-2.5 text-sm transition-colors outline-none focus-visible:ring-3 disabled:opacity-50 dark:bg-input/30";
+import { Select } from "@/components/ui/select";
 
 // Must match setOrgAiPlanSchema's enum exactly — a value here that the schema
 // rejects surfaces as a generic "Invalid input" with no clue which field.
@@ -69,9 +66,9 @@ export function OrgAiPlanForm({
     <div className="space-y-4">
       <div className="space-y-1.5">
         <Label htmlFor="ai-plan-tier">Tier</Label>
-        <select
+        <Select
           id="ai-plan-tier"
-          className={cn(SELECT_CLASS, "capitalize")}
+          className="w-full capitalize"
           value={tier}
           disabled={pending}
           onChange={(e) => {
@@ -85,7 +82,7 @@ export function OrgAiPlanForm({
               {t}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div className="space-y-1.5">

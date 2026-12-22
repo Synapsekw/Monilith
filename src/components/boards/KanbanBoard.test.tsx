@@ -203,7 +203,7 @@ describe("KanbanBoard", () => {
   it("gives the Group-by select a coarse-pointer touch target (>=44px)", () => {
     renderKanban();
     const select = screen.getByLabelText("Group by");
-    expect(select.className).toContain("pointer-coarse:min-h-11");
+    expect(select.className).toContain("pointer-coarse:h-11");
   });
 
   it("gives each add-card input a coarse-pointer touch target (>=44px)", () => {

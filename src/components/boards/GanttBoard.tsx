@@ -64,6 +64,7 @@ import {
 } from "@/components/boards/gantt/GanttCanvas";
 import { Button } from "@/components/ui/button";
 import { UnscheduledSection } from "@/components/boards/gantt/UnscheduledSection";
+import { Select } from "@/components/ui/select";
 
 // ---------------------------------------------------------------------------
 // GanttBoard (main export)
@@ -644,19 +645,18 @@ function GanttBoardInner({
             <CalendarDays className="size-3.5" aria-hidden />
             Start
           </label>
-          <select
+          <Select
             id="gantt-start-column"
             aria-label="Start date column"
             value={startColId ?? dateColumn?.id ?? ""}
             onChange={(e) => handleStartColumnChange(e.target.value)}
-            className="bg-surface focus-visible:ring-ring rounded-md border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11 pointer-coarse:px-3"
           >
             {dateSourceOptions.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
 
           <label
             htmlFor="gantt-end-column"
@@ -664,12 +664,11 @@ function GanttBoardInner({
           >
             End
           </label>
-          <select
+          <Select
             id="gantt-end-column"
             aria-label="End date column"
             value={endColId ?? ""}
             onChange={(e) => handleEndColumnChange(e.target.value)}
-            className="bg-surface focus-visible:ring-ring rounded-md border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11 pointer-coarse:px-3"
           >
             <option value="">None</option>
             {dateSourceOptions.map((c) => (
@@ -677,7 +676,7 @@ function GanttBoardInner({
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
 
           <label
             htmlFor="gantt-color-column"
@@ -685,12 +684,11 @@ function GanttBoardInner({
           >
             Color by
           </label>
-          <select
+          <Select
             id="gantt-color-column"
             aria-label="Color by column"
             value={colorColId ?? ""}
             onChange={(e) => handleColorColumnChange(e.target.value)}
-            className="bg-surface focus-visible:ring-ring rounded-md border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11 pointer-coarse:px-3"
           >
             <option value="">None</option>
             {colorColumns.map((c) => (
@@ -698,7 +696,7 @@ function GanttBoardInner({
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 

@@ -6,6 +6,7 @@ import { ColorChip } from "@/components/ui/color-chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { statusToneClasses } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
 
 /** A status/dropdown option, resolved from `columns.settings.options`. */
 export type TargetOption = { id: string; label: string; color: string };
@@ -172,11 +173,11 @@ export function SmartFillGrid({
                           No match
                         </span>
                       )}
-                      <select
+                      <Select
+                        density="sm"
                         aria-label={`Value for ${row.itemName}`}
                         value={state.optionId ?? ""}
                         onChange={(e) => setOption(row.itemId, e.target.value)}
-                        className="border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-7 rounded-md border bg-transparent px-1.5 text-xs outline-none focus-visible:ring-2"
                       >
                         <option value="">— none —</option>
                         {options.map((o) => (
@@ -184,7 +185,7 @@ export function SmartFillGrid({
                             {o.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   </td>
                 </tr>

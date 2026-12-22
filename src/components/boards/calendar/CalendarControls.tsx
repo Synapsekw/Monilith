@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CacheColumn } from "@/lib/boards/cache";
+import { Select } from "@/components/ui/select";
 
 export type CalendarMode = "month" | "week" | "agenda";
 
@@ -95,19 +96,18 @@ export function CalendarControls({
           <CalendarDays className="size-3.5" aria-hidden />
           Date by
         </label>
-        <select
+        <Select
           id="cal-date-column"
           aria-label="Date column"
           value={activeDateColumnId}
           onChange={(e) => onDateColumnChange(e.target.value)}
-          className="bg-surface focus-visible:ring-ring rounded-md border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none"
         >
           {dateColumns.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
     </div>
   );

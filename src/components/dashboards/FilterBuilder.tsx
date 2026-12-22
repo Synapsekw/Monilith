@@ -15,6 +15,7 @@ import type {
   FilterOperator,
   ListFilter,
 } from "@/lib/validations/dashboards";
+import { Select } from "@/components/ui/select";
 
 export type FilterColumn = {
   id: string;
@@ -22,11 +23,6 @@ export type FilterColumn = {
   kind: string;
   options: { id: string; label: string; color?: string }[];
 };
-
-// Matches the selectClass pattern from AddWidgetDialog — bg-background +
-// hairline border, 4px grid padding, text-sm density.
-const selectClass =
-  "bg-background w-full rounded-md border px-2 py-1.5 text-sm";
 
 export function FilterBuilder({
   columns,
@@ -121,9 +117,9 @@ export function FilterBuilder({
               className="flex items-center gap-1.5"
             >
               {/* Column picker */}
-              <select
+              <Select
                 aria-label="Filter column"
-                className={selectClass}
+                className="w-full"
                 value={cond.columnId}
                 onChange={(e) => {
                   const nextCol = columns.find((c) => c.id === e.target.value)!;
@@ -139,12 +135,12 @@ export function FilterBuilder({
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
 
               {/* Operator picker */}
-              <select
+              <Select
                 aria-label="Filter operator"
-                className={selectClass}
+                className="w-full"
                 value={cond.operator}
                 onChange={(e) =>
                   patchAt(i, {
@@ -158,13 +154,13 @@ export function FilterBuilder({
                     {OPERATOR_LABEL[op]}
                   </option>
                 ))}
-              </select>
+              </Select>
 
               {/* Value control — hidden for is_empty / not_empty */}
               {control === "none" ? null : control === "option" ? (
-                <select
+                <Select
                   aria-label="Filter value"
-                  className={selectClass}
+                  className="w-full"
                   value={typeof cond.value === "string" ? cond.value : ""}
                   onChange={(e) => patchAt(i, { value: e.target.value })}
                 >
@@ -174,7 +170,7 @@ export function FilterBuilder({
                       {o.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               ) : (
                 <Input
                   aria-label="Filter value"

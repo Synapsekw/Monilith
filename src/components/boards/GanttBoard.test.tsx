@@ -752,7 +752,7 @@ describe("GanttBoard — touch ergonomics (Batch 2)", () => {
       "Color by column",
     ]) {
       expect(screen.getByLabelText(label).className).toContain(
-        "pointer-coarse:min-h-11",
+        "pointer-coarse:h-11",
       );
     }
   });

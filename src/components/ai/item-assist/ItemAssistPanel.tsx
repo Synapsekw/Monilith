@@ -13,16 +13,10 @@ import { ColorChip } from "@/components/ui/color-chip";
 import { Kicker } from "@/components/ui/kicker";
 import { useRestoreFocusAfterPending } from "@/lib/hooks/use-restore-focus-after-pending";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
 
 /** Local phase for a single assist entry's propose→review→apply flow. */
 type Phase = "idle" | "loading" | "review" | "applying";
-
-const SELECT_CLASS = cn(
-  "border-border bg-background text-foreground hover:bg-state-hover hover:border-border-hover",
-  "focus-visible:ring-ring/50 focus-visible:border-ring h-7 min-w-0 flex-1 truncate rounded-md",
-  "border px-2 text-xs transition-colors focus-visible:ring-3 focus-visible:outline-none",
-  "disabled:pointer-events-none disabled:opacity-50",
-);
 
 function optionsFor(column: Column | undefined): ColumnOption[] {
   const settings = column?.settings as { options?: ColumnOption[] } | null;
@@ -186,19 +180,20 @@ function DescriptionEntry({
       hint="Add a text column to draft a description into."
     >
       <div className="flex items-center gap-2">
-        <select
+        <Select
+          density="sm"
           aria-label="Description column"
           value={columnId}
           onChange={(e) => setColumnId(e.target.value)}
           disabled={phase !== "idle"}
-          className={SELECT_CLASS}
+          className="flex-1 truncate"
         >
           {textColumns.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
         <Button
           ref={draftRef}
           size="sm"
@@ -483,19 +478,20 @@ function StatusEntry({
       hint="Add a status or dropdown column to set a status."
     >
       <div className="flex items-center gap-2">
-        <select
+        <Select
+          density="sm"
           aria-label="Status column"
           value={columnId}
           onChange={(e) => setColumnId(e.target.value)}
           disabled={phase !== "idle"}
-          className={SELECT_CLASS}
+          className="flex-1 truncate"
         >
           {statusColumns.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
         <Button
           ref={proposeRef}
           size="sm"

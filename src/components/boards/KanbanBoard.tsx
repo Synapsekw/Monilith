@@ -61,6 +61,7 @@ import { NO_GRANTS, NO_MEMBERS } from "@/components/boards/empty-props";
 import { presenceTarget } from "@/lib/boards/presence-target";
 import { usePresenceFocus } from "@/lib/boards/use-presence-focus";
 import { PresenceRing } from "@/components/boards/presence/PresenceRing";
+import { Select } from "@/components/ui/select";
 
 /**
  * Initial per-slot height estimate for virtualizing Kanban card lists. Cards
@@ -343,18 +344,17 @@ function KanbanBoardInner({
         >
           Group by
         </label>
-        <select
+        <Select
           id="kanban-group-column"
           value={groupColumn.id}
           onChange={(e) => handleGroupColumnChange(e.target.value)}
-          className="bg-surface focus-visible:ring-ring rounded-md border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11 pointer-coarse:px-3"
         >
           {statusColumns.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <DndContext

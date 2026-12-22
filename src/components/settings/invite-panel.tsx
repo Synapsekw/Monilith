@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFieldStatus } from "@/components/ui/field-status";
 import { useRestoreFocusAfterPending } from "@/lib/hooks/use-restore-focus-after-pending";
-import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
 
 export type Invite = {
   id: string;
@@ -80,22 +80,18 @@ export function InvitePanel({
           {...err.controlProps}
           className="min-w-0 flex-1"
         />
-        <select
+        <Select
           value={role}
           onChange={(e) => setRole(e.target.value)}
           aria-label="Invite role"
-          className={cn(
-            "border-border bg-background text-foreground hover:bg-state-hover hover:border-border-hover focus-visible:ring-ring/50 focus-visible:border-ring h-9 rounded-md border px-3 text-sm capitalize transition-colors",
-            "focus-visible:ring-3 focus-visible:outline-none",
-            "disabled:pointer-events-none disabled:opacity-50",
-          )}
+          className="capitalize"
         >
           {ROLES.map((r) => (
             <option key={r} value={r} className="capitalize">
               {r}
             </option>
           ))}
-        </select>
+        </Select>
         <Button ref={inviteRef} type="submit" disabled={pending}>
           {pending ? "Inviting…" : "Invite"}
         </Button>
