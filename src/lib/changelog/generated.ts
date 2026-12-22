@@ -5,6 +5,20 @@ import type { ChangelogEntry } from "./types";
 export const GENERATED: ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    kind: "fixed",
+    title: "Edit progress on active tasks",
+    description:
+      "Click a percentage and type to replace it. Not Started shows 0%. Click a collapsed average to open the subtasks.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "fixed",
+    title: "People column alignment",
+    description:
+      "Avatars line up across rows, and hovering over a shortened name shows the full name.",
+  },
+  {
+    date: "2026-12-22",
     kind: "new",
     title: "Sign in with a temporary password",
     description:
