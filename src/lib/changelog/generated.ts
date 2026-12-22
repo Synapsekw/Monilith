@@ -12,6 +12,13 @@ export const GENERATED: ChangelogEntry[] = [
   },
   {
     date: "2026-12-22",
+    kind: "improved",
+    title: "Add Monolith to your iPad Home Screen",
+    description:
+      "Find Safari setup steps on the download page or in Settings under Desktop & iPad.",
+  },
+  {
+    date: "2026-12-22",
     kind: "new",
     title: "A page for all your boards",
     description:
