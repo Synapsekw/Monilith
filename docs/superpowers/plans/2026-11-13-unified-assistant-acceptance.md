@@ -62,7 +62,8 @@ proposal card. Expect: it still renders and still applies.
 Signed in as a person who belongs to two organisations, in the second one,
 ask on `/ask`: `list my boards`, then `what goals do we have?`
 Expect: goals of the active organisation only.
-Then ask it to create a goal. Expect: it declines and points to the Goals page; no card.
+Then ask it to create a goal. Expect: a card to confirm; after Apply the goal is in
+the second organisation. (Until 2026-12-22 it declined instead.)
 
 ## 9. Step limit and empty answers
 
@@ -72,9 +73,9 @@ and to ask it to continue. Never an empty bubble.
 
 ## Known limitations at the time of this run
 
-- The assistant refuses to create goals and portfolios, and refuses a dashboard
-  create that names a workspace, until the database functions `create_goal` and
-  `create_portfolio` (which ignore the requested organisation) are fixed.
+- The assistant refuses a dashboard create that names a workspace. It also
+  refused to create goals and portfolios until 2026-12-22, when `create_goal`
+  and `create_portfolio` began to take the organisation.
 - `list_boards` returns boards from every organisation the person belongs to.
 - Cross-board semantic search, which the old chat had, is not offered.
 - If recording the result fails after changes ran, the card locks for the
