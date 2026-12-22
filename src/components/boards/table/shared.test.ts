@@ -39,7 +39,14 @@ const dependentsByItem: CellControls["dependentsByItem"] = new Map();
 
 // One stable object, as BoardTableInner's memo provides: the rule keeps its
 // identity across cell edits.
-const NO_RULE = { statusColumn: null, doneOptionIds: null, dueColumn: null };
+const NO_RULE = {
+  statusColumn: null,
+  doneOptionIds: null,
+  dueColumn: null,
+  ownerColumn: null,
+  supportColumn: null,
+  startColumn: null,
+};
 
 function makeControls(cache: BoardCache): CellControls {
   return {

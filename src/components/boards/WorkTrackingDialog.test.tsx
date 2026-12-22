@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const updateBoardWorkSettings = vi.fn();
@@ -44,10 +44,16 @@ const columns = [
   { id: "t1", name: "Notes", kind: "text", position: 4, settings: {} },
 ];
 
+const NO_ROLES = {
+  ownerColumnId: null as string | null,
+  supportColumnId: null as string | null,
+  startColumnId: null as string | null,
+};
 const AUTOMATIC = {
   statusColumnId: null,
   doneOptionIds: null,
   dueColumnId: null,
+  ...NO_ROLES,
 };
 
 function setup(
@@ -176,6 +182,7 @@ describe("WorkTrackingDialog", () => {
         statusColumnId: STATUS_ID,
         doneOptionIds: ["o2"],
         dueColumnId: null,
+        ...NO_ROLES,
       }),
     );
   });
@@ -186,6 +193,7 @@ describe("WorkTrackingDialog", () => {
         statusColumnId: STATUS_ID,
         doneOptionIds: ["o3"],
         dueColumnId: DUE_ID,
+        ...NO_ROLES,
       },
     });
     expect(screen.getByLabelText("Status column")).toHaveDisplayValue("Status");
@@ -201,6 +209,7 @@ describe("WorkTrackingDialog", () => {
         statusColumnId: STATUS_ID,
         doneOptionIds: ["o2"],
         dueColumnId: null,
+        ...NO_ROLES,
       },
     });
     expect(screen.getByRole("checkbox", { name: "Done" })).toBeChecked();
@@ -213,6 +222,7 @@ describe("WorkTrackingDialog", () => {
         statusColumnId: null,
         doneOptionIds: null,
         dueColumnId: null,
+        ...NO_ROLES,
       }),
     );
   });
@@ -224,6 +234,7 @@ describe("WorkTrackingDialog", () => {
         statusColumnId: STATUS_ID,
         doneOptionIds: ["o2"],
         dueColumnId: null,
+        ...NO_ROLES,
       },
     });
     await user.selectOptions(
@@ -238,6 +249,7 @@ describe("WorkTrackingDialog", () => {
         statusColumnId: OTHER_STATUS_ID,
         doneOptionIds: null,
         dueColumnId: null,
+        ...NO_ROLES,
       }),
     );
   });
@@ -262,6 +274,7 @@ describe("WorkTrackingDialog", () => {
       statusColumnId: null,
       doneOptionIds: null,
       dueColumnId: DUE_ID,
+      ...NO_ROLES,
     });
   });
 
@@ -296,5 +309,129 @@ describe("WorkTrackingDialog", () => {
     // Settled: closing works again.
     await user.keyboard("{Escape}");
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  describe("owner, support and start", () => {
+    const col = (id: string, name: string, kind: string, position: number) => ({
+      id,
+      name,
+      kind,
+      position,
+      settings: {},
+    });
+    const planning = [
+      ...columns,
+      col("sup", "Support", "people", 5),
+      col("own", "Owner", "people", 6),
+      col("start", "Start", "date", 7),
+    ];
+
+    it("shows which columns are picked automatically", () => {
+      setup({ columns: planning });
+      expect(screen.getByLabelText("Owner column")).toHaveDisplayValue(
+        "Automatic (Owner)",
+      );
+      expect(screen.getByLabelText("Support column")).toHaveDisplayValue(
+        "Automatic (Support)",
+      );
+      expect(screen.getByLabelText("Start date column")).toHaveDisplayValue(
+        "Automatic (Start)",
+      );
+    });
+
+    it("says so when a board has no such column", () => {
+      setup();
+      for (const label of ["Owner column", "Support column"])
+        expect(screen.getByLabelText(label)).toHaveDisplayValue(
+          "Automatic (none)",
+        );
+      expect(screen.getByLabelText("Start date column")).toHaveDisplayValue(
+        "Automatic (none)",
+      );
+    });
+
+    it("saves chosen columns", async () => {
+      const user = userEvent.setup();
+      setup({ columns: planning });
+      await user.selectOptions(screen.getByLabelText("Owner column"), "sup");
+      await user.selectOptions(
+        screen.getByLabelText("Start date column"),
+        "start",
+      );
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() =>
+        expect(updateBoardWorkSettings).toHaveBeenCalledWith({
+          boardId: BOARD,
+          ...AUTOMATIC,
+          ownerColumnId: "sup",
+          startColumnId: "start",
+        }),
+      );
+    });
+
+    it("does not offer one column for two roles", async () => {
+      const user = userEvent.setup();
+      setup({ columns: planning });
+      await user.selectOptions(screen.getByLabelText("Owner column"), "sup");
+      const support = screen.getByLabelText("Support column");
+      expect(
+        within(support).getByRole("option", { name: "Support" }),
+      ).toBeDisabled();
+      // The guess moves on too: Support is taken, and Owner is not a supporter.
+      expect(support).toHaveDisplayValue("Automatic (none)");
+      const start = screen.getByLabelText("Start date column");
+      expect(within(start).getByRole("option", { name: "Due" })).toBeDisabled();
+    });
+
+    it("asks for a choice when several columns could be the owner", async () => {
+      const user = userEvent.setup();
+      setup({
+        columns: [
+          col("a", "Engineer", "people", 1),
+          col("b", "Reviewer", "people", 2),
+        ],
+      });
+      const prompt = /more than one column could be the owner/i;
+      expect(screen.getByText(prompt)).toBeInTheDocument();
+      await user.selectOptions(screen.getByLabelText("Owner column"), "b");
+      expect(screen.queryByText(prompt)).toBeNull();
+    });
+
+    it("previews what the choice means for the loaded items", async () => {
+      const user = userEvent.setup();
+      const cell = (item_id: string, column_id: string, value: unknown) => ({
+        item_id,
+        column_id,
+        value,
+      });
+      setup({
+        columns: planning,
+        getPreviewData: () =>
+          ({
+            items: ["i1", "i2", "i3"].map((id) => ({ id, parent_id: null })),
+            cellValues: [
+              cell("i1", "own", { userIds: ["u1"] }),
+              cell("i2", "sup", { userIds: ["u2"] }),
+              cell("i1", "start", { date: "2026-03-09" }),
+              cell("i1", DUE_ID, { date: "2026-03-02" }),
+            ],
+          }) as never,
+      });
+      expect(
+        screen.getByText("1 of 3 items has an owner."),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "1 item only has someone supporting, so it counts as having no owner.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "1 item starts after it is due, so Workload ignores its start.",
+        ),
+      ).toBeInTheDocument();
+      await user.selectOptions(screen.getByLabelText("Owner column"), "sup");
+      expect(screen.queryByText(/only has someone supporting/)).toBeNull();
+    });
   });
 });

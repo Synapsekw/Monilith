@@ -47,6 +47,7 @@ vi.mock("@/lib/boards/sharing-actions", () => ({
 const B = "11111111-1111-4111-8111-111111111111";
 const S1 = "33333333-3333-4333-8333-333333333333";
 const S2 = "77777777-7777-4777-8777-777777777777";
+const P1 = "55555555-5555-4555-8555-555555555555";
 const D1 = "44444444-4444-4444-8444-444444444444";
 
 const columns = [
@@ -72,6 +73,14 @@ const columns = [
     settings: { options: [{ id: "s1", label: "Shipped", color: "#00c875" }] },
   },
   { id: D1, board_id: B, name: "Due", kind: "date", position: 3, settings: {} },
+  {
+    id: P1,
+    board_id: B,
+    name: "Lead",
+    kind: "people",
+    position: 4,
+    settings: {},
+  },
 ];
 
 function makeCache(): BoardCache {
@@ -82,11 +91,14 @@ function makeCache(): BoardCache {
       work_status_column_id: null,
       work_done_option_ids: null,
       work_due_column_id: null,
+      work_owner_column_id: null,
+      work_support_column_id: null,
+      work_start_column_id: null,
     },
     groups: [],
     columns,
-    items: [],
-    cellValues: [],
+    items: [{ id: "i1", parent_id: null }],
+    cellValues: [{ item_id: "i1", column_id: P1, value: { userIds: ["u1"] } }],
     dependencies: [],
     attachments: [],
     timeEntries: [],
@@ -182,6 +194,17 @@ describe("BoardHeader work tracking over the shared board cache", () => {
     await openDialog();
     expect(screen.getByLabelText("Status column")).toHaveDisplayValue("Status");
     expect(screen.getByRole("checkbox", { name: "Done" })).toBeChecked();
+  });
+
+  it("keeps a saved owner column and previews from the cached items", async () => {
+    setup();
+    await openDialog();
+    expect(screen.getByText("1 of 1 item has an owner.")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Owner column"), P1);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await openDialog();
+    expect(screen.getByLabelText("Owner column")).toHaveDisplayValue("Lead");
   });
 
   it("a failed save leaves the cached board row unchanged", async () => {

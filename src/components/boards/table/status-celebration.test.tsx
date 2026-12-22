@@ -67,6 +67,9 @@ function controls(over: Partial<CellControls> = {}): CellControls {
       statusColumn: FIRST as unknown as CacheColumn,
       doneOptionIds: null,
       dueColumn: null,
+      ownerColumn: null,
+      supportColumn: null,
+      startColumn: null,
     },
     ...over,
   } as unknown as CellControls;
@@ -157,6 +160,9 @@ describe("status cell celebration", () => {
           statusColumn: FIRST as unknown as CacheColumn,
           doneOptionIds: ["wip"],
           dueColumn: null,
+          ownerColumn: null,
+          supportColumn: null,
+          startColumn: null,
         },
       },
     );
@@ -174,6 +180,9 @@ describe("status cell celebration", () => {
           statusColumn: FIRST as unknown as CacheColumn,
           doneOptionIds: ["wip"],
           dueColumn: null,
+          ownerColumn: null,
+          supportColumn: null,
+          startColumn: null,
         },
       },
     );
@@ -187,7 +196,14 @@ describe("status cell celebration", () => {
       FIRST,
       { optionId: "wip" },
       {
-        workRule: { statusColumn: null, doneOptionIds: null, dueColumn: null },
+        workRule: {
+          statusColumn: null,
+          doneOptionIds: null,
+          dueColumn: null,
+          ownerColumn: null,
+          supportColumn: null,
+          startColumn: null,
+        },
       },
     );
     open("c1");

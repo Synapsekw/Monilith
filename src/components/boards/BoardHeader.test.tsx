@@ -81,6 +81,9 @@ const BOARD = {
   work_status_column_id: null,
   work_done_option_ids: null,
   work_due_column_id: null,
+  work_owner_column_id: null,
+  work_support_column_id: null,
+  work_start_column_id: null,
 };
 
 const views = [

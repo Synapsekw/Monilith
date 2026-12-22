@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useContext, useEffect, useMemo, useState, useTransition } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
@@ -39,7 +40,9 @@ import { peopleOnly } from "@/lib/monos/people";
 import { once, useEverOpened } from "@/lib/ui/lazy-dialog";
 import { cn } from "@/lib/utils";
 import type { BoardView } from "@/lib/boards/queries";
-import type { CacheBoard, CacheColumn } from "@/lib/boards/cache";
+import type { BoardCache, CacheColumn } from "@/lib/boards/cache";
+import type { BoardWorkSettings } from "@/lib/boards/overdue";
+import { boardKey } from "@/lib/boards/use-board-cache";
 import type { WorkTrackingSettings } from "@/components/boards/WorkTrackingDialog";
 import type { BoardColumnRef } from "@/lib/boards/spreadsheet/match-columns";
 import type { SynthOption } from "@/lib/boards/spreadsheet/types";
@@ -140,10 +143,7 @@ export function BoardHeader({
   boardId: string;
   boardName: string;
   /** The board row from the shared cache; only its work-tracking settings are read. */
-  board: Pick<
-    CacheBoard,
-    "work_status_column_id" | "work_done_option_ids" | "work_due_column_id"
-  >;
+  board: BoardWorkSettings;
   views: BoardView[];
   selectedViewId: string;
   columns?: CacheColumn[];
@@ -186,7 +186,14 @@ export function BoardHeader({
     statusColumnId: board.work_status_column_id,
     doneOptionIds: board.work_done_option_ids,
     dueColumnId: board.work_due_column_id,
+    ownerColumnId: board.work_owner_column_id,
+    supportColumnId: board.work_support_column_id,
+    startColumnId: board.work_start_column_id,
   };
+  // Read on open, not subscribed: the header must not re-render per cell edit.
+  const queryClient = useContext(QueryClientContext);
+  const getPreviewData = () =>
+    queryClient?.getQueryData<BoardCache>(boardKey(boardId)) ?? null;
 
   // Board Intelligence (spec §2.3): "Always do this" hands the header a
   // prefilled automation draft, opening straight into the builder.
@@ -411,6 +418,7 @@ export function BoardHeader({
             columns={columns}
             current={workSettings}
             onSaved={applyWorkSettings}
+            getPreviewData={getPreviewData}
             open={workTrackingOpen}
             onOpenChange={setWorkTrackingOpen}
           />
