@@ -229,6 +229,7 @@ export function DateCell({
   // non-US-default browser ("Jan 1" vs "1 Jan") → hydration mismatch. "en-US"
   // matches the rest of the board date formatters.
   const formatted = new Date(value.date).toLocaleDateString("en-US", {
+    timeZone: "UTC",
     year: "numeric",
     month: "short",
     day: "numeric",

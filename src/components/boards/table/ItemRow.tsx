@@ -321,6 +321,11 @@ export const ItemRow = memo(function ItemRow({
         onRenameSettled={onRenameSettled}
       />
       {columns.map((col) => {
+        const value = cellMap.get(cellKey(item.id, col.id)) ?? null;
+        const overdue =
+          isDueColumn(controls.workRule, col.id) &&
+          isOverdue(value, todayISO) &&
+          !complete;
         if (childCount > 0 && !isExpanded) {
           return (
             <RollupValueCell
@@ -330,11 +335,10 @@ export const ItemRow = memo(function ItemRow({
               cellMap={cellMap}
               cache={controls.cache}
               nowMs={rollupNowMs}
-              ownValue={cellMap.get(cellKey(item.id, col.id)) ?? null}
+              parent={{ value, workRule: controls.workRule, overdue }}
             />
           );
         }
-        const value = cellMap.get(cellKey(item.id, col.id)) ?? null;
         return (
           <EditableCell
             key={col.id}
@@ -342,11 +346,7 @@ export const ItemRow = memo(function ItemRow({
             column={col}
             value={value}
             controls={controls}
-            overdue={
-              isDueColumn(controls.workRule, col.id) &&
-              isOverdue(value, todayISO) &&
-              !complete
-            }
+            overdue={overdue}
             dependents={
               col.kind === "priority"
                 ? (dependentsByItem.get(item.id) ?? 0)

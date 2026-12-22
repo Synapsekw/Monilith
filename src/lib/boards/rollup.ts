@@ -19,6 +19,9 @@ export type RollupResult =
 
 type Options = readonly ColumnOption[] | undefined;
 
+/** Derived in the row, Fields panel and parent average. Reopening restores the saved value. */
+export const COMPLETED_SUBITEM_PERCENT = { percent: 100 } as const;
+
 const TEXTUAL_KINDS = new Set<ColumnKind>(["text", "link", "email", "phone"]);
 
 /**
@@ -31,9 +34,7 @@ export function isTextualKind(kind: ColumnKind): boolean {
 }
 
 export type TextualRollup =
-  | { kind: "own" }
-  | { kind: "count"; count: number }
-  | { kind: "blank" };
+  { kind: "own" } | { kind: "count"; count: number } | { kind: "blank" };
 
 /**
  * Collapsed-parent cell for a free-text column. These kinds can't be summed or
@@ -140,8 +141,8 @@ export function rollupCell(
         : { kind: "blank" };
     }
     case "percent": {
-      // A parent's collapsed percent cell shows the AVERAGE completion of its
-      // subitems (filled cells only) — rounded to a whole percent.
+      // Average the supplied values. Tracked subitems already include their
+      // status-derived values, while groups still omit unfilled cells.
       let sum = 0;
       let n = 0;
       for (const v of present) {

@@ -215,6 +215,7 @@ export const SortableSubitemRow = memo(function SortableSubitemRow({
             column={col}
             value={value}
             controls={controls}
+            complete={complete}
             overdue={
               isDueColumn(controls.workRule, col.id) &&
               isOverdue(value, todayISO) &&

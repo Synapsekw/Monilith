@@ -188,6 +188,7 @@ export function FieldsSection({
                     column={column}
                     value={value}
                     controls={controls}
+                    complete={complete}
                     surface="panel"
                     align="start"
                     overdue={
