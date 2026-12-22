@@ -94,6 +94,25 @@ describe("NumbersEditor", () => {
 });
 
 describe("PercentEditor", () => {
+  it("closes a blank percent without a write when no value was entered", () => {
+    const onCommit = vi.fn();
+    const onCancel = vi.fn();
+    const onClear = vi.fn();
+    render(
+      <PercentEditor
+        value={null}
+        settings={{}}
+        onCommit={onCommit}
+        onCancel={onCancel}
+        onClear={onClear}
+      />,
+    );
+    fireEvent.blur(screen.getByRole("spinbutton"));
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(onClear).not.toHaveBeenCalled();
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
   it("commits a parsed percent on Enter", async () => {
     const onCommit = vi.fn();
     render(

@@ -12,7 +12,7 @@ import type { Column, Item } from "@/lib/boards/queries";
 import {
   isDueColumn,
   isOverdue,
-  isStatusValueComplete,
+  workStatusOf,
   localTodayISO,
 } from "@/lib/boards/overdue";
 import { cellKey, type CacheCellValue } from "@/lib/boards/cache";
@@ -167,7 +167,7 @@ export const ItemRow = memo(function ItemRow({
   // Work tracking rule's status column (resolved once per table render and threaded
   // via `controls`), instead of a filter+sort of every column and a scan of
   // every cell value on the board — per date cell, per render.
-  const complete = isStatusValueComplete(
+  const workStatus = workStatusOf(
     controls.workRule.statusColumn
       ? (cellMap.get(cellKey(item.id, controls.workRule.statusColumn.id)) ??
           null)
@@ -325,7 +325,7 @@ export const ItemRow = memo(function ItemRow({
         const overdue =
           isDueColumn(controls.workRule, col.id) &&
           isOverdue(value, todayISO) &&
-          !complete;
+          workStatus !== "done";
         if (childCount > 0 && !isExpanded) {
           return (
             <RollupValueCell
@@ -335,7 +335,16 @@ export const ItemRow = memo(function ItemRow({
               cellMap={cellMap}
               cache={controls.cache}
               nowMs={rollupNowMs}
-              parent={{ value, workRule: controls.workRule, overdue }}
+              parent={{
+                value,
+                workRule: controls.workRule,
+                overdue,
+                name: item.name,
+                expand:
+                  canEdit && col.kind === "percent"
+                    ? () => onToggleExpand(item.id)
+                    : undefined,
+              }}
             />
           );
         }
@@ -346,6 +355,7 @@ export const ItemRow = memo(function ItemRow({
             column={col}
             value={value}
             controls={controls}
+            workStatus={workStatus}
             overdue={overdue}
             dependents={
               col.kind === "priority"

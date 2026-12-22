@@ -29,8 +29,8 @@ import {
   relationLinksForCell,
   type CacheCellValue,
 } from "@/lib/boards/cache";
-import { isStatusValueComplete } from "@/lib/boards/overdue";
-import { COMPLETED_SUBITEM_PERCENT } from "@/lib/boards/rollup";
+import { isStatusValueComplete, type WorkStatus } from "@/lib/boards/overdue";
+import { fixedPercent } from "@/lib/boards/rollup";
 import { celebrateStatusEdit } from "@/components/ui/done-burst";
 import { useIsCellEditing } from "./editing-store";
 import {
@@ -73,7 +73,7 @@ export const EditableCell = memo(function EditableCell({
   column,
   value: storedValue,
   controls,
-  complete = false,
+  workStatus = null,
   overdue = false,
   dependents,
   surface,
@@ -83,8 +83,8 @@ export const EditableCell = memo(function EditableCell({
   column: Column;
   value: CacheCellValue["value"];
   controls: EditableCellControls;
-  /** The board's Work tracking status determines completed subitems' progress. */
-  complete?: boolean;
+  /** Resolved from the board's Work tracking status column. */
+  workStatus?: WorkStatus;
   /** Date cells only: past-due + incomplete (see @/lib/boards/overdue). */
   overdue?: boolean;
   /** Priority cells only: direct dependents of the item — see @/lib/boards/priority. */
@@ -95,10 +95,21 @@ export const EditableCell = memo(function EditableCell({
   align?: "center" | "start";
 }) {
   const { setEditing, setCell, clearCellValue, members } = controls;
-  const autoPercent =
-    column.kind === "percent" && item.parent_id != null && complete;
-  const value = autoPercent ? COMPLETED_SUBITEM_PERCENT : storedValue;
-  const readOnly = !controls.canEdit || autoPercent;
+  const percent =
+    column.kind === "percent"
+      ? fixedPercent(workStatus, item.parent_id != null)
+      : null;
+  const readOnly = !controls.canEdit || percent !== null;
+  // Show a clickable starting point on open rows. The editor still gets the
+  // original blank so opening and dismissing it cannot write a synthetic zero.
+  const value =
+    percent !== null
+      ? { percent }
+      : column.kind === "percent" &&
+          workStatus === "open" &&
+          storedValue == null
+        ? { percent: 0 }
+        : storedValue;
   // Per-cell subscription (see ./editing-store): the ~300 cells that are NOT
   // being edited select a stable `false` and never re-render on a click.
   // A viewer's cell is never in edit mode, whatever the store says.
@@ -272,7 +283,7 @@ export const EditableCell = memo(function EditableCell({
       >
         <CellEditor
           kind={column.kind}
-          value={value}
+          value={storedValue}
           settings={settings}
           members={members}
           dependents={dependents}
@@ -321,9 +332,11 @@ export const EditableCell = memo(function EditableCell({
         tabIndex={0}
         aria-label={accessibleName}
         title={
-          autoPercent
-            ? "Completed subitems show 100% until reopened"
-            : undefined
+          percent === 0
+            ? "Change the status to In Progress to enter a percentage"
+            : percent === 100
+              ? "Completed subitems show 100% until reopened"
+              : undefined
         }
         className={`focus-visible:ring-ring relative flex h-full items-center truncate px-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset ${cellAlign}`}
       >

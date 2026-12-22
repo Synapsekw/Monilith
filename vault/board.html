@@ -12,7 +12,7 @@
 <script type="application/json" id="board-data">
 {
   "schema": 2,
-  "updated": "2026-12-22 14:49",
+  "updated": "2026-12-22 15:52",
   "product": {
     "kicker": "MONOLITH · WORK OS",
     "thesis": "One Work OS with Monday's colour-coded board experience as the foundation, ClickUp's depth underneath it, and Asana's planning layer on top — multi-tenant from the first migration, dark-first, and now agent-operable end to end.",
@@ -134,21 +134,21 @@
     "stages": [
       {
         "name": "develop",
-        "value": "e7813b9a",
+        "value": "cf0f2b10",
         "tone": "warn",
-        "note": "Admin account creation and the parent task fixes are ready for release checks."
+        "note": "Manual progress and People alignment are ready for release checks."
       },
       {
         "name": "main",
-        "value": "8ebe19d2",
+        "value": "4a0937ac",
         "tone": "ok",
-        "note": "PR #157 merged on 2026-12-21 with Assembly icons and Mac downloads."
+        "note": "PR #158 shipped parent deadlines, subtask progress and admin account access."
       },
       {
         "name": "production",
         "value": "www.monolith.works",
         "tone": "warn",
-        "note": "Signup mail hit the default sender limit. The admin fallback needs a manual release."
+        "note": "PR #158 deployed successfully. Signup mail still needs a verified sender."
       }
     ],
     "gates": [
@@ -169,7 +169,7 @@
         "name": "test",
         "value": "pass",
         "tone": "ok",
-        "note": "240 focused tests passed. Both temporary password journeys reached onboarding in Chromium with mock Auth.",
+        "note": "278 focused tests passed. Chromium verified editing percentages and avatar positions at three widths.",
         "label": "test"
       },
       {
@@ -197,8 +197,8 @@
       ]
     },
     {
-      "title": "Verify collapsed tasks before release",
-      "why": "Check that a task keeps its deadline and shows 50% when one of two subtasks is done and the other has no percentage.",
+      "title": "Check task progress and People alignment",
+      "why": "Collapse a task with one completed subtask and one at 60%. Expect its deadline and 80% progress. Check that avatars stay aligned beside long names.",
       "tags": [
         "owner",
         "before promote",
@@ -519,13 +519,13 @@
   ],
   "worktrees": [],
   "session": {
-    "id": "2026-12-22-1449-admin-user-access",
-    "when": "2026-12-22 14:49",
-    "title": "Admin user creation and confirmation email limits",
+    "id": "2026-12-22-1552-board-progress-people",
+    "when": "2026-12-22 15:52",
+    "title": "Manual progress and People alignment",
     "bullets": [
-      "Platform admins can create approved users with a temporary password.",
-      "Existing signups can get help without changing their approval status.",
-      "Users choose their own password on first sign-in."
+      "In Progress accepts typed percentages. Not Started counts as zero.",
+      "Clicking a parent average reveals the subtasks.",
+      "Avatars stay aligned when names have different lengths."
     ]
   }
 }
