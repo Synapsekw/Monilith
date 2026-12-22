@@ -152,16 +152,17 @@ export function PeopleCell({
     };
   });
 
-  // One assignee: avatar + name, truncating — the column is wide enough.
+  // Both layouts use the end margin to absorb spare space before the table
+  // centers its cells, keeping the first avatar at the same inset on every row.
   if (assignees.length === 1) {
     const only = assignees[0];
     return (
       <span
-        className="text-cell flex items-center gap-1.5 truncate"
+        className="text-cell me-auto flex items-center gap-1.5 truncate"
         title={
           only.mono
             ? monoAccessibleLabel(only.label, only.mono.ownerName)
-            : undefined
+            : only.label
         }
       >
         <MemberAvatar
@@ -187,7 +188,7 @@ export function PeopleCell({
   const names = assignees.map((a) => a.label).join(", ");
   return (
     <span
-      className="flex items-center"
+      className="me-auto flex items-center"
       aria-label={`${assignees.length} assigned: ${names}`}
       title={names}
     >

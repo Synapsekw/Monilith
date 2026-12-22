@@ -177,7 +177,8 @@ describe("cell renderers (read-only, 2a)", () => {
     expect(screen.getByText("Done")).toBeInTheDocument();
   });
 
-  it("PeopleCell shows the assignee name when exactly one person is assigned", () => {
+  it("PeopleCell pins the avatar to the start and keeps the full name on hover when truncated", () => {
+    const name = "Alexandria Williamson-Bartholomew Montgomery";
     render(
       <PeopleCell
         value={{ userIds: ["u1"] }}
@@ -185,14 +186,15 @@ describe("cell renderers (read-only, 2a)", () => {
         members={[
           {
             userId: "u1",
-            fullName: "Ada Lovelace",
+            fullName: name,
             email: null,
             avatarUrl: null,
           },
         ]}
       />,
     );
-    expect(screen.getByText(/Ada Lovelace/)).toBeInTheDocument();
+    expect(screen.getByText(name)).toHaveClass("truncate");
+    expect(screen.getByTitle(name)).toHaveClass("me-auto");
   });
 
   it("PeopleCell prints a neutral Member for an assignee outside the roster", () => {
@@ -246,6 +248,7 @@ describe("cell renderers (read-only, 2a)", () => {
     const stack = screen.getByLabelText(
       "2 assigned: Ada Lovelace, grace@hopper.dev",
     );
+    expect(stack).toHaveClass("me-auto");
     expect(stack).toHaveAttribute("title", "Ada Lovelace, grace@hopper.dev");
   });
 
