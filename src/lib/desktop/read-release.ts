@@ -40,8 +40,8 @@ export async function getDesktopRelease(): Promise<DesktopRelease | null> {
   }
 }
 
-// The Windows preview has no updater. Its manifest supplies a version and
-// checksum only. Installer paths always come from this application.
+// This public download listing is separate from the signed native update
+// metadata. Installer paths always come from this application.
 const windowsPreview = z.strictObject({
   version: z.string().regex(/^(?:0|[1-9]\d{0,5})(?:\.(?:0|[1-9]\d{0,5})){2}$/),
   sha256: z.string().regex(/^[a-f0-9]{64}$/),

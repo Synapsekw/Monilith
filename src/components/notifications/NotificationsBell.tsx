@@ -22,6 +22,11 @@ import {
 } from "@/lib/collaboration/invitations";
 import type { AppNotification } from "@/lib/collaboration/notifications-cache";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
+import {
+  useAvailableUpdates,
+  WorkspaceUpdateNavigation,
+  type AvailableUpdate,
+} from "@/components/settings/desktop/deployment-notice";
 import { NotificationsList } from "./NotificationsList";
 import { InvitationsSection } from "./InvitationsSection";
 
@@ -64,7 +69,23 @@ function markAnnounced(
   }
 }
 
-export function NotificationsBell({ userId }: { userId: string }) {
+// One local marker per account and channel. No synthetic collaboration rows or
+// server writes, and a newer version automatically becomes unread.
+function readVersion(userId: string, kind: AvailableUpdate["kind"]) {
+  try {
+    return window.localStorage.getItem(`monolith:update:${userId}:${kind}`);
+  } catch {
+    return null;
+  }
+}
+
+export function NotificationsBell({
+  userId,
+  build,
+}: {
+  userId: string;
+  build?: string;
+}) {
   const router = useRouter();
   const [bellOpen, setBellOpen] = useState(false);
   const { query, unread, previews } = useNotifications(userId, bellOpen);
@@ -77,7 +98,33 @@ export function NotificationsBell({ userId }: { userId: string }) {
     error: inviteError,
   } = useInvitationResponses(userId, invites);
 
-  const badge = unread + inviteCount;
+  const { updates, requestRefresh, dialog } = useAvailableUpdates(build);
+  const [read, setRead] = useState(() => ({
+    workspace: readVersion(userId, "workspace"),
+    mac: readVersion(userId, "mac"),
+    windows: readVersion(userId, "windows"),
+  }));
+
+  function markUpdateRead({ kind, version }: AvailableUpdate) {
+    setRead((previous) => ({ ...previous, [kind]: version }));
+    try {
+      window.localStorage.setItem(`monolith:update:${userId}:${kind}`, version);
+    } catch {
+      // Still read for this session when persistent storage is unavailable.
+    }
+  }
+
+  const notices = updates.map((update) => ({
+    ...update,
+    read: read[update.kind] === update.version,
+    onOpen: () => {
+      markUpdateRead(update);
+      setBellOpen(false);
+      if (update.kind === "workspace") requestRefresh();
+    },
+  }));
+  const unreadUpdates = notices.filter((update) => !update.read);
+  const badge = unread + inviteCount + unreadUpdates.length;
 
   // After an accept the page was reloaded onto the folder; say what happened.
   useEffect(() => {
@@ -151,6 +198,10 @@ export function NotificationsBell({ userId }: { userId: string }) {
 
   return (
     <Popover open={bellOpen} onOpenChange={setBellOpen}>
+      {updates.some((update) => update.kind === "workspace") && (
+        <WorkspaceUpdateNavigation />
+      )}
+      {dialog}
       <PopoverTrigger
         aria-label="Notifications"
         className="hover:bg-state-hover focus-visible:ring-ring relative grid size-9 place-items-center rounded-md focus-visible:ring-2 focus-visible:outline-none"
@@ -165,9 +216,12 @@ export function NotificationsBell({ userId }: { userId: string }) {
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between border-b px-3 py-2">
           <span className="text-sm font-medium">Notifications</span>
-          {unread > 0 && (
+          {(unread > 0 || unreadUpdates.length > 0) && (
             <button
-              onClick={markAllRead}
+              onClick={() => {
+                if (unread > 0) markAllRead();
+                unreadUpdates.forEach(markUpdateRead);
+              }}
               className="text-muted-foreground hover:text-foreground text-xs"
             >
               Mark all read
@@ -182,6 +236,7 @@ export function NotificationsBell({ userId }: { userId: string }) {
           error={inviteError}
         />
         <NotificationsList
+          updates={notices}
           notifications={query.data?.notifications ?? []}
           previews={previews}
           onOpen={open}

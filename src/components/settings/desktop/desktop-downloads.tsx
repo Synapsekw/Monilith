@@ -7,7 +7,10 @@ import {
 } from "lucide-react";
 import { Kicker } from "@/components/ui/kicker";
 import type { DesktopReleases } from "@/lib/desktop/read-release";
-import { DOWNLOAD_ARCHS } from "@/lib/desktop/release-contract";
+import {
+  compareShellVersions,
+  DOWNLOAD_ARCHS,
+} from "@/lib/desktop/release-contract";
 import { InstalledVersion } from "./installed-version";
 
 function InstallerLink({
@@ -143,10 +146,28 @@ export function DesktopDownloads({ mac, windows }: DesktopReleases) {
               Run the .exe to install Monolith, then sign in. Press{" "}
               <kbd>Ctrl+Shift+M</kbd> to bring Monolith to the front.
             </p>
-            <p>
-              For manual updates, choose Help → Download Updates in Monolith and
-              run the latest installer.
-            </p>
+            {compareShellVersions(windows.version, "1.2.0") >= 0 ? (
+              <>
+                <p>
+                  Using version 1.1.1? Run this installer once to enable
+                  automatic updates.
+                </p>
+                <p>
+                  From version 1.2.0, Monolith checks for updates at launch and
+                  every hour. Updates download automatically and install when
+                  you quit. To check now, choose Help → Check for Updates…
+                </p>
+                <p>
+                  Monolith signs the update metadata. The installer itself is
+                  still unsigned.
+                </p>
+              </>
+            ) : (
+              <p>
+                For manual updates, choose Help → Download Updates in Monolith
+                and run the latest installer.
+              </p>
+            )}
             <details>
               <summary className={summaryClass}>SHA-256 checksum</summary>
               <code className="bg-surface-muted mt-1 block rounded-sm p-2 break-all select-all">
