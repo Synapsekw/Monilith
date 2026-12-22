@@ -49,6 +49,19 @@ const members = [
 ];
 
 describe("AutomationBuilder", () => {
+  it("wraps the action buttons instead of widening the window", () => {
+    render(
+      <AutomationBuilder
+        columns={columns}
+        members={members}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const row = screen.getByRole("button", { name: /notify/i }).parentElement;
+    expect(row).toHaveClass("flex-wrap");
+  });
+
   it("emits a status_changed trigger + notify owner action", async () => {
     const onSubmit = vi.fn();
     const onCancel = vi.fn();

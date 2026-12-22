@@ -585,7 +585,7 @@ export function AutomationBuilder({
           ))
         )}
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" onClick={addNotify}>
             <Plus className="size-3.5" /> Notify
           </Button>

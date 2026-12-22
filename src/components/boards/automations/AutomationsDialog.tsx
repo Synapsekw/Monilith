@@ -418,7 +418,7 @@ export function AutomationsDialog({
         ) : null}
 
         {mode === "build" && canEdit ? (
-          <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
             {/* Describe an automation (NL → draft; seeds the builder for review) */}
             {!initialDraft ? (
               <div className="flex flex-col gap-2">
