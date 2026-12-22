@@ -5,6 +5,13 @@ import type { ChangelogEntry } from "./types";
 export const GENERATED: ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    kind: "new",
+    title: "Sign in with a temporary password",
+    description:
+      "Platform administrators can now help you get started if your confirmation email never arrives. Choose your own password at first sign-in.",
+  },
+  {
+    date: "2026-12-22",
     kind: "fixed",
     title: "Collapsed tasks keep their due date",
     description:
