@@ -152,7 +152,12 @@ import { useBoardIntelligenceStore } from "@/stores/board-intelligence";
  *  no columns and no members ON PURPOSE, so `ruleDraftFor` maps nothing.
  *  Named rather than an inline `{}` literal so a reader sees a deliberate
  *  fixture choice, not an accidentally-empty board. */
-const NO_RULE_META_FIXTURE: RuleBoardMeta = { columns: [], memberIds: [] };
+const NO_RULE_META_FIXTURE: RuleBoardMeta = {
+  columns: [],
+  dueColumnId: null,
+  ownerColumnId: null,
+  memberIds: [],
+};
 
 const thread = (over: Record<string, unknown> = {}) => ({
   id: "c1",

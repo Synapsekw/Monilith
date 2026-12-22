@@ -1,10 +1,13 @@
 import type { Draft } from "@/components/boards/automations/recipes";
 import type { Action } from "./runs";
 
-/** The least the mapper needs to decide: column kinds and who is a member.
+/** The least the mapper needs to decide: column kinds, the board's Work
+ *  tracking due and owner columns, and who is a member.
  *  Deliberately not `BoardContext` — see the task note. */
 export type RuleBoardMeta = {
   columns: readonly { id: string; kind: string }[];
+  dueColumnId: string | null;
+  ownerColumnId: string | null;
   memberIds: readonly string[];
 };
 
@@ -24,8 +27,6 @@ export function ruleDraftFor(
   action: Action,
   meta: RuleBoardMeta,
 ): Draft | null {
-  const firstOfKind = (kind: string): string | null =>
-    meta.columns.find((c) => c.kind === kind)?.id ?? null;
   const isKind = (id: string, kind: string): boolean =>
     meta.columns.some((c) => c.id === id && c.kind === kind);
 
@@ -48,7 +49,7 @@ export function ruleDraftFor(
       };
     }
     case "set_status": {
-      const dateCol = firstOfKind("date");
+      const dateCol = meta.dueColumnId;
       if (!dateCol) return null;
       // The target column came from model output, so re-check its kind against
       // the board — the engine only accepts status or dropdown columns for
@@ -72,8 +73,8 @@ export function ruleDraftFor(
       };
     }
     case "nudge": {
-      const dateCol = firstOfKind("date");
-      const peopleCol = firstOfKind("people");
+      const dateCol = meta.dueColumnId;
+      const peopleCol = meta.ownerColumnId;
       if (!dateCol || !peopleCol) return null;
       return {
         trigger: { type: "date_reached", columnId: dateCol, offsetDays: 0 },

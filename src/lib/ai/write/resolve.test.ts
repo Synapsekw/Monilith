@@ -50,6 +50,39 @@ describe("pickFieldColumns", () => {
   });
 });
 
+describe("pickFieldColumns follows the board's Work tracking rule", () => {
+  const columns = [
+    { id: "c-sup", name: "Support", kind: "people", position: 1 },
+    { id: "c-own", name: "Owner", kind: "people", position: 2 },
+    { id: "c-start", name: "Start date", kind: "date", position: 3 },
+    { id: "c-end", name: "Finish", kind: "date", position: 4 },
+  ];
+
+  it("writes the owner and due columns, not the first by position", () => {
+    const picked = pickFieldColumns({
+      ...payload,
+      columns,
+    } as unknown as BoardPayload);
+    expect(picked.peopleColumnId).toBe("c-own");
+    expect(picked.dateColumnId).toBe("c-end");
+  });
+
+  it("uses the columns chosen in Work tracking", () => {
+    const picked = pickFieldColumns({
+      ...payload,
+      board: {
+        id: "b1",
+        name: "Roadmap",
+        work_owner_column_id: "c-sup",
+        work_due_column_id: "c-start",
+      },
+      columns,
+    } as unknown as BoardPayload);
+    expect(picked.peopleColumnId).toBe("c-sup");
+    expect(picked.dateColumnId).toBe("c-start");
+  });
+});
+
 describe("resolveCreateItem", () => {
   it("builds a summary + resolves owner/status labels", () => {
     const v = resolveCreateItem(payload, members, {

@@ -1,16 +1,20 @@
 import "server-only";
 import type { ProposedAction, ProposedFields, ValidatedAction } from "./schema";
 import type { BoardPayload } from "@/lib/boards/queries";
+import { resolveWorkRule } from "@/lib/boards/work-guess";
 
 export type { BoardPayload };
 export type Member = { userId: string; name: string };
 export type Resolved =
-  | { kind: "ok"; action: ValidatedAction }
-  | { kind: "error"; error: string };
+  { kind: "ok"; action: ValidatedAction } | { kind: "error"; error: string };
 
 type OptionSettings = { options?: { id: string; label: string }[] } | null;
 
-/** Pick the board's date/status/people columns by kind. >1 candidate → warn + prefer a name hint. */
+/**
+ * The columns an AI write fills. Due date and owner are the board's Work
+ * tracking roles, so what the assistant writes is what Today, My Work and
+ * Workload read; status prefers a name hint. >1 candidate → warn.
+ */
 export function pickFieldColumns(payload: BoardPayload): {
   dateColumnId: string | null;
   statusColumnId: string | null;
@@ -18,21 +22,31 @@ export function pickFieldColumns(payload: BoardPayload): {
   warnings: string[];
 } {
   const warnings: string[] = [];
-  const byKind = (kind: string, hints: string[]): string | null => {
+  type Column = BoardPayload["columns"][number];
+  const rule = resolveWorkRule(payload.columns, payload.board);
+  const choose = (
+    kind: string,
+    pick: (cols: Column[]) => Column | null | undefined,
+  ): string | null => {
     const cols = payload.columns.filter((c) => c.kind === kind);
-    if (cols.length <= 1) return cols[0]?.id ?? null;
-    const hinted =
-      cols.find((c) => hints.some((h) => c.name.toLowerCase().includes(h))) ??
-      cols[0];
-    warnings.push(
-      `Board has ${cols.length} ${kind} columns — used "${hinted.name}".`,
-    );
-    return hinted.id;
+    const picked = pick(cols);
+    if (picked && cols.length > 1)
+      warnings.push(
+        `Board has ${cols.length} ${kind} columns — used "${picked.name}".`,
+      );
+    return picked?.id ?? null;
   };
+  const statusHints = ["status", "state"];
   return {
-    dateColumnId: byKind("date", ["due", "deadline", "date"]),
-    statusColumnId: byKind("status", ["status", "state"]),
-    peopleColumnId: byKind("people", ["owner", "assignee", "people"]),
+    dateColumnId: choose("date", () => rule.dueColumn),
+    statusColumnId: choose(
+      "status",
+      (cols) =>
+        cols.find((c) =>
+          statusHints.some((h) => c.name.toLowerCase().includes(h)),
+        ) ?? cols[0],
+    ),
+    peopleColumnId: choose("people", () => rule.ownerColumn),
     warnings,
   };
 }

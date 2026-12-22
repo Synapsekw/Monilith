@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
+import type { RuleBoardMeta } from "@/lib/ai/board-intelligence/rule-draft";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BoardIntelligenceRun } from "@/lib/ai/board-intelligence/runs";
@@ -100,14 +101,19 @@ const seed = (run: BoardIntelligenceRun | null) =>
 /** No matching column or member — the default for tests that don't care
  *  about "Always do this" mapping, so every existing card keeps rendering
  *  exactly the buttons it did before that feature existed. */
-const NO_RULE_META = { columns: [], memberIds: [] };
+const NO_RULE_META = {
+  columns: [],
+  dueColumnId: null,
+  ownerColumnId: null,
+  memberIds: [],
+};
 
 const onRanOnMount = vi.fn();
 const mount = (
   props: {
     canApply?: boolean;
     runOnMount?: boolean;
-    ruleMeta?: { columns: { id: string; kind: string }[]; memberIds: string[] };
+    ruleMeta?: RuleBoardMeta;
   } = {},
 ) =>
   render(
@@ -567,6 +573,8 @@ describe("IntelligenceTab — Always do this", () => {
     mount({
       ruleMeta: {
         columns: [{ id: "people-1", kind: "people" }],
+        dueColumnId: null,
+        ownerColumnId: "people-1",
         memberIds: ["user-1"],
       },
     });

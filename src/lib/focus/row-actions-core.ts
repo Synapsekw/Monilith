@@ -40,7 +40,7 @@ async function loadItemRule(
         .maybeSingle(),
       supabase
         .from("columns")
-        .select("id, name, kind, position, settings")
+        .select("id, name, kind, position, settings, created_at")
         .eq("board_id", item.board_id)
         .in("kind", ["status", "date"]),
     ]);

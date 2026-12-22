@@ -8,6 +8,7 @@ import { listMyFolderBoardLevels } from "@/lib/boards/folder-levels";
 import { resolveActiveOrg } from "@/lib/org/active";
 import { BOARD_ENTRY_COOKIE } from "@/lib/boards/last-board";
 import { resolveSelectedView } from "@/lib/boards/views";
+import { resolveWorkRule } from "@/lib/boards/work-guess";
 import { getBoardViewPrefs } from "@/lib/boards/view-prefs";
 import { getBoardLastSeenAt } from "@/lib/boards/intelligence/visits";
 import { getLatestBoardIntelligenceRun } from "@/lib/ai/board-intelligence/runs";
@@ -106,6 +107,7 @@ export default async function BoardPage({
     payload.views,
     sp.view ?? viewPrefs.viewId ?? undefined,
   );
+  const workRule = resolveWorkRule(payload.columns, payload.board);
   const selectedViewId = selected?.id ?? payload.views[0]?.id ?? "";
 
   const roster =
@@ -163,11 +165,14 @@ export default async function BoardPage({
         access={access ?? "viewer"}
         initialRun={latestRun}
         // "Always do this" maps a suggestion onto an automation draft purely
-        // on the client (spec §2.2/§4). Column kinds and member ids are all
-        // the mapper checks, and both are already in hand here — no new
+        // on the client (spec §2.2/§4). Column kinds, the board's due and
+        // owner columns and member ids are all the mapper checks, and all are
+        // already in hand here — no new
         // query.
         ruleMeta={{
           columns: payload.columns.map((c) => ({ id: c.id, kind: c.kind })),
+          dueColumnId: workRule.dueColumn?.id ?? null,
+          ownerColumnId: workRule.ownerColumn?.id ?? null,
           memberIds: members.map((m) => m.userId),
         }}
         myMono={roster.myMono}
