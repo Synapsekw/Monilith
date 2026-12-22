@@ -36,6 +36,7 @@ export function MoveToFolderMenu({
   const move = useMoveBoardToFolder();
   const isGuest = useNavIsGuest();
   if (isGuest) return null;
+  const targets = folders.filter((f) => !f.contextOnly);
 
   return (
     <DropdownMenuSub>
@@ -44,10 +45,10 @@ export function MoveToFolderMenu({
         Move to folder
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="w-44">
-        {folders.length === 0 ? (
+        {targets.length === 0 ? (
           <DropdownMenuItem disabled>No folders yet</DropdownMenuItem>
         ) : (
-          folders.map((f) => (
+          targets.map((f) => (
             <DropdownMenuItem
               key={f.id}
               disabled={f.id === currentFolderId}

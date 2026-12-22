@@ -85,7 +85,7 @@ async function deniedOrGone(
 }
 
 /**
- * Shared folders are org-visible and workspace-scoped, so every action runs on
+ * Folders are workspace-scoped. Every action runs on
  * the request's RLS client and invalidates ONLY foldersTag(orgId) — no board
  * row changes, so boardsTag / sharedBoardsTag stay warm.
  */

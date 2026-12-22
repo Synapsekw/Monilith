@@ -44,7 +44,10 @@ describe("ShareBoardDialog", () => {
       await screen.findByText("Through folder DAAS · Editor"),
     ).toBeInTheDocument();
     expect(loadBoardFolderGrants).toHaveBeenCalledWith({ boardId: "b1" });
-    // The direct-grant control for that person is still there, still "No access".
+    // Removing a direct grant still leaves access through the folder.
+    expect(screen.getByLabelText("Access for Sam Roe")).toHaveDisplayValue(
+      "Via folder",
+    );
     expect(screen.getByLabelText("Access for Sam Roe")).toHaveValue("none");
   });
 

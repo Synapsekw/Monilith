@@ -23,6 +23,8 @@ export const FOLDER_GONE_ERROR = "That folder no longer exists.";
 export const FOLDER_DATA_ERROR = "Couldn't load folder data. Please try again.";
 
 export type FolderSummary = {
+  /** Visible through an individual board, without folder membership. */
+  contextOnly?: boolean;
   id: string;
   name: string;
   workspaceId: string;

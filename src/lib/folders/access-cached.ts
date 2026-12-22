@@ -1,4 +1,5 @@
 import "server-only";
+import type { Enums } from "@/types/database.types";
 import { cacheLife, cacheTag } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/service";
 import { folderMembersTag, orgAdminTag } from "@/lib/cache/tags";
@@ -21,7 +22,11 @@ const FOLDER_MEMBERSHIPS_LIMIT = 500;
 export async function getFolderAccessForUserCached(
   userId: string,
   orgId: string,
-): Promise<{ isGuest: boolean; folderIds: string[] }> {
+): Promise<{
+  role: Enums<"org_role"> | null;
+  isGuest: boolean;
+  folderIds: string[];
+}> {
   "use cache";
   cacheLife("nav");
   cacheTag(folderMembersTag(userId), orgAdminTag(userId, orgId));
@@ -51,8 +56,10 @@ export async function getFolderAccessForUserCached(
     foldersRes.data,
     FOLDER_MEMBERSHIPS_LIMIT,
   );
-  if (roleRes.error || !roleRes.data) return { isGuest: true, folderIds: [] };
+  if (roleRes.error || !roleRes.data)
+    return { role: null, isGuest: true, folderIds: [] };
   return {
+    role: roleRes.data.role,
     isGuest: roleRes.data.role === "guest",
     folderIds: foldersRes.error
       ? []

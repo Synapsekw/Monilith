@@ -62,7 +62,7 @@ function friendly(error: { message: string; code?: string }): string {
 /**
  * What a folder grant change makes stale for one person: their "Shared with
  * me" list (also the tag of the portfolio readable-boards cache) and their
- * folder-membership cache (sidebar guest filter). foldersTag is deliberately
+ * folder-membership cache (sidebar visibility). foldersTag is deliberately
  * NOT invalidated: the cached folder list holds only folders and placements,
  * which a membership change does not touch.
  */

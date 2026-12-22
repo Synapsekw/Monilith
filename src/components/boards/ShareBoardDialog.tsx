@@ -128,8 +128,9 @@ export function ShareBoardDialog({
         <DialogHeader>
           <DialogTitle>Share board</DialogTitle>
           <DialogDescription>
-            Give people in your organization access to this board. They&rsquo;ll
-            find it under &ldquo;Shared with me&rdquo;.
+            People you share with see this board in its folder or under “Shared
+            with me” if it’s unfiled. Other boards keep their own sharing
+            settings.
           </DialogDescription>
         </DialogHeader>
 
@@ -204,7 +205,9 @@ export function ShareBoardDialog({
                         current === "none" && "text-muted-foreground",
                       )}
                     >
-                      <option value="none">No access</option>
+                      <option value="none">
+                        {folder ? "Via folder" : "No access"}
+                      </option>
                       <option value="viewer">Viewer</option>
                       <option value="editor">Editor</option>
                     </select>

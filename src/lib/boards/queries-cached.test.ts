@@ -119,6 +119,17 @@ describe("listSharedBoardsCached", () => {
   const folderBoard = { folder_id: "f1", boards: board("b9") };
   const editorOfF1 = { folder_id: "f1", org_id: "o1", access_level: "editor" };
 
+  it("scopes direct and folder board reads to the selected workspace before the caps", async () => {
+    const { client, eqs } = makeTableClient({
+      org_members: [{ org_id: "o1" }],
+      folder_members: [editorOfF1],
+    });
+    vi.mocked(createServiceClient).mockReturnValue(client as never);
+    await listSharedBoardsCached("u1", "w1");
+    for (const table of ["board_members", "folder_boards"])
+      expect(eqs).toContainEqual([table, "boards.workspace_id", "w1"]);
+  });
+
   it("adds a board reached only through a folder, at the folder's level", async () => {
     const { client, eqs } = makeTableClient({
       board_members: [],
@@ -129,7 +140,7 @@ describe("listSharedBoardsCached", () => {
     });
     vi.mocked(createServiceClient).mockReturnValue(client as never);
 
-    expect(await listSharedBoardsCached("u1")).toEqual([
+    expect(await listSharedBoardsCached("u1", "w1")).toEqual([
       {
         id: "b9",
         name: "Plan",
@@ -154,7 +165,7 @@ describe("listSharedBoardsCached", () => {
     });
     vi.mocked(createServiceClient).mockReturnValue(client as never);
 
-    expect(await listSharedBoardsCached("u1")).toEqual([]);
+    expect(await listSharedBoardsCached("u1", "w1")).toEqual([]);
     // With no live folder membership the placements are never read at all.
     expect(seen).not.toContain("folder_boards");
   });
@@ -168,7 +179,7 @@ describe("listSharedBoardsCached", () => {
     });
     vi.mocked(createServiceClient).mockReturnValue(client as never);
 
-    expect(await listSharedBoardsCached("u1")).toEqual([]);
+    expect(await listSharedBoardsCached("u1", "w1")).toEqual([]);
   });
 
   it("ignores a direct grant on a board in an org the user is no longer active in", async () => {
@@ -179,7 +190,7 @@ describe("listSharedBoardsCached", () => {
     });
     vi.mocked(createServiceClient).mockReturnValue(client as never);
 
-    expect(await listSharedBoardsCached("u1")).toEqual([]);
+    expect(await listSharedBoardsCached("u1", "w1")).toEqual([]);
   });
 
   it("lists a board once, at the higher level, when granted both ways", async () => {
@@ -191,7 +202,7 @@ describe("listSharedBoardsCached", () => {
     });
     vi.mocked(createServiceClient).mockReturnValue(client as never);
 
-    const out = await listSharedBoardsCached("u1");
+    const out = await listSharedBoardsCached("u1", "w1");
     expect(out).toHaveLength(1);
     expect(out[0].access_level).toBe("editor");
     // The direct grant is what "Leave board" can remove.
@@ -207,7 +218,7 @@ describe("listSharedBoardsCached", () => {
     });
     vi.mocked(createServiceClient).mockReturnValue(client as never);
 
-    expect(await listSharedBoardsCached("u1")).toEqual([]);
+    expect(await listSharedBoardsCached("u1", "w1")).toEqual([]);
   });
 
   it("drops a folder_boards row for a folder the user has no grant on", async () => {
@@ -222,7 +233,7 @@ describe("listSharedBoardsCached", () => {
     });
     vi.mocked(createServiceClient).mockReturnValue(client as never);
 
-    const out = await listSharedBoardsCached("u1");
+    const out = await listSharedBoardsCached("u1", "w1");
     expect(out.map((b) => b.id)).toEqual(["b9"]);
   });
 
@@ -235,7 +246,7 @@ describe("listSharedBoardsCached", () => {
     });
     vi.mocked(createServiceClient).mockReturnValue(client as never);
 
-    await listSharedBoardsCached("u1");
+    await listSharedBoardsCached("u1", "w1");
 
     expect(ops).toContainEqual(["board_members", "limit", 500]);
     expect(ops).toContainEqual([
@@ -286,7 +297,7 @@ describe("listSharedBoardsCached", () => {
     });
     vi.mocked(createServiceClient).mockReturnValue(client as never);
 
-    await listSharedBoardsCached("u1");
+    await listSharedBoardsCached("u1", "w1");
 
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0][0])).toContain("listSharedBoardsCached");
@@ -299,7 +310,7 @@ describe("listSharedBoardsCached", () => {
     vi.mocked(createServiceClient).mockReturnValue(client as never);
     vi.mocked(cacheTag).mockClear();
 
-    await listSharedBoardsCached("u1");
+    await listSharedBoardsCached("u1", "w1");
 
     expect(cacheTag).toHaveBeenCalledWith(
       "shared-boards:user:u1",

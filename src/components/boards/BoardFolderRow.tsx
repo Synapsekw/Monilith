@@ -34,7 +34,7 @@ export function BoardFolderRow({
   isOver = false,
   children,
 }: {
-  folder: { id: string; name: string };
+  folder: { id: string; name: string; contextOnly?: boolean };
   count: number;
   dropRef?: (node: HTMLElement | null) => void;
   isOver?: boolean;
@@ -97,7 +97,7 @@ export function BoardFolderRow({
             >
               {count}
             </span>
-            <BoardFolderMenu folder={folder} />
+            {!folder.contextOnly && <BoardFolderMenu folder={folder} />}
           </>
         }
       >
