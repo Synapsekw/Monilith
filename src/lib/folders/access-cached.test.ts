@@ -49,6 +49,7 @@ describe("getFolderAccessForUserCached", () => {
       folder_members: ok([{ folder_id: "f1" }, { folder_id: "f2" }]),
     };
     expect(await getFolderAccessForUserCached("u1", "o1")).toEqual({
+      role: "guest",
       isGuest: true,
       folderIds: ["f1", "f2"],
     });
@@ -57,6 +58,7 @@ describe("getFolderAccessForUserCached", () => {
   it("gives a guest with no folder rows no folders", async () => {
     results = { org_members: ok({ role: "guest" }), folder_members: ok([]) };
     expect(await getFolderAccessForUserCached("u1", "o1")).toEqual({
+      role: "guest",
       isGuest: true,
       folderIds: [],
     });
@@ -77,6 +79,7 @@ describe("getFolderAccessForUserCached", () => {
       folder_members: ok([{ folder_id: "f1" }]),
     };
     expect(await getFolderAccessForUserCached("u1", "o1")).toEqual({
+      role: null,
       isGuest: true,
       folderIds: [],
     });
@@ -85,6 +88,7 @@ describe("getFolderAccessForUserCached", () => {
   it("fails closed when the role read errors", async () => {
     results = { org_members: boom, folder_members: ok([{ folder_id: "f1" }]) };
     expect(await getFolderAccessForUserCached("u1", "o1")).toEqual({
+      role: null,
       isGuest: true,
       folderIds: [],
     });
@@ -93,6 +97,7 @@ describe("getFolderAccessForUserCached", () => {
   it("returns no folders when the folder read errors", async () => {
     results = { org_members: ok({ role: "guest" }), folder_members: boom };
     expect(await getFolderAccessForUserCached("u1", "o1")).toEqual({
+      role: "guest",
       isGuest: true,
       folderIds: [],
     });

@@ -1016,6 +1016,52 @@ describe("BoardsNav folder moves", () => {
     await screen.findByRole("menuitem", { name: "Q3 Launch" });
   }
 
+  it("shows a board-only parent for navigation but offers no folder actions or moves", async () => {
+    render(
+      <TooltipProvider>
+        <BoardsNav
+          boards={[ownedBoard]}
+          sharedBoards={[sharedBoard]}
+          folders={[{ ...folders[0], contextOnly: true }, folders[1]]}
+          placements={[{ boardId: "s1", folderId: "f1", position: 0 }]}
+        />
+      </TooltipProvider>,
+    );
+    expect(
+      screen.getByRole("link", { name: "Acme Rebrand" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Design tasks" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Folder actions for Acme Rebrand" }),
+    ).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Board actions for Design tasks" }),
+    );
+    expect(
+      await screen.findByRole("menuitem", { name: /Leave board/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: /Move to folder/ }),
+    ).toBeNull();
+  });
+
+  it("excludes a board-only parent from move destinations", async () => {
+    render(
+      <TooltipProvider>
+        <BoardsNav
+          boards={[ownedBoard]}
+          sharedBoards={[sharedBoard]}
+          folders={[{ ...folders[0], contextOnly: true }, folders[1]]}
+          placements={[{ boardId: "s1", folderId: "f1", position: 0 }]}
+        />
+      </TooltipProvider>,
+    );
+    await openMoveSubmenu("Board actions");
+    expect(screen.queryByRole("menuitem", { name: "Acme Rebrand" })).toBeNull();
+  });
+
   it("files an owned board into the folder you pick, with no client refresh", async () => {
     render(
       <TooltipProvider>

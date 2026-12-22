@@ -97,6 +97,16 @@ vi.mock("@/lib/org/visible-roster", () => ({
   }),
 }));
 
+vi.mock("./access-cached", () => ({
+  getFolderAccessForUserCached: vi.fn(async () => ({
+    role: "member",
+    isGuest: false,
+    folderIds: [],
+  })),
+}));
+import { getFolderAccessHead } from "./sharing-queries";
+import { getFolderAccessForUserCached } from "./access-cached";
+
 vi.mock("./sharing-queries", () => ({
   getFolderAccessHead: vi.fn(async () => {
     order.push("start:access");
@@ -133,6 +143,27 @@ describe("buildFolderPayload", () => {
   beforeEach(() => {
     order.length = 0;
     vi.clearAllMocks();
+  });
+
+  it("distinguishes board-only access from an explicit folder grant", async () => {
+    vi.mocked(getFolderAccessHead).mockResolvedValue({
+      count: 0,
+      memberIds: [],
+      canManage: false,
+    });
+    try {
+      const direct = await buildFolderPayload(supabase, "f1", "u1");
+      expect(direct?.folder.contextOnly).toBe(true);
+      vi.mocked(getFolderAccessForUserCached).mockResolvedValueOnce({
+        role: "member",
+        isGuest: false,
+        folderIds: ["f1"],
+      });
+      const shared = await buildFolderPayload(supabase, "f1", "u1");
+      expect(shared?.folder.contextOnly).toBeFalsy();
+    } finally {
+      vi.mocked(getFolderAccessHead).mockReset();
+    }
   });
 
   it("runs head + three RPCs concurrently, then briefs; a failed RPC is null, not a throw", async () => {

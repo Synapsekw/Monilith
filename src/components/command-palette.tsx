@@ -29,7 +29,6 @@ import {
 import { Kicker } from "@/components/ui/kicker";
 import { useUIStore } from "@/stores/ui";
 import { searchItems, type ItemSearchResult } from "@/lib/search/item-search";
-import type { BoardListEntry } from "@/lib/boards/queries";
 
 // Lazy: the SDK/action code for NL quick-actions loads only on first use.
 const QuickAction = dynamic(
@@ -51,7 +50,7 @@ export function CommandPalette({
    *  the database and org-wide Reports is empty for them, so neither is
    *  offered. Optional so every existing call site stays valid. */
   isGuest?: boolean;
-  boards: BoardListEntry[];
+  boards: { id: string; name: string }[];
   folders: { id: string; name: string }[];
   workspaces: { id: string; name: string }[];
 }) {

@@ -155,6 +155,15 @@ describe.skipIf(!integrationTargetReady())("RLS: folder members", () => {
     expect(error, `board_members(${level})`).toBeNull();
   }
 
+  async function visibleFolderIds(anon: Client) {
+    const { data, error } = await anon
+      .from("folders")
+      .select("id")
+      .eq("org_id", a.orgId);
+    expect(error).toBeNull();
+    return (data ?? []).map((f) => f.id);
+  }
+
   async function canRead(anon: Client, boardId: string) {
     const { data } = await anon.from("boards").select("id").eq("id", boardId);
     return (data ?? []).length === 1;
@@ -313,6 +322,69 @@ describe.skipIf(!integrationTargetReady())("RLS: folder members", () => {
   describe("folder grants", () => {
     it("gives a plain member nothing before they are added", async () => {
       expect(await canRead(c.anon, board1)).toBe(false);
+      expect(await visibleFolderIds(c.anon)).toEqual([]);
+      const gallery = await c.anon.rpc("folder_gallery", {
+        p_workspace_id: ws,
+      });
+      expect(gallery.error).toBeNull();
+      expect(gallery.data).toEqual([]);
+      const hidden = await c.anon.rpc("folder_rollup", {
+        p_folder_id: folderId,
+      });
+      expect(hidden.error?.code).toBe("P0002");
+    });
+
+    it("shows only the shared board in its parent, then drops the parent on revocation", async () => {
+      const { folderId: f, boardId } =
+        await freshFolderWithBoard("direct-only");
+      const sibling = await newBoard(a.anon, ws, "private sibling");
+      const placed = await a.anon
+        .from("folder_boards")
+        .insert({ folder_id: f, board_id: sibling });
+      expect(placed.error).toBeNull();
+      await grantBoard(boardId, d.id, "viewer");
+      expect(await visibleFolderIds(d.anon)).toEqual([f]);
+      expect(await canRead(d.anon, sibling)).toBe(false);
+      expect(await folderMemberRows(f, d.id)).toEqual([]);
+      const placements = await d.anon
+        .from("folder_boards")
+        .select("board_id")
+        .eq("folder_id", f);
+      expect(placements.data).toEqual([{ board_id: boardId }]);
+      const gallery = await d.anon.rpc("folder_gallery", {
+        p_workspace_id: ws,
+      });
+      expect(gallery.data).toEqual([
+        expect.objectContaining({ folder_id: f, board_count: 1 }),
+      ]);
+      const rename = await d.anon
+        .from("folders")
+        .update({ name: "Changed" })
+        .eq("id", f)
+        .select("id");
+      expect(rename.data).toEqual([]);
+      const unfile = await d.anon
+        .from("folder_boards")
+        .delete()
+        .eq("board_id", boardId)
+        .select("board_id");
+      expect(unfile.data).toEqual([]);
+
+      await share(f, d.id, "viewer");
+      expect(await canRead(d.anon, sibling)).toBe(true);
+      const unshare = await a.anon.rpc("unshare_folder", {
+        p_folder_id: f,
+        p_user_id: d.id,
+      });
+      expect(unshare.error).toBeNull();
+      expect(await canRead(d.anon, sibling)).toBe(false);
+      expect(await visibleFolderIds(d.anon)).toEqual([f]);
+      const revoke = await a.anon.rpc("unshare_board", {
+        p_board_id: boardId,
+        p_user_id: d.id,
+      });
+      expect(revoke.error).toBeNull();
+      expect(await visibleFolderIds(d.anon)).toEqual([]);
     });
 
     it("lets the folder's creator add a viewer; they read but cannot write", async () => {
@@ -787,11 +859,17 @@ describe.skipIf(!integrationTargetReady())("RLS: folder members", () => {
   // ───────────────────────────────────────── review-driven integrity rules
   describe("folder integrity rules", () => {
     it("refuses a client that changes folders.created_by", async () => {
+      // Give C folder access so the creator trigger, not the read policy,
+      // is what rejects the attempted ownership change.
+      await share(folderId, c.id, "editor");
       const { error: byMember } = await c.anon
         .from("folders")
         .update({ created_by: c.id })
         .eq("id", folderId);
-      // The update policy lets a non-guest member through; the trigger refuses.
+      await a.anon.rpc("unshare_folder", {
+        p_folder_id: folderId,
+        p_user_id: c.id,
+      });
       expect(byMember?.code).toBe("42501");
       expect(byMember?.message).toMatch(
         /creator of a folder cannot be changed/i,
@@ -926,12 +1004,14 @@ describe.skipIf(!integrationTargetReady())("RLS: folder members", () => {
         expect(gone2.data ?? []).toHaveLength(0);
       });
 
-      it("still lets any member delete a folder that has no members", async () => {
+      it("refuses an unrelated member deleting an empty folder", async () => {
         const f = await newFolder(c.anon, a.orgId, ws, c.id);
         expect(await folderMemberRows(f, d.id)).toHaveLength(0);
+        expect(await visibleFolderIds(c.anon)).toContain(f);
+        expect(await visibleFolderIds(d.anon)).not.toContain(f);
         await d.anon.from("folders").delete().eq("id", f);
-        const gone = await admin.from("folders").select("id").eq("id", f);
-        expect(gone.data ?? []).toHaveLength(0);
+        const kept = await admin.from("folders").select("id").eq("id", f);
+        expect(kept.data).toEqual([{ id: f }]);
       });
     });
   });
@@ -1644,15 +1724,6 @@ describe.skipIf(!integrationTargetReady())("RLS: folder members", () => {
     let gc1: Awaited<ReturnType<typeof seedContent>>;
     let gc2: Awaited<ReturnType<typeof seedContent>>;
 
-    async function visibleFolderIds(anon: Client) {
-      const { data, error } = await anon
-        .from("folders")
-        .select("id")
-        .eq("org_id", a.orgId);
-      expect(error).toBeNull();
-      return (data ?? []).map((f) => f.id);
-    }
-
     beforeAll(async () => {
       ({ folderId: gf1, boardId: gb1 } = await freshFolderWithBoard("g1"));
       ({ folderId: gf2, boardId: gb2 } = await freshFolderWithBoard("g2"));
@@ -1778,16 +1849,16 @@ describe.skipIf(!integrationTargetReady())("RLS: folder members", () => {
       gc2 = await seedContent(gb2, "gc2");
     }, 240_000);
 
-    it("shows a guest only the folders they are a member of", async () => {
-      expect(guestFoldersBefore).toEqual([]);
+    it("shows a guest shared folders and the parents of directly shared boards", async () => {
+      expect(guestFoldersBefore).toEqual([gf3]);
       const visible = await visibleFolderIds(g.anon);
-      expect(visible).toEqual([gf1]);
-      // The full member sees them all, so the guest filter is what hides them.
+      expect(visible.sort()).toEqual([gf1, gf3].sort());
+      // The owner manages all four folders.
       const all = await visibleFolderIds(a.anon);
       expect(all).toEqual(expect.arrayContaining([gf1, gf2, gf3, folderId]));
     });
 
-    it("lets a guest read boards only through the folder they were given", async () => {
+    it("keeps an unrelated board hidden from a guest", async () => {
       expect(await canRead(g.anon, gb1)).toBe(true);
       expect(await canRead(g.anon, gb2)).toBe(false);
     });
@@ -1795,7 +1866,9 @@ describe.skipIf(!integrationTargetReady())("RLS: folder members", () => {
     it("limits folder_gallery to the guest's folders", async () => {
       const guest = await g.anon.rpc("folder_gallery", { p_workspace_id: ws });
       expect(guest.error).toBeNull();
-      expect((guest.data ?? []).map((r) => r.folder_id)).toEqual([gf1]);
+      expect((guest.data ?? []).map((r) => r.folder_id).sort()).toEqual(
+        [gf1, gf3].sort(),
+      );
       const owner = await a.anon.rpc("folder_gallery", { p_workspace_id: ws });
       expect((owner.data ?? []).map((r) => r.folder_id)).toEqual(
         expect.arrayContaining([gf1, gf2, gf3]),
@@ -1825,10 +1898,10 @@ describe.skipIf(!integrationTargetReady())("RLS: folder members", () => {
       expect(guestStates.data ?? []).toHaveLength(0);
     });
 
-    it("returns no board_folder_grants for a folder the guest cannot see", async () => {
-      // The guest reads gb3 through a direct grant, but its folder is hidden.
+    it("keeps the folder roster private for a guest with only a board share", async () => {
+      // Seeing the parent does not make the guest a member.
       expect(await canRead(g.anon, gb3)).toBe(true);
-      expect(await visibleFolderIds(g.anon)).not.toContain(gf3);
+      expect(await visibleFolderIds(g.anon)).toContain(gf3);
       const fullMember = await c.anon.rpc("board_folder_grants", {
         p_board_id: gb3,
       });
@@ -2258,7 +2331,7 @@ describe.skipIf(!integrationTargetReady())("RLS: folder members", () => {
       expect((seen ?? []).every((r) => r.user_id === g.id)).toBe(true);
     });
 
-    it("loses everything when they leave the folder", async () => {
+    it("loses the folder they leave while retaining a separate direct share", async () => {
       expect(await canRead(g.anon, gb1)).toBe(true);
       const { error } = await g.anon
         .from("folder_members")
@@ -2268,7 +2341,7 @@ describe.skipIf(!integrationTargetReady())("RLS: folder members", () => {
       expect(error).toBeNull();
       expect(await folderMemberRows(gf1, g.id)).toHaveLength(0);
       expect(await canRead(g.anon, gb1)).toBe(false);
-      expect(await visibleFolderIds(g.anon)).toEqual([]);
+      expect(await visibleFolderIds(g.anon)).toEqual([gf3]);
       const dash = await g.anon
         .from("dashboards")
         .select("id")
