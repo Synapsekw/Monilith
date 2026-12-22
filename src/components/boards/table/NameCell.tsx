@@ -78,6 +78,8 @@ export const NameCell = memo(function NameCell({
   onRenameSettled,
   intelMatch,
   peekDisabled = false,
+  statusLabel,
+  statusColor,
 }: {
   item: Item;
   controls: CellControls;
@@ -92,6 +94,10 @@ export const NameCell = memo(function NameCell({
   intelMatch?: boolean | null;
   /** The row is being dragged: never unroll the name. */
   peekDisabled?: boolean;
+  /** The item's status, shown under the name on phones, where the status
+   *  column itself is off screen. Two strings, so the memo still holds. */
+  statusLabel?: string;
+  statusColor?: string;
 }) {
   const canEdit = controls.canEdit;
   const [editing, setEditing] = useState(autoFocusRename && canEdit);
@@ -329,8 +335,23 @@ export const NameCell = memo(function NameCell({
         {/* The text is its own truncating box: `text-overflow` does not draw
             an ellipsis for text placed directly in a flex container. This is
             also the node the peek measures. */}
-        <span ref={textRef} className="min-w-0 truncate">
-          {item.name}
+        <span className="flex min-w-0 flex-col">
+          <span ref={textRef} className="min-w-0 truncate">
+            {item.name}
+          </span>
+          {statusLabel ? (
+            // The label is painted from the attribute, not added as text: the
+            // status cell in the same row already says it to a screen reader.
+            <span
+              data-status={statusLabel}
+              className="text-muted-foreground text-2xs flex min-w-0 items-center gap-1 leading-tight font-normal tracking-normal after:truncate after:content-[attr(data-status)] sm:hidden"
+            >
+              <span
+                className="size-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: statusColor }}
+              />
+            </span>
+          ) : null}
         </span>
       </div>
       <div

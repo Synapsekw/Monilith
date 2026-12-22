@@ -9,6 +9,7 @@ import {
   CreatedByCell,
 } from "@/components/boards/cells/created";
 import type { Column, Item } from "@/lib/boards/queries";
+import type { ColumnOption } from "@/lib/validations/boards";
 import {
   isDueColumn,
   isOverdue,
@@ -167,13 +168,19 @@ export const ItemRow = memo(function ItemRow({
   // Work tracking rule's status column (resolved once per table render and threaded
   // via `controls`), instead of a filter+sort of every column and a scan of
   // every cell value on the board — per date cell, per render.
-  const workStatus = workStatusOf(
-    controls.workRule.statusColumn
-      ? (cellMap.get(cellKey(item.id, controls.workRule.statusColumn.id)) ??
-          null)
-      : null,
-    controls.workRule,
-  );
+  const statusColumn = controls.workRule.statusColumn;
+  const statusValue = statusColumn
+    ? (cellMap.get(cellKey(item.id, statusColumn.id)) ?? null)
+    : null;
+  const workStatus = workStatusOf(statusValue, controls.workRule);
+  // The same status as words, for the line under the name on phones.
+  const statusOptionId = (statusValue as { optionId?: string | null } | null)
+    ?.optionId;
+  const statusOption = statusOptionId
+    ? (
+        statusColumn?.settings as { options?: ColumnOption[] } | null
+      )?.options?.find((o) => o.id === statusOptionId)
+    : undefined;
   // Temp-row rule (@/lib/boards/optimistic-id): until the server hands back a
   // real id, no id-keyed write may fire. Reorder and delete both are — the
   // server rejects them, the cache rolls back and the user gets a toast for a
@@ -307,6 +314,8 @@ export const ItemRow = memo(function ItemRow({
         selected={selected}
         intelMatch={intelMatch}
         peekDisabled={isDragging}
+        statusLabel={statusOption?.label}
+        statusColor={statusOption?.color}
         leading={
           <>
             {dragHandle}

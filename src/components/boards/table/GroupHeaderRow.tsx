@@ -30,6 +30,9 @@ import { GroupMenu } from "./GroupMenu";
  * `text-group` size. No mono kicker, no index number, same tone for every
  * group.
  *
+ * Phones: the grip and the progress meter are dropped so the name, which is
+ * the point of the row, has the width.
+ *
  * View only (`canEdit === false`): no drag handle, no rename (the title is a
  * plain heading-style label) and no group menu. Collapse stays — it is the
  * viewer's own saved arrangement, not a board write.
@@ -94,7 +97,7 @@ export function GroupHeaderRow({
             aria-label={`Reorder ${group.name}`}
             {...dragAttributes}
             {...dragListeners}
-            className="text-muted-foreground hover:text-foreground grid size-6 shrink-0 cursor-grab touch-none place-items-center rounded-md opacity-0 transition-opacity group-hover/grouphdr:opacity-100 active:cursor-grabbing pointer-coarse:size-11 pointer-coarse:opacity-100"
+            className="text-muted-foreground hover:text-foreground grid size-6 shrink-0 cursor-grab touch-none place-items-center rounded-md opacity-0 transition-opacity group-hover/grouphdr:opacity-100 active:cursor-grabbing max-sm:hidden pointer-coarse:size-11 pointer-coarse:opacity-100"
           >
             <GripVertical className="size-4" />
           </button>
@@ -163,7 +166,7 @@ export function GroupHeaderRow({
           {itemCount}
         </span>
         {progress ? (
-          <span className="flex shrink-0 items-center gap-1.5">
+          <span className="flex shrink-0 items-center gap-1.5 max-sm:hidden">
             <span
               role="progressbar"
               aria-valuenow={progress.percent}
