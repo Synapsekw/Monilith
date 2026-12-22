@@ -31,6 +31,7 @@ function item(partial: Partial<MyWorkItem> & { itemId: string }): MyWorkItem {
     groupName: null,
     status: null,
     dueDate: null,
+    role: "owner",
     ...partial,
   };
 }

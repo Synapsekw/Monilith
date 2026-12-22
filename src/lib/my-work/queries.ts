@@ -22,8 +22,8 @@ import {
 
 /**
  * Hot-path cap (AGENTS.md: bounded reads over indexed columns). It bounds the
- * whole page and truncates silently AFTER ordering by due date, so what is cut
- * is the latest-due tail — raise alongside pagination if a user ever
+ * whole page and truncates silently AFTER ordering owned items first, then by
+ * due date, so what is cut is the latest-due supported tail — raise alongside pagination if a user ever
  * approaches it (a single person assigned to 500 open items is already far
  * past useful).
  */
@@ -35,8 +35,8 @@ export const MY_WORK_ITEM_LIMIT = 500;
  * the `upsertCellCore` precedent. The RPC is SECURITY INVOKER, so RLS scopes
  * rows to the caller; `auth.uid()` supplies the user.
  *
- * Open items assigned to the caller in ONE organization, earliest due first
- * (ordered before the limit in SQL), read from the shared `item_facts` view so
+ * Open items assigned to the caller in ONE organization, owned before
+ * supported, earliest due first (ordered before the limit in SQL), read from the shared `item_facts` view so
  * "open" and "due" mean the same thing here as in every other surface.
  *
  * Returns a discriminated result rather than swallowing RPC errors into `[]`:
@@ -48,7 +48,7 @@ export async function getMyWorkItemsCore(
   supabase: SupabaseClient<Database>,
   args: { orgId: string; limit?: number },
 ): Promise<{ ok: true; items: MyWorkItem[] } | { ok: false; error: string }> {
-  const { data, error } = await typedRpc(supabase, "get_my_open_work", {
+  const { data, error } = await typedRpc(supabase, "get_my_open_work_v2", {
     p_org_id: args.orgId,
     p_limit: args.limit ?? MY_WORK_ITEM_LIMIT,
   });
@@ -64,6 +64,8 @@ export async function getMyWorkItemsCore(
         ? { label: r.status_label, color: r.status_color ?? "" }
         : null,
     dueDate: r.due_date,
+    role:
+      r.role === "supporting" ? ("supporting" as const) : ("owner" as const),
   }));
   return { ok: true, items };
 }

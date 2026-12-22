@@ -58,6 +58,7 @@ type Row = {
   due_date: string | null;
   status_label: string | null;
   status_color: string | null;
+  role: string;
   org_id: string;
 };
 
@@ -70,6 +71,7 @@ const ROW: Row = {
   due_date: "2026-07-10",
   status_label: "Working on it",
   status_color: "#e8a33d",
+  role: "owner",
   org_id: "o1",
 };
 
@@ -113,7 +115,7 @@ describe("getMyWorkItems (RPC)", () => {
     serveRows([ROW, { ...ROW, item_id: "other-org", org_id: "o2" }]);
     const items = await getMyWorkItems();
     expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith("get_my_open_work", {
+    expect(rpc).toHaveBeenCalledWith("get_my_open_work_v2", {
       p_org_id: "o1",
       p_limit: MY_WORK_ITEM_LIMIT,
     });
@@ -126,6 +128,7 @@ describe("getMyWorkItems (RPC)", () => {
         groupName: "Sprint 1",
         status: { label: "Working on it", color: "#e8a33d" },
         dueDate: "2026-07-10",
+        role: "owner",
       },
     ]);
   });
@@ -153,6 +156,7 @@ describe("getMyWorkItems (RPC)", () => {
         groupName: null,
         status: null,
         dueDate: null,
+        role: "owner",
       },
     ]);
     rpc.mockResolvedValueOnce({ data: null, error: { message: "boom" } });
@@ -171,13 +175,23 @@ describe("getMyWorkItemsCore", () => {
       { ...ROW, item_id: "third", due_date: null },
     ]);
     const result = await getMyWorkItemsCore(client, { orgId: "o1", limit: 2 });
-    expect(rpc).toHaveBeenCalledWith("get_my_open_work", {
+    expect(rpc).toHaveBeenCalledWith("get_my_open_work_v2", {
       p_org_id: "o1",
       p_limit: 2,
     });
     expect(result.ok && result.items.map((i) => i.itemId)).toEqual([
       "first",
       "second",
+    ]);
+  });
+
+  it("carries the caller's role on each item", async () => {
+    rpc.mockReset();
+    serveRows([ROW, { ...ROW, item_id: "i2", role: "supporting" }]);
+    const result = await getMyWorkItemsCore(client, { orgId: "o1" });
+    expect(result.ok && result.items.map((i) => i.role)).toEqual([
+      "owner",
+      "supporting",
     ]);
   });
 

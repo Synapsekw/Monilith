@@ -15,6 +15,8 @@ export type MyWorkStatus = {
   color: string;
 };
 
+export type MyWorkRole = "owner" | "supporting";
+
 export type MyWorkItem = {
   itemId: string;
   itemName: string;
@@ -24,17 +26,22 @@ export type MyWorkItem = {
   status: MyWorkStatus | null;
   /** Canonical `YYYY-MM-DD`, or null when the item has no date cell. */
   dueDate: string | null;
+  /** In the board's owner column, or only in another People column. */
+  role: MyWorkRole;
 };
 
 export type DueBucket = "overdue" | "today" | "week" | "later" | "none";
 
+/** The due buckets hold owned items; everything supported is one group. */
+export type MyWorkBucket = DueBucket | "supporting";
+
 export type MyWorkGroup = {
-  bucket: DueBucket;
+  bucket: MyWorkBucket;
   label: string;
   items: MyWorkItem[];
 };
 
-const BUCKET_LABEL: Record<DueBucket, string> = {
+const BUCKET_LABEL: Record<MyWorkBucket, string> = {
   overdue: "Overdue",
   // "Due today", not "Today": the block above the list is the one "Today" on
   // this page (what to do first); this bucket is only the items due today.
@@ -42,15 +49,17 @@ const BUCKET_LABEL: Record<DueBucket, string> = {
   week: "This week",
   later: "Later",
   none: "No date",
+  supporting: "Supporting",
 };
 
 /** Render order of the buckets (empty ones are omitted by {@link bucketMyWork}). */
-const BUCKET_ORDER: readonly DueBucket[] = [
+const BUCKET_ORDER: readonly MyWorkBucket[] = [
   "overdue",
   "today",
   "week",
   "later",
   "none",
+  "supporting",
 ] as const;
 
 const DAY = 86_400_000;
@@ -90,8 +99,9 @@ export function bucketFor(
 }
 
 /**
- * Group assigned items by due-date bucket. Dated buckets are sorted by due date
- * ascending then name; the undated bucket is sorted by name. Empty buckets are
+ * Group assigned items: owned ones by due-date bucket, supported ones in one
+ * group at the end. Every group is sorted by due date ascending (undated last),
+ * then name. Empty buckets are
  * dropped, and the remaining buckets are returned in {@link BUCKET_ORDER}.
  */
 export function bucketMyWork(
@@ -100,10 +110,13 @@ export function bucketMyWork(
   weekStartsOn = 1,
 ): MyWorkGroup[] {
   const weekEnd = endOfWeek(todayIso, weekStartsOn);
-  const byBucket = new Map<DueBucket, MyWorkItem[]>();
+  const byBucket = new Map<MyWorkBucket, MyWorkItem[]>();
 
   for (const item of items) {
-    const bucket = bucketFor(item.dueDate, todayIso, weekEnd);
+    const bucket =
+      item.role === "supporting"
+        ? "supporting"
+        : bucketFor(item.dueDate, todayIso, weekEnd);
     const list = byBucket.get(bucket) ?? [];
     list.push(item);
     byBucket.set(bucket, list);
@@ -114,12 +127,9 @@ export function bucketMyWork(
     const list = byBucket.get(bucket);
     if (!list || list.length === 0) continue;
     list.sort((a, b) => {
-      if (
-        bucket !== "none" &&
-        a.dueDate &&
-        b.dueDate &&
-        a.dueDate !== b.dueDate
-      ) {
+      if (a.dueDate !== b.dueDate) {
+        if (!a.dueDate) return 1;
+        if (!b.dueDate) return -1;
         return a.dueDate < b.dueDate ? -1 : 1;
       }
       return a.itemName.localeCompare(b.itemName);
