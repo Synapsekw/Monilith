@@ -11,7 +11,7 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { useTouchAwareSensors } from "@/lib/dnd/sensors";
-import { Plus, Calendar, Users, Hash, Banknote } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { ColorChip } from "@/components/ui/color-chip";
@@ -71,17 +71,6 @@ import { PresenceRing } from "@/components/boards/presence/PresenceRing";
  * title (~38 px) + meta footer (~22 px) + pb-2 gap (8 px) ≈ 92 px.
  */
 const CARD_HEIGHT = 92;
-
-/** Leading icon for a card's meta-footer field; null when the value is self-describing. */
-function MetaIcon({ kind }: { kind: string }) {
-  const cls = "size-3.5 shrink-0";
-  if (kind === "date") return <Calendar className={cls} aria-hidden />;
-  if (kind === "people") return <Users className={cls} aria-hidden />;
-  if (kind === "numbers") return <Hash className={cls} aria-hidden />;
-  if (kind === "currency") return <Banknote className={cls} aria-hidden />;
-  // percent renders as a labelled bar — an icon would be redundant.
-  return null;
-}
 
 type Settings = Record<string, unknown>;
 
@@ -283,6 +272,10 @@ function KanbanBoardInner({
     );
   }
 
+  // An empty lane next to full ones folds to a strip. With no cards at all
+  // there is nothing to make room for, so every lane stays open.
+  const hasCards = kanbanColumns.some((c) => c.cards.length > 0);
+
   // Cards land in the first group (No-status); the user drags to set status.
   const firstGroupId = cache.groups[0]?.id;
 
@@ -373,6 +366,7 @@ function KanbanBoardInner({
           {kanbanColumns.map((col) => (
             <KanbanColumnView
               key={col.id}
+              foldWhenEmpty={hasCards}
               column={col}
               cellMap={cellMap}
               cardColumns={cardColumns}
@@ -393,6 +387,7 @@ function KanbanBoardInner({
 
 function KanbanColumnView({
   column,
+  foldWhenEmpty,
   cellMap,
   cardColumns,
   members,
@@ -404,6 +399,8 @@ function KanbanColumnView({
   dependentsByItem,
 }: {
   column: KanbanColumn;
+  /** Fold to a strip while this lane has no cards. */
+  foldWhenEmpty: boolean;
   /** False for view-only access: cards do not drag and there is no quick-add. */
   canEdit: boolean;
   cellMap: Map<string, CacheCellValue["value"]>;
@@ -444,6 +441,39 @@ function KanbanColumnView({
     // to the estimate so tests don't collapse every card to 0px.
     measureElement: (el) => el.getBoundingClientRect().height || CARD_HEIGHT,
   });
+
+  // Opened by hand, for this visit: it is an arrangement, not a board setting.
+  const [opened, setOpened] = useState(false);
+  if (foldWhenEmpty && !opened && column.cards.length === 0) {
+    return (
+      <section
+        // Still the drop target, so a card can be dragged into an empty status.
+        ref={setNodeRef}
+        aria-label={column.label}
+        className={cn(
+          "bg-surface-sunken hover:border-border-hover flex w-11 shrink-0 rounded-lg border transition-colors",
+          isOver && "ring-ring ring-2",
+        )}
+      >
+        <button
+          type="button"
+          aria-label={`Open ${column.label}, empty`}
+          onClick={() => setOpened(true)}
+          className="focus-visible:ring-ring flex w-full flex-col items-center gap-3 rounded-lg py-3 focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <span
+            aria-hidden
+            className="bg-muted-foreground/60 size-2 shrink-0 rounded-full"
+            style={column.color ? { backgroundColor: column.color } : undefined}
+          />
+          <span className="text-muted-foreground max-h-64 truncate text-xs font-medium [writing-mode:vertical-rl]">
+            {column.label}
+          </span>
+          <span className="text-muted-foreground text-xs tabular-nums">0</span>
+        </button>
+      </section>
+    );
+  }
 
   return (
     <section
@@ -519,6 +549,7 @@ function KanbanColumnView({
           groupColumnId={groupColumnId}
           addItem={addItem}
           setCell={setCell}
+          autoFocus={opened && column.cards.length === 0}
         />
       )}
     </section>
@@ -617,12 +648,26 @@ const KanbanCard = memo(function KanbanCard({
 
       {meta.length > 0 && (
         <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          {meta.map((col) =>
-            col.kind === "percent" ? (
+          {meta.map((col) => (
+            <span
+              key={col.id}
+              className={cn(
+                "inline-flex min-w-0 items-center gap-1.5 text-xs",
+                col.kind === "percent" && "min-w-[9rem] flex-1",
+              )}
+            >
+              {/* Faces speak for themselves; a date or a number needs to say
+                  which one it is. */}
+              {col.kind === "people" ? null : (
+                <span className="max-w-24 shrink-0 truncate" title={col.name}>
+                  {col.name}
+                </span>
+              )}
               <span
-                key={col.id}
-                title={col.name}
-                className="flex min-w-[7rem] flex-1 items-center"
+                className={cn(
+                  "text-foreground flex min-w-0 items-center",
+                  col.kind === "percent" && "flex-1",
+                )}
               >
                 <CellRenderer
                   kind={col.kind}
@@ -631,22 +676,8 @@ const KanbanCard = memo(function KanbanCard({
                   members={members}
                 />
               </span>
-            ) : (
-              <span
-                key={col.id}
-                title={col.name}
-                className="inline-flex min-w-0 items-center gap-1.5 text-xs"
-              >
-                <MetaIcon kind={col.kind} />
-                <CellRenderer
-                  kind={col.kind}
-                  value={cellOf(col)}
-                  settings={(col.settings ?? {}) as Settings}
-                  members={members}
-                />
-              </span>
-            ),
-          )}
+            </span>
+          ))}
         </div>
       )}
     </article>
@@ -660,7 +691,10 @@ function AddCardInput({
   groupColumnId,
   addItem,
   setCell,
+  autoFocus = false,
 }: {
+  /** The lane was just opened from its folded strip: focus moves here. */
+  autoFocus?: boolean;
   groupId: string | undefined;
   columnLabel: string;
   /** The status option this column represents; null for the No-status column. */
@@ -737,6 +771,7 @@ function AddCardInput({
       <div className="flex items-center gap-2 px-1">
         <Plus className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
         <input
+          autoFocus={autoFocus}
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {

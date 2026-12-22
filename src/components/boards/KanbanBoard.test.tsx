@@ -232,6 +232,31 @@ describe("KanbanBoard", () => {
     expect(screen.getByText("Done")).toBeInTheDocument();
   });
 
+  it("folds an empty lane and opens it on click", () => {
+    renderKanban();
+    expect(screen.queryByLabelText("Add item to Done")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open Done, empty" }));
+    // Focus follows the control that was just replaced.
+    expect(screen.getByLabelText("Add item to Done")).toHaveFocus();
+    // The folded lane is still a lane: it keeps its name and takes drops.
+    expect(screen.getByRole("region", { name: "Done" })).toBeInTheDocument();
+  });
+
+  it("keeps every lane open on a board with no cards", () => {
+    const empty = payloadFixture() as unknown as { items: unknown[] };
+    empty.items = [];
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <KanbanBoard
+          payload={empty as never}
+          selectedViewId="v2"
+          members={[]}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.getAllByPlaceholderText("Add item")).toHaveLength(3);
+  });
+
   it("places each card under its status column", () => {
     renderKanban();
     // Card A (o1=Working) and Card B (No status)
@@ -368,7 +393,7 @@ describe("KanbanCard fields", () => {
     );
     base.cellValues.push(
       { item_id: "i1", column_id: "stakeholder", value: { optionId: "s1" } },
-      { item_id: "i1", column_id: "due", value: { date: "2026-06-10" } },
+      { item_id: "i1", column_id: "due", value: { date: "2020-06-10" } },
       { item_id: "i1", column_id: "progress", value: { percent: 40 } },
     );
 
@@ -383,7 +408,10 @@ describe("KanbanCard fields", () => {
     expect(screen.getByText("Acme")).toBeInTheDocument();
     expect(screen.getByText("40%")).toBeInTheDocument();
     // Date is formatted (month short) — assert the year/day survive formatting.
-    expect(screen.getByText(/2026/)).toBeInTheDocument();
+    expect(screen.getByText(/2020/)).toBeInTheDocument();
+    // A bare date or number says nothing without its column name.
+    expect(screen.getByText("Due")).toBeInTheDocument();
+    expect(screen.getByText("Progress")).toBeInTheDocument();
   });
 });
 
