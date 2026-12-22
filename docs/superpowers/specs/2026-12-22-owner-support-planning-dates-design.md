@@ -1,6 +1,7 @@
 # Owner, support and planning dates
 
-**Status:** awaiting owner approval. No code or migration has been written.
+**Status:** approved by the owner on 2026-12-22, including applying the migration to the live DEV
+database once the dry run matches this document.
 
 ## Problem
 
@@ -43,11 +44,11 @@ exists. Null means automatic:
 
 Ties go to the oldest column (`created_at`, then `id`), never to position, so reordering columns
 cannot change a role. The due guess gets the same tie-break. No live board has two equally ranked
-due candidates today, so no due date moves. A configured column that is deleted gives no column,
-matching the current due and status rule. Owner and support cannot be the same column, nor can
+due candidates today, so no due date moves. Deleting a configured column clears the setting
+(foreign key, on delete set null), so the board returns to automatic, as due and status do today. Owner and support cannot be the same column, nor can
 start and due.
 
-The rule lives once in SQL, in one internal function that the readers join, with one TypeScript twin in
+The rule lives once in SQL, in one view (`board_work_columns`) that the readers join, with one TypeScript twin in
 `src/lib/boards/work-guess.ts`. A parity test pins them together, as for the due rule (decision-46).
 
 ### 2. What each surface does
@@ -61,7 +62,7 @@ The rule lives once in SQL, in one internal function that the readers join, with
 - **Folder health, board health, digest:** use the owner column. An item with only a support person
   counts as having no owner.
 - **Workload:** planned hours go to owners, spread from start to due. A missing start falls back to
-  the due date, and a start after the due date is ignored. Supporters get no planned hours, because
+  the due date, a missing due date falls back to the start, and a start after the due date is ignored. Supporters get no planned hours, because
   the app has nowhere to allocate hours to one person on an item. Time they log still counts.
 - **Board Intelligence:** overload counts owned items.
 - **Assistant writes and rule drafts:** use the same owner and due columns.
