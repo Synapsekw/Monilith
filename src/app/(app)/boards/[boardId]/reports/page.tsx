@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { scopeLabel } from "@/components/reports/ReportsIndex";
 import { CreateReportButton } from "@/components/reports/CreateReportButton";
 import { ReportRowActions } from "@/components/reports/ReportRowActions";
+import { PAGE_CLASS } from "@/components/ui/page-shell";
 
 /**
  * A board's reports tab.
@@ -41,7 +42,7 @@ export default async function ReportsListPage({
   const templateOptions = templates.map((t) => ({ id: t.id, name: t.name }));
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
+    <div className={PAGE_CLASS}>
       <PageHeader
         kicker="Reports"
         title={

@@ -1,86 +1,68 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { ArchivedBoardsSection } from "@/components/boards/ArchivedBoardsSection";
+import {
+  BoardGallery,
+  type BoardGalleryEntry,
+} from "@/components/boards/BoardGallery";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { PAGE_CLASS } from "@/components/ui/page-shell";
+import { getBoardCardStats } from "@/lib/boards/board-cards";
 import { listMyBoards, listSharedBoards } from "@/lib/boards/queries";
 import { getArchivedBoards } from "@/lib/boards/trash-queries";
-import { ArchivedBoardsSection } from "@/components/boards/ArchivedBoardsSection";
-import { PageHeader } from "@/components/ui/page-header";
+import { createClient } from "@/lib/supabase/server";
 
 /**
- * Index for the `/boards` route. Two responsibilities:
+ * The boards index: every board you own or were given, as a card, and the
+ * archived ones below (the sidebar's Trash link lands on `#archived`).
  *
- * 1. Fallback landing — the route otherwise only has the `[boardId]` dynamic
- *    segment, so navigating to `/boards` (e.g. after archiving the active board
- *    in BoardItemMenu) would 404. When there is nothing archived to recover, it
- *    redirects to the first available board (owned, then shared), mirroring
- *    `/home` — the fast path, unchanged for the common case.
- * 2. Workspace Trash — when the user has archived boards, it renders them in an
- *    "Archived boards" section (Restore / Delete permanently) instead of
- *    redirecting, so the Trash surface is reachable even while live boards
- *    exist. This is the only behavior change, and it only triggers when there
- *    is something in Trash to show. The archived read is bounded + indexed and
- *    runs in parallel with the list reads (0 added latency on the hot path).
+ * It used to redirect to the first board whenever nothing was archived, so the
+ * page existed only for people with something in Trash. `/home` still sends a
+ * returning user straight to their last board; this is the page you ask for.
+ *
+ * The three list reads gate the first byte. The numbers on the cards stream in
+ * behind Suspense, with the same cards (names and links) as the fallback.
  */
 export default async function BoardsIndex() {
-  const [boards, sharedBoards, archivedBoards] = await Promise.all([
+  const [mine, shared, archived] = await Promise.all([
     listMyBoards(),
     listSharedBoards(),
     getArchivedBoards(),
   ]);
-
-  // Fast path: nothing archived → behave exactly as before (redirect / empty).
-  if (archivedBoards.length === 0) {
-    if (boards.length > 0) redirect(`/boards/${boards[0].id}`);
-    if (sharedBoards.length > 0) redirect(`/boards/${sharedBoards[0].id}`);
-    return (
-      <div className="text-muted-foreground flex h-full items-center justify-center p-12 text-sm">
-        No boards yet. Create one from the sidebar.
-      </div>
-    );
-  }
-
-  // There is something in Trash — render an index so it's reachable. Live boards
-  // (also in the sidebar) are listed as links so the page stays navigable.
-  const hasLiveBoards = boards.length > 0 || sharedBoards.length > 0;
+  const boards: BoardGalleryEntry[] = [
+    ...mine.map((b) => ({ id: b.id, name: b.name })),
+    ...shared.map((b) => ({
+      id: b.id,
+      name: b.name,
+      sharedBy: b.owner_name ?? "a teammate",
+    })),
+  ];
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
+    <div className={PAGE_CLASS}>
       <PageHeader
         title="Boards"
-        description="Pick a board from the sidebar, or recover an archived one below."
+        description="Every board you own or have been given access to."
       />
-
-      {hasLiveBoards ? (
-        <section className="bg-surface rounded-md border">
-          <ul>
-            {boards.map((board, i) => (
-              <li key={board.id} className={i > 0 ? "border-t" : undefined}>
-                <Link
-                  href={`/boards/${board.id}`}
-                  className="hover:bg-state-hover flex items-center rounded-md px-3 py-2 text-sm transition-colors"
-                >
-                  <span className="min-w-0 flex-1 truncate">{board.name}</span>
-                </Link>
-              </li>
-            ))}
-            {sharedBoards.map((board) => (
-              <li
-                key={board.id}
-                className={boards.length > 0 ? "border-t" : undefined}
-              >
-                <Link
-                  href={`/boards/${board.id}`}
-                  className="hover:bg-state-hover flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors"
-                >
-                  <span className="min-w-0 flex-1 truncate">{board.name}</span>
-                  <span className="text-muted-foreground text-xs">Shared</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <ArchivedBoardsSection boards={archivedBoards} />
+      {boards.length > 0 ? (
+        <Suspense fallback={<BoardGallery boards={boards} />}>
+          <GalleryWithStats boards={boards} />
+        </Suspense>
+      ) : (
+        <EmptyState mascot title="Your boards will appear here">
+          Create a board from the sidebar, or ask a teammate to share one.
+        </EmptyState>
+      )}
+      <ArchivedBoardsSection boards={archived} />
     </div>
   );
+}
+
+async function GalleryWithStats({ boards }: { boards: BoardGalleryEntry[] }) {
+  const supabase = await createClient();
+  const stats = await getBoardCardStats(
+    supabase,
+    boards.map((b) => b.id),
+  );
+  return <BoardGallery boards={boards} stats={stats} />;
 }

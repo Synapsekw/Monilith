@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { SkeletonRows } from "@/components/ui/skeleton";
 
 type Step = "pick" | "approve" | "generating";
 
@@ -227,11 +228,7 @@ function PickStep({
     );
   }
   if (loading) {
-    return (
-      <p className="text-muted-foreground py-6 text-center text-sm">
-        Loading boards…
-      </p>
-    );
+    return <SkeletonRows label="Loading boards" rowClassName="h-9" />;
   }
   if (boards.length === 0) {
     return (

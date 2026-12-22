@@ -56,6 +56,8 @@ import {
 } from "@/components/boards/automations/recipes";
 import { assertOnline } from "@/lib/offline/online-status";
 import { guessCompletedOption } from "@/lib/boards/work-guess";
+import { SkeletonRows } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 
 function automationsKey(boardId: string) {
   return ["automations", boardId] as const;
@@ -665,13 +667,16 @@ export function AutomationsDialog({
           <div className="flex flex-col gap-3">
             <div className="flex max-h-[50vh] flex-col gap-3 overflow-auto">
               {isLoading ? (
-                <p className="text-muted-foreground text-sm">Loading…</p>
+                <SkeletonRows label="Loading automations" rowClassName="h-20" />
               ) : rules.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
+                <EmptyState
+                  className="p-8"
+                  title={canEdit ? "No automations yet" : undefined}
+                >
                   {canEdit
-                    ? "No automations yet. Create one to react to status changes."
+                    ? "Pick a recipe or create your own, and the board does the routine step for you."
                     : "This board has no automations."}
-                </p>
+                </EmptyState>
               ) : (
                 rules.map((rule) => (
                   <div

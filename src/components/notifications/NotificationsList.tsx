@@ -132,7 +132,16 @@ export function NotificationsList({
   updates?: (AvailableUpdate & { read: boolean; onOpen: () => void })[];
 }) {
   if (!notifications.length && !updates.length) {
-    return <EmptyState variant="inline">No notifications.</EmptyState>;
+    return (
+      <EmptyState
+        variant="inline"
+        className="px-6"
+        title="You're all caught up"
+      >
+        No notifications. Mentions, assignments and automation results show up
+        here.
+      </EmptyState>
+    );
   }
   return (
     <ul className="max-h-96 overflow-y-auto">

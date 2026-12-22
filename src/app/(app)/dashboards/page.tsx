@@ -10,6 +10,7 @@ import { resolveFolderGallery } from "@/lib/folders/resolve";
 import { listUnfiledDashboards } from "@/lib/folders/queries";
 import { getWorkspaceNav } from "@/lib/folders/workspace-nav";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PAGE_CLASS } from "@/components/ui/page-shell";
 
 /** The folder gallery (spec §4): one folder_gallery RPC + one bounded unfiled read + the warm cached folder list. */
 export default async function DashboardsIndex() {
@@ -31,7 +32,7 @@ export default async function DashboardsIndex() {
     getWorkspaceNav(user.id, orgId, workspaceId),
   ]);
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-6">
+    <div className={PAGE_CLASS}>
       <PageHeader
         kicker="Workspace"
         title="Folders"

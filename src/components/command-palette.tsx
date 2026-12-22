@@ -140,6 +140,7 @@ export function CommandPalette({
 
   const pages = [
     ...TOP,
+    { label: "All boards", href: "/boards", icon: LayoutGrid },
     ...(isGuest ? PLANNING.filter((p) => p.guestVisible) : PLANNING),
     ...FOOTER,
     SETTINGS,

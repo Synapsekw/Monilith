@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { PAGE_CLASS } from "@/components/ui/page-shell";
 
 /**
  * Instant loading fallback for the legacy `/boards/[boardId]/reports/[reportId]`
@@ -13,7 +14,7 @@ export default function LegacyReportBuilderLoading() {
       role="status"
       aria-busy="true"
       aria-label="Loading report"
-      className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6"
+      className={PAGE_CLASS}
     >
       <div data-testid="report-header-skeleton" className="flex flex-col gap-2">
         <Skeleton className="h-3 w-16" />

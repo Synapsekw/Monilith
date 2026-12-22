@@ -10,6 +10,7 @@ import {
   formatRunSummary,
   type RunActionOutcome,
 } from "@/lib/boards/automation-runs";
+import { SkeletonRows } from "@/components/ui/skeleton";
 
 const STATUS_BADGE: Record<string, { label: string; className: string }> = {
   // "ran" = the earned brand accent; "blocked" = muted monochrome; "error" =
@@ -47,7 +48,11 @@ export function RecentRuns({ automationId }: { automationId: string }) {
       {open ? (
         <div className="mt-2 flex flex-col gap-1.5">
           {isLoading ? (
-            <p className="text-muted-foreground text-xs">Loading…</p>
+            <SkeletonRows
+              label="Loading recent runs"
+              rows={2}
+              rowClassName="h-5"
+            />
           ) : loadError ? (
             <p role="alert" className="text-destructive text-xs">
               Couldn&rsquo;t load recent runs. Try again.

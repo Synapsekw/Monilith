@@ -38,6 +38,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
+import { SkeletonRows } from "@/components/ui/skeleton";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const MAX_SUGGESTIONS = 6;
@@ -401,7 +402,7 @@ export function ShareFolderDialog({
         ) : null}
 
         {data === null ? (
-          <p className="text-muted-foreground text-sm">Loading people…</p>
+          <SkeletonRows label="Loading people" rowClassName="h-12" />
         ) : data.members.length === 0 && data.invitations.length === 0 ? (
           <p className="text-muted-foreground bg-surface-muted/40 rounded-lg border px-4 py-6 text-center text-sm">
             Nobody has been added to this folder yet. Each board is still shared

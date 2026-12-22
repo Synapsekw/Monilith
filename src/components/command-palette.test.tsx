@@ -210,6 +210,7 @@ describe("CommandPalette", () => {
 
   it.each([
     ["My Work", "/my-work"],
+    ["All boards", "/boards"],
     ["Goals", "/goals"],
     ["Portfolios", "/portfolios"],
     ["Workload", "/workload"],

@@ -3,6 +3,7 @@ import { Kicker } from "@/components/ui/kicker";
 import { SettingsNav } from "@/components/settings/settings-nav";
 import { SettingsNavData } from "./settings-nav-data";
 import { settingsNavGroups } from "./settings-nav-groups";
+import { PAGE_CLASS } from "@/components/ui/page-shell";
 
 export const metadata = { title: "Settings" };
 
@@ -26,8 +27,8 @@ export const metadata = { title: "Settings" };
  */
 export default function SettingsLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="w-full px-6 py-10 lg:px-8">
-      <div className="mb-8">
+    <div className={PAGE_CLASS}>
+      <div>
         <Kicker className="mb-1.5 block">ADMIN</Kicker>
         <h1 className="text-foreground font-heading text-xl font-bold tracking-[-0.02em]">
           Settings
