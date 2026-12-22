@@ -46,6 +46,7 @@ vi.mock("@/lib/folders/queries-cached", () => ({
       {
         id: "f1",
         name: "Client work",
+        createdBy: "other",
         workspaceId: "w1",
         orgId: "org2",
         position: 0,
@@ -56,6 +57,7 @@ vi.mock("@/lib/folders/queries-cached", () => ({
 }));
 vi.mock("@/lib/folders/access-cached", () => ({
   getFolderAccessForUserCached: vi.fn(async () => ({
+    role: "member",
     isGuest: false,
     folderIds: [],
   })),
@@ -69,6 +71,11 @@ vi.mock("@/lib/workspaces/active", () => ({
   getActiveWorkspaceId: vi.fn(async () => "w1"),
 }));
 
+import {
+  listMyBoardsCached,
+  listSharedBoardsCached,
+} from "@/lib/boards/queries-cached";
+import { getActiveWorkspaceId } from "@/lib/workspaces/active";
 import { listFoldersCached } from "@/lib/folders/queries-cached";
 import { getFolderAccessForUserCached } from "@/lib/folders/access-cached";
 import { useUIStore } from "@/stores/ui";
@@ -108,16 +115,47 @@ describe("SidebarNavData", () => {
     expect(data.activeOrgId).toBe("org2");
   });
 
-  it("exposes the caller's guest flag and gives a guest only their folders", async () => {
+  it("does not import other workspaces' boards when the org has no visible workspace", async () => {
+    vi.mocked(getActiveWorkspaceId).mockResolvedValueOnce("");
+    const { getSidebarNavData } = await import("./sidebar-nav-data");
+    const data = await getSidebarNavData();
+    expect(data.boards).toEqual([]);
+    expect(data.sharedBoards).toEqual([]);
+    expect(data.folders).toEqual([]);
+  });
+
+  it("gives a new member no folders until something is shared", async () => {
+    vi.mocked(listMyBoardsCached).mockResolvedValueOnce([]);
+    const { getSidebarNavData } = await import("./sidebar-nav-data");
+    const data = await getSidebarNavData();
+    expect(data.isGuest).toBe(false);
+    expect(data.folders).toEqual([]);
+    expect(data.placements).toEqual([]);
+  });
+
+  it("shows the parent of a guest's directly shared board", async () => {
+    vi.mocked(listMyBoardsCached).mockResolvedValueOnce([]);
+    vi.mocked(listSharedBoardsCached).mockResolvedValueOnce([
+      {
+        id: "b1",
+        name: "Plan",
+        via: "direct",
+        access_level: "viewer",
+        owner_name: null,
+        position: 0,
+      },
+    ]);
     vi.mocked(getFolderAccessForUserCached).mockResolvedValueOnce({
+      role: "guest",
       isGuest: true,
       folderIds: [],
     });
     const { getSidebarNavData } = await import("./sidebar-nav-data");
     const data = await getSidebarNavData();
     expect(data.isGuest).toBe(true);
-    expect(data.folders).toEqual([]);
-    expect(data.placements).toEqual([]);
+    expect(data.folders?.map((f) => f.id)).toEqual(["f1"]);
+    expect(data.placements?.map((p) => p.boardId)).toEqual(["b1"]);
+    expect(listSharedBoardsCached).toHaveBeenCalledWith("u1", "w1");
   });
 
   it("keeps a member's folders and exposes isGuest false", async () => {
@@ -135,6 +173,7 @@ describe("SidebarNavData", () => {
         {
           id: "f1",
           name: "Client work",
+          createdBy: "other",
           workspaceId: "w1",
           orgId: "org2",
           position: 0,

@@ -123,12 +123,14 @@ export default async function FolderPage({
     <CommandCenter
       payload={payload}
       widgets={
-        <Suspense fallback={<WidgetsStripSkeleton />}>
-          <WidgetsStrip
-            folderId={folderId}
-            workspaceId={payload.folder.workspaceId}
-          />
-        </Suspense>
+        !payload.folder.contextOnly && (
+          <Suspense fallback={<WidgetsStripSkeleton />}>
+            <WidgetsStrip
+              folderId={folderId}
+              workspaceId={payload.folder.workspaceId}
+            />
+          </Suspense>
+        )
       }
     />
   );

@@ -325,24 +325,35 @@ function DroppableFolderRow({
 }) {
   const { setNodeRef, isOver } = useDroppable({
     id: `${FOLDER_DROP_PREFIX}${section.folder.id}`,
+    disabled: section.folder.contextOnly,
   });
 
   return (
     <BoardFolderRow
       folder={section.folder}
       count={section.entries.length}
-      dropRef={setNodeRef}
+      dropRef={section.folder.contextOnly ? undefined : setNodeRef}
       isOver={isOver}
     >
-      {section.entries.map((entry) => (
-        <DraggableFiledRow
-          key={entry.board.id}
-          entry={entry}
-          folderId={section.folder.id}
-          isActive={entry.board.id === activeBoardId}
-          folders={folders}
-        />
-      ))}
+      {section.entries.map((entry) =>
+        section.folder.contextOnly && entry.kind === "shared" ? (
+          <SharedBoardRow
+            key={entry.board.id}
+            board={entry.board}
+            currentFolderId={section.folder.id}
+            isActive={entry.board.id === activeBoardId}
+            folders={folders}
+          />
+        ) : (
+          <DraggableFiledRow
+            key={entry.board.id}
+            entry={entry}
+            folderId={section.folder.id}
+            isActive={entry.board.id === activeBoardId}
+            folders={folders}
+          />
+        ),
+      )}
     </BoardFolderRow>
   );
 }

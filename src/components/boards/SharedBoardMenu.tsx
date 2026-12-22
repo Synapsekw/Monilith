@@ -54,6 +54,9 @@ export function SharedBoardMenu({
   const router = useRouter();
   // A guest cannot file boards: no Move to folder (see nav-guest).
   const isGuest = useNavIsGuest();
+  const contextOnly = folders.some(
+    (f) => f.id === currentFolderId && f.contextOnly,
+  );
   const [isPending, startTransition] = useTransition();
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +92,7 @@ export function SharedBoardMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
-          {isGuest ? null : (
+          {isGuest || contextOnly ? null : (
             <>
               <MoveToFolderMenu
                 boardId={board.id}

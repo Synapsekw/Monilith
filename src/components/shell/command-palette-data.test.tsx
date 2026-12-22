@@ -13,6 +13,7 @@ vi.mock("@/lib/org/active", () => ({
   getActiveOrgId: vi.fn(async () => "org1"),
 }));
 vi.mock("@/lib/boards/queries-cached", () => ({
+  listSharedBoardsCached: vi.fn(async () => []),
   listMyBoardsCached: vi.fn(async () => [
     {
       id: "b1",
@@ -29,6 +30,7 @@ vi.mock("@/lib/folders/queries-cached", () => ({
       {
         id: "f1",
         name: "Q4 Launch",
+        createdBy: "other",
         workspaceId: "w1",
         orgId: "org1",
         position: 0,
@@ -39,6 +41,7 @@ vi.mock("@/lib/folders/queries-cached", () => ({
 }));
 vi.mock("@/lib/folders/access-cached", () => ({
   getFolderAccessForUserCached: vi.fn(async () => ({
+    role: "member",
     isGuest: false,
     folderIds: [],
   })),
@@ -55,6 +58,12 @@ beforeEach(() => {
 });
 
 describe("CommandPaletteData", () => {
+  it("omits unshared folder names from the search payload", async () => {
+    const { CommandPaletteData } = await import("./command-palette-data");
+    const el = await CommandPaletteData();
+    expect(el.props.folders).toEqual([]);
+  });
+
   it("renders the command palette from the cached reads without throwing", async () => {
     const { CommandPaletteData } = await import("./command-palette-data");
     // The palette is closed by default; assert the component resolves + renders.

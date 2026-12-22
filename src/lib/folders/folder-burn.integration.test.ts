@@ -328,7 +328,9 @@ describe.skipIf(!integrationTargetReady())(
       const dateCol2Id = cols2!.find((c) => c.kind === "date")!.id;
       const peopleCol2Id = cols2!.find((c) => c.kind === "people")!.id;
 
-      const { error: fb2Err } = await boardmate.anon
+      // Seed the mixed-ownership fixture without granting the boardmate
+      // access to this folder, or the folder owner access to board2.
+      const { error: fb2Err } = await admin
         .from("folder_boards")
         .insert({ folder_id: folderId, board_id: board2Id });
       expect(fb2Err, "link board2 to folder").toBeNull();

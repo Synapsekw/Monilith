@@ -60,6 +60,7 @@ export async function listMyBoardsCached(
  */
 export async function listSharedBoardsCached(
   userId: string,
+  workspaceId: string,
 ): Promise<SharedBoardEntry[]> {
   "use cache";
   cacheLife("nav");
@@ -73,6 +74,7 @@ export async function listSharedBoardsCached(
         "access_level, boards!inner(id, name, position, created_by, org_id)",
       )
       .eq("user_id", userId)
+      .eq("boards.workspace_id", workspaceId)
       .is("boards.archived_at", null)
       .order("created_at", { ascending: true })
       // Total order (board_id breaks created_at ties) so the cut past the cap
@@ -131,6 +133,7 @@ export async function listSharedBoardsCached(
       .from("folder_boards")
       .select("folder_id, boards!inner(id, name, position, created_by, org_id)")
       .in("folder_id", [...folderGrants.keys()])
+      .eq("boards.workspace_id", workspaceId)
       .is("boards.archived_at", null)
       // folder_boards_folder_position_idx order; board_id (the primary key)
       // breaks position ties so the cut past the cap is deterministic.

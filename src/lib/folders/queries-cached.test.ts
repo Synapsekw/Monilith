@@ -39,6 +39,7 @@ describe("listFoldersCached", () => {
           {
             id: "f1",
             name: "Q4",
+            created_by: "u1",
             workspace_id: "w1",
             org_id: "o1",
             position: 0,
@@ -62,7 +63,14 @@ describe("listFoldersCached", () => {
     const result = await listFoldersCached("o1", "w1");
     expect(result).toEqual({
       folders: [
-        { id: "f1", name: "Q4", workspaceId: "w1", orgId: "o1", position: 0 },
+        {
+          id: "f1",
+          name: "Q4",
+          createdBy: "u1",
+          workspaceId: "w1",
+          orgId: "o1",
+          position: 0,
+        },
       ],
       placements: [{ boardId: "b1", folderId: "f1", position: 0 }],
     });

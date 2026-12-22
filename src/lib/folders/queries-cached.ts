@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/service";
 import { foldersTag } from "@/lib/cache/tags";
-import type { FolderNavData } from "./types";
+import type { WorkspaceFolders } from "./nav-filter";
 
 const FOLDERS_LIMIT = 200;
 const PLACEMENTS_LIMIT = 2000;
@@ -16,7 +16,7 @@ const PLACEMENTS_LIMIT = 2000;
 export async function listFoldersCached(
   orgId: string,
   workspaceId: string,
-): Promise<FolderNavData | null> {
+): Promise<WorkspaceFolders | null> {
   "use cache";
   cacheLife("nav");
   cacheTag(foldersTag(orgId));
@@ -25,7 +25,7 @@ export async function listFoldersCached(
   const [foldersRes, placementsRes] = await Promise.all([
     supabase
       .from("folders")
-      .select("id, name, workspace_id, org_id, position")
+      .select("id, name, workspace_id, org_id, position, created_by")
       .eq("org_id", orgId)
       .eq("workspace_id", workspaceId)
       .limit(FOLDERS_LIMIT)
@@ -47,6 +47,7 @@ export async function listFoldersCached(
   return {
     folders: (foldersRes.data ?? []).map((f) => ({
       id: f.id,
+      createdBy: f.created_by,
       name: f.name,
       workspaceId: f.workspace_id,
       orgId: f.org_id,

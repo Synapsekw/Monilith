@@ -20,6 +20,7 @@ import {
   resolveFolderRollup,
 } from "./resolve";
 import { hasDatedItems } from "./rollup";
+import { getFolderAccessForUserCached } from "./access-cached";
 import { getFolderAccessHead } from "./sharing-queries";
 import type { FolderLoad, FolderPayload } from "./types";
 
@@ -79,6 +80,11 @@ export async function buildFolderPayload(
     h ? visibleOrgMembersFor(supabase, userId, h.folder.orgId) : [],
   );
   const userTzP = getUserTimeZoneCached(userId).catch(() => null);
+  // Reuse the per-user membership read already cached by the shell. A
+  // directly shared board gives no rights to edit its parent or its widgets.
+  const membershipP = headP.then((h) =>
+    h ? getFolderAccessForUserCached(userId, h.folder.orgId) : null,
+  );
   const orgTzP = headP
     .then((h) => (h ? getOrgTimeZone(supabase, h.folder.orgId) : null))
     .catch(() => null);
@@ -95,6 +101,7 @@ export async function buildFolderPayload(
     members,
     userTz,
     orgTz,
+    membership,
   ] = await Promise.all([
     headP,
     layoutP,
@@ -107,6 +114,7 @@ export async function buildFolderPayload(
     membersP,
     userTzP,
     orgTzP,
+    membershipP,
   ]);
   if (!head) return null;
   const dated = rollup.ok && hasDatedItems(rollup.rows);
@@ -117,7 +125,10 @@ export async function buildFolderPayload(
         ? { status: "ready", weeks: load.weeks, rows: load.rows }
         : { status: "failed" };
   return {
-    folder: head.folder,
+    folder:
+      access.canManage || membership?.folderIds.includes(folderId)
+        ? head.folder
+        : { ...head.folder, contextOnly: true },
     boards: head.boards,
     rollup: rollup.ok ? rollup.rows : null,
     burnPacked: burn && burn.ok ? burn.packed : null,

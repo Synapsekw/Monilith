@@ -51,7 +51,8 @@ export function CommandCenter({ payload, widgets }: CommandCenterProps) {
   // can't be sourced from that same hook's own return value. Both reads hit
   // the identical `useSearchParams()` snapshot for this render, so `edit` and
   // `useCommandCenterState`'s internal read never disagree.
-  const edit = useSearchParams().get("edit") === "1";
+  const edit =
+    useSearchParams().get("edit") === "1" && !payload.folder.contextOnly;
   // While Customize mode is on, every tab/section read below comes from the
   // DRAFT config instead of the persisted one — zero server round-trips per
   // edit (working agreement #5). `payload.layout.config` (what the page
@@ -167,7 +168,9 @@ export function CommandCenter({ payload, widgets }: CommandCenterProps) {
             access={payload.access}
             members={payload.members}
             editing={edit}
-            onCustomize={() => setEdit(true)}
+            onCustomize={
+              payload.folder.contextOnly ? undefined : () => setEdit(true)
+            }
           />
         }
       />

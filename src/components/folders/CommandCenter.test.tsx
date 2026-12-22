@@ -321,6 +321,17 @@ describe("CommandCenter", () => {
     window.history.replaceState({}, "", "/folders/f1?edit=1");
   }
 
+  it("does not let a board-only reader customize the parent, even by URL", () => {
+    enterEdit();
+    const payload = folderFixture();
+    payload.folder.contextOnly = true;
+    payload.access.canManage = false;
+    render(wrap({ payload }));
+    expect(screen.queryByRole("button", { name: "Customize" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.getByRole("tab", { name: /Boards/ })).toBeInTheDocument();
+  });
+
   it("entering edit mode makes no server call", () => {
     render(wrap({ payload: folderFixture() }));
     fireEvent.click(screen.getByRole("button", { name: "Customize" }));

@@ -19,9 +19,7 @@ import {
 } from "@/components/ui/dialog";
 
 /**
- * "New folder" — creates a shared folder in the active workspace. A folder is a
- * project: it is visible to the whole workspace and gets its own command center
- * at `/folders/<id>`.
+ * Creates a folder in the active workspace with its own command center.
  *
  * `workspaceId` is optional only because the sidebar renders before the active
  * workspace resolves; without one there is nothing to create the folder IN, so
@@ -75,8 +73,8 @@ export function NewFolderDialog({ workspaceId }: { workspaceId?: string }) {
         <DialogHeader>
           <DialogTitle>New folder</DialogTitle>
           <DialogDescription>
-            A folder is a project everyone in this workspace can see. It gets
-            its own command center — add boards to it from a board’s ⋯ menu.
+            Share the folder to give someone access to every board in it. Share
+            one board and they’ll see the folder with just that board.
           </DialogDescription>
         </DialogHeader>
         <form
