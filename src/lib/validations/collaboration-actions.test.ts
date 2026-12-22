@@ -41,6 +41,17 @@ describe("collaboration validation", () => {
 });
 
 describe("mentions + notifications validation", () => {
+  it("retains a bounded original @label for later profile renames", () => {
+    for (const kind of ["user", "mono"]) {
+      const target = { kind, userId: USER, label: "@Ada Lovelace" };
+      expect(mentionTargetSchema.parse(target)).toEqual(target);
+      for (const label of ["Ada", "@", "@Ada\nNext", "@" + "x".repeat(300)]) {
+        expect(
+          mentionTargetSchema.safeParse({ ...target, label }).success,
+        ).toBe(false);
+      }
+    }
+  });
   it("accepts an add-update with tagged mention targets", () => {
     expect(
       addUpdateSchema.safeParse({

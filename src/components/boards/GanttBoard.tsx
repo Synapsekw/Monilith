@@ -1,5 +1,6 @@
 "use client";
 
+import { openItemUpdates as openItemPanel } from "@/components/boards/UpdateIndicator";
 import { memo, useRef, useState, useTransition, useMemo } from "react";
 import { CalendarDays, GanttChartSquare } from "lucide-react";
 
@@ -462,17 +463,6 @@ function GanttBoardInner({
   }
 
   const resolvedDateColumn = dateColumn;
-
-  /**
-   * Open the item detail panel by setting `?item=<id>` via the History API —
-   * no RSC navigation, so the board page's queries don't re-run (gotcha-09).
-   * {@link BoardViews} reads the param and renders the panel on any view.
-   */
-  function openItemPanel(itemId: string) {
-    const url = new URL(window.location.href);
-    url.searchParams.set("item", itemId);
-    window.history.pushState({}, "", url);
-  }
 
   // A canvas row id is an item id (a parent: its sub-items) or `group:<id>`.
   function isRowExpanded(id: string): boolean {

@@ -1,5 +1,6 @@
 "use client";
 
+import { UpdateIndicator } from "@/components/boards/UpdateIndicator";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { BoardCache, CacheColumn } from "@/lib/boards/cache";
@@ -188,6 +189,7 @@ function AgendaRow({
         className="hover:bg-state-hover flex w-full items-center gap-2 rounded px-2 py-1.5 text-left pointer-coarse:min-h-11"
       >
         <span className="flex-1 truncate text-sm">{item.name}</span>
+        <UpdateIndicator compact itemId={item.itemId} name={item.name} />
         {isSpan && (
           <span className="text-muted-foreground bg-surface-muted border-border text-3xs rounded-sm border px-2 py-0.5">
             {fmt(item.range.start)} – {fmt(item.range.end)}

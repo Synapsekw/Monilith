@@ -23,7 +23,7 @@ type Insert = { table: string; row: unknown };
 /** The call shapes `addUpdateCore` issues, recording every insert. */
 function client(opts: {
   item?: { org_id: string; board_id: string } | null;
-  monos?: { user_id: string; owner_id: string }[];
+  readers?: string[];
   insertError?: string;
 }) {
   const inserts: Insert[] = [];
@@ -42,7 +42,10 @@ function client(opts: {
       return {
         select: () => ({
           eq: () => ({
-            in: async () => ({ data: opts.monos ?? [], error: null }),
+            in: async () => ({
+              data: [{ user_id: MONO, owner_id: "someone-else" }],
+              error: null,
+            }),
           }),
         }),
       };
@@ -69,7 +72,13 @@ function client(opts: {
       };
     throw new Error(`unexpected table ${table}`);
   };
-  return { supabase: { from } as never, inserts };
+  const rpc = vi.fn(() => ({
+    select: async () => ({
+      data: (opts.readers ?? []).map((user_id) => ({ user_id })),
+      error: null,
+    }),
+  }));
+  return { supabase: { from, rpc } as never, inserts, rpc };
 }
 
 beforeEach(() => vi.restoreAllMocks());
@@ -109,14 +118,17 @@ describe("addCommentHandler", () => {
     ]);
   });
 
-  it("notifies each mentioned person once, never the author and never a Mono", async () => {
-    const { supabase, inserts } = client({
-      monos: [{ user_id: MONO, owner_id: "someone-else" }],
-    });
+  it("notifies only current human board readers, once each, excluding the author", async () => {
+    const REMOVED = "55555555-5555-4555-8555-555555555555";
+    const { supabase, inserts, rpc } = client({ readers: [ANA, ME] });
     await addCommentHandler(async () => supabase, ME, {
       itemId: ITEM,
       text: "Ana, can you look?",
-      mentionUserIds: [ANA, ANA, ME, MONO],
+      mentionUserIds: [ANA, ANA, ME, MONO, REMOVED],
+    });
+    expect(rpc).toHaveBeenCalledWith("board_mentionable_users", {
+      p_board_id: "b1",
+      p_user_ids: [ANA, ME, MONO, REMOVED],
     });
     const notif = inserts.find((i) => i.table === "notifications");
     expect(notif?.row).toEqual([

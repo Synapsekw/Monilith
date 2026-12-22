@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  openItemUpdates as openItemPanel,
+  UpdateIndicator,
+} from "@/components/boards/UpdateIndicator";
 import { memo, useEffect, useRef, useState, useTransition } from "react";
 import type { CSSProperties } from "react";
 import { Maximize2 } from "lucide-react";
@@ -14,18 +18,6 @@ import { useCoarsePointer } from "@/lib/hooks/use-coarse-pointer";
 import { cn } from "@/lib/utils";
 import { isOptimisticId } from "@/lib/boards/optimistic-id";
 import type { CellControls } from "./shared";
-
-/**
- * Open the item detail panel by setting `?item=<id>` via the History API — no
- * RSC navigation, so the board page's queries don't re-run (mirrors how
- * `ViewSwitcher` sets `?view=`). {@link BoardViews} reads the param and renders
- * the panel.
- */
-function openItemPanel(itemId: string) {
-  const url = new URL(window.location.href);
-  url.searchParams.set("item", itemId);
-  window.history.pushState({}, "", url);
-}
 
 /** How long the pointer rests on a row before a truncated name unrolls. */
 export const NAME_PEEK_DELAY_MS = 200;
@@ -347,7 +339,7 @@ export const NameCell = memo(function NameCell({
           "flex shrink-0 items-center pr-1 pointer-coarse:pointer-events-auto pointer-coarse:static pointer-coarse:bg-none pointer-coarse:pr-0 pointer-coarse:pl-0 pointer-coarse:opacity-100",
           peeking
             ? "static opacity-100"
-            : "pointer-events-none absolute inset-y-0 right-0 bg-[linear-gradient(to_right,transparent,var(--name-bg)_1.25rem)] pl-6 opacity-0 transition-opacity group-hover/name:opacity-100 focus-within:opacity-100 [&>*]:pointer-events-auto",
+            : "pointer-events-none absolute inset-y-0 right-0 bg-[linear-gradient(to_right,transparent,var(--name-bg)_1.25rem)] pl-6 opacity-0 transition-opacity group-hover/name:opacity-100 focus-within:opacity-100 [&:has(+[data-update-badge])]:right-12 [&>*]:pointer-events-auto",
         )}
       >
         {!pending && (
@@ -362,6 +354,7 @@ export const NameCell = memo(function NameCell({
         )}
         {trailing}
       </div>
+      {!pending && <UpdateIndicator itemId={item.id} name={item.name} />}
     </div>
   );
 });

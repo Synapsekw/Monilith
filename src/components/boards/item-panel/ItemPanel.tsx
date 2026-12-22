@@ -12,6 +12,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useItemCollab } from "@/lib/collaboration/use-item-collab";
+import { ViewedUpdates } from "@/lib/collaboration/update-indicators";
 import { useUpdateMutations } from "@/lib/collaboration/use-update-mutations";
 import { useItemAttachments } from "@/lib/collaboration/use-item-attachments";
 import { useAttachmentMutations } from "@/lib/collaboration/use-attachment-mutations";
@@ -102,6 +103,7 @@ export const ItemPanel = memo(ItemPanelInner);
 
 function ItemPanelInner({
   itemId,
+  targetUpdateId,
   itemName,
   orgId,
   boardId,
@@ -117,6 +119,7 @@ function ItemPanelInner({
   onClose,
 }: {
   itemId: string | null;
+  targetUpdateId?: string | null;
   itemName: string;
   orgId: string;
   boardId: string;
@@ -142,8 +145,18 @@ function ItemPanelInner({
   createdAt: string | null;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<Tab>("updates");
-  const { updates, activity } = useItemCollab(itemId);
+  // Each newly opened item starts on Updates, including after viewing files
+  // on another item. Keep the sheet itself mounted for its exit transition.
+  const [selection, select] = useState<{ itemId: string | null; tab: Tab }>({
+    itemId,
+    tab: "updates",
+  });
+  if (selection.itemId !== itemId) select({ itemId, tab: "updates" });
+  const tab = selection.tab;
+  const { updates, activity, targetUnavailable } = useItemCollab(
+    itemId,
+    targetUpdateId,
+  );
   const creator = members.find((m) => m.userId === createdBy);
   const creatorName = creator?.fullName;
   const mutations = useUpdateMutations(itemId ?? "none", currentUserId, {
@@ -181,7 +194,18 @@ function ItemPanelInner({
 
   return (
     <Sheet open={!!itemId} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="bg-surface">
+      <SheetContent
+        className="bg-surface"
+        onEscapeKeyDown={(event) => {
+          // Radix listens in capture phase. Let Escape dismiss the open
+          // suggestion list before it can dismiss the containing sheet.
+          if (
+            event.target instanceof HTMLTextAreaElement &&
+            event.target.hasAttribute("aria-controls")
+          )
+            event.preventDefault();
+        }}
+      >
         <SheetHeader>
           <Kicker index="ITEM" className="block">
             Details
@@ -227,7 +251,7 @@ function ItemPanelInner({
               key={t}
               role="tab"
               aria-selected={tab === t}
-              onClick={() => setTab(t)}
+              onClick={() => select({ itemId, tab: t })}
               className={cn(
                 "focus-visible:ring-ring ease-keystone rounded-full border px-3 py-1.5 text-sm capitalize transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
                 tab === t
@@ -306,8 +330,21 @@ function ItemPanelInner({
                 </dl>
               </div>
             )}
+            {tab === "updates" &&
+              itemId &&
+              updates.isSuccess &&
+              !updates.isFetching && (
+                <ViewedUpdates itemId={itemId} updates={updates.data.updates} />
+              )}
+            {tab === "updates" && targetUnavailable && (
+              <p className="text-muted-foreground mb-3 text-sm" role="status">
+                This update is no longer available.
+              </p>
+            )}
             {tab === "updates" && (
               <UpdatesTab
+                key={itemId}
+                targetUpdateId={targetUpdateId}
                 itemId={itemId ?? ""}
                 cache={updates.data}
                 isError={updates.isError}

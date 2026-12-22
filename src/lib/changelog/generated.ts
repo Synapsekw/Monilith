@@ -5,6 +5,13 @@ import type { ChangelogEntry } from "./types";
 export const GENERATED: ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    kind: "improved",
+    title: "Mentions and unread updates",
+    description:
+      "Type @ to find board members by name or email. A count beside each item shows unread updates, and mention notifications take you straight to the highlighted post.",
+  },
+  {
+    date: "2026-12-22",
     kind: "new",
     title: "Monolith for Windows",
     description:

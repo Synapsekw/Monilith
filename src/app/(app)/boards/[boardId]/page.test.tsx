@@ -56,6 +56,16 @@ vi.mock("@/lib/boards/queries", () => ({
 vi.mock("@/lib/org/queries-cached", () => ({
   listOrgMembersCached: (orgId: string) => listOrgMembersCached(orgId),
 }));
+vi.mock("@/lib/collaboration/mention-roster", () => ({
+  listMentionableMembers: async () => [
+    {
+      userId: "board-reader",
+      fullName: null,
+      email: "board@example.com",
+      avatarUrl: null,
+    },
+  ],
+}));
 // The viewer is a full member here: the roster is not narrowed. Narrowing for
 // a guest is covered in src/lib/org/visible-roster.test.ts and
 // src/lib/monos/board-roster.test.ts.
@@ -141,6 +151,12 @@ describe("BoardPage — org member roster", () => {
     releasePayload(payloadIn("o1"));
     const props = boardViewsProps(await pending);
     expect(props?.members).toEqual([member("member-of-o1")]);
+    expect(props?.mentionableMembers).toEqual([
+      expect.objectContaining({
+        userId: "board-reader",
+        email: "board@example.com",
+      }),
+    ]);
     expect(listOrgMembersCached).toHaveBeenCalledTimes(1);
   });
 

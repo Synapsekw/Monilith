@@ -1,18 +1,29 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   markNotificationRead,
   markAllNotificationsRead,
 } from "@/lib/collaboration/actions";
 import {
   markRead,
+  markManyRead,
+  undoRead,
   markAllRead,
   type NotificationsCache,
 } from "@/lib/collaboration/notifications-cache";
-import { notificationsKey } from "@/lib/collaboration/use-notifications";
+import { markItemMentionsRead } from "./notification-actions";
+import {
+  fetchNotifications,
+  notificationsKey,
+} from "@/lib/collaboration/use-notifications";
 import { assertOnline } from "@/lib/offline/online-status";
 
+type Selection =
+  | "all"
+  | { notificationId: string }
+  | { itemId: string; notificationIds: string[] };
 type Ctx = { previous?: NotificationsCache };
 
 export function useNotificationMutations(userId: string) {
@@ -42,46 +53,98 @@ export function useNotificationMutations(userId: string) {
     return qc.invalidateQueries({ queryKey: key });
   }
 
-  const readOne = useMutation<void, Error, { id: string }, Ctx>({
-    mutationFn: async (v) => {
+  const { mutate, mutateAsync } = useMutation<void, Error, Selection, Ctx>({
+    // Run the online guard immediately, including when navigation awaits us.
+    networkMode: "always",
+    mutationFn: async (selection) => {
       assertOnline();
-      const res = await markNotificationRead({ notificationId: v.id });
+      const res = await (selection === "all"
+        ? markAllNotificationsRead()
+        : "itemId" in selection
+          ? markItemMentionsRead(selection)
+          : markNotificationRead(selection));
       if (!res.ok) throw new Error(res.error);
     },
-    onMutate: async (v) => {
+    onMutate: async (selection) => {
       await qc.cancelQueries({ queryKey: key });
       const previous = qc.getQueryData<NotificationsCache>(key);
-      if (previous)
-        qc.setQueryData<NotificationsCache>(key, markRead(previous, v.id));
+      if (previous) {
+        const next =
+          selection === "all"
+            ? markAllRead(previous)
+            : "itemId" in selection
+              ? markManyRead(previous, selection.notificationIds)
+              : markRead(previous, selection.notificationId);
+        qc.setQueryData(key, next);
+      }
       return { previous };
     },
-    onError: (_e, _v, c) => {
-      if (c?.previous) qc.setQueryData(key, c.previous);
+    onError: (_e, selection, c) => {
+      const previous = c?.previous;
+      if (!previous) return;
+      const ids =
+        selection === "all"
+          ? undefined
+          : "itemId" in selection
+            ? selection.notificationIds
+            : [selection.notificationId];
+      qc.setQueryData<NotificationsCache>(key, (current) =>
+        current ? undoRead(current, previous, ids) : current,
+      );
     },
     onSuccess: (_d, _v, c) => settle(c),
   });
 
-  const readAll = useMutation<void, Error, void, Ctx>({
-    mutationFn: async () => {
-      assertOnline();
-      const res = await markAllNotificationsRead();
-      if (!res.ok) throw new Error(res.error);
-    },
-    onMutate: async () => {
-      await qc.cancelQueries({ queryKey: key });
-      const previous = qc.getQueryData<NotificationsCache>(key);
-      if (previous)
-        qc.setQueryData<NotificationsCache>(key, markAllRead(previous));
-      return { previous };
-    },
-    onError: (_e, _v, c) => {
-      if (c?.previous) qc.setQueryData(key, c.previous);
-    },
-    onSuccess: (_d, _v, c) => settle(c),
-  });
+  const markItemRead = useCallback(
+    (itemId: string, notificationIds: string[]) =>
+      mutate({ itemId, notificationIds }),
+    [mutate],
+  );
 
   return {
-    markRead: (id: string) => readOne.mutate({ id }),
-    markAllRead: () => readAll.mutate(),
+    markItemRead,
+    // Cross-board opens wait for this write. A failed write still rolls
+    // back the badge and must not prevent navigation.
+    markRead: (id: string) =>
+      mutateAsync({ notificationId: id }).catch(() => undefined),
+    markAllRead: () => mutate("all"),
   };
+}
+
+/** Observe the bell's cache only. Either updates or notifications can arrive first. */
+export function useMarkItemMentionsRead(
+  userId: string,
+  itemId: string | null,
+  updates: readonly { id: string }[],
+) {
+  const { data } = useQuery({
+    queryKey: notificationsKey(userId),
+    queryFn: () => fetchNotifications(userId),
+    enabled: false,
+  });
+  const { markItemRead } = useNotificationMutations(userId);
+  const visit = useRef({ userId, itemId, attempted: new Set<string>() });
+
+  useEffect(() => {
+    // One attempt per visit, including across Strict Mode replays and rollbacks.
+    if (visit.current.itemId !== itemId || visit.current.userId !== userId)
+      visit.current = { userId, itemId, attempted: new Set<string>() };
+    const { attempted } = visit.current;
+    if (!itemId || !userId || !data || !updates.length) return;
+    const visible = new Set(updates.map((u) => u.id));
+    const notificationIds = data.notifications
+      .filter(
+        (n) =>
+          n.kind === "mention" &&
+          !n.read_at &&
+          n.item_id === itemId &&
+          n.update_id &&
+          visible.has(n.update_id) &&
+          !attempted.has(n.id),
+      )
+      .map((n) => n.id);
+    if (!notificationIds.length) return;
+    for (const id of notificationIds) attempted.add(id);
+    markItemRead(itemId, notificationIds);
+  }, [userId, itemId, data, updates, markItemRead]);
 }

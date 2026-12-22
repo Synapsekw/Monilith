@@ -2,6 +2,14 @@ import * as z from "zod";
 
 const TEXT = z.string().trim().min(1, "Update cannot be empty").max(10_000);
 
+// Preserve the original token for display after a profile rename. Identity
+// and notification routing always come from the tagged user id.
+const label = z
+  .string()
+  .max(255)
+  .regex(/^@[^\r\n]+$/u)
+  .optional();
+
 /**
  * A mention is TAGGED by kind, so a later target kind (Plan 2's Mono) can be
  * added without the server guessing which table an id belongs to. A mention
@@ -11,8 +19,8 @@ const TEXT = z.string().trim().min(1, "Update cannot be empty").max(10_000);
  * per entry.
  */
 export const mentionTargetSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("user"), userId: z.string().uuid() }),
-  z.object({ kind: z.literal("mono"), userId: z.string().uuid() }),
+  z.object({ kind: z.literal("user"), userId: z.string().uuid(), label }),
+  z.object({ kind: z.literal("mono"), userId: z.string().uuid(), label }),
 ]);
 export type MentionTargetInput = z.infer<typeof mentionTargetSchema>;
 

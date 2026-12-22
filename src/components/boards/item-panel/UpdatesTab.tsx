@@ -1,67 +1,27 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Kicker } from "@/components/ui/kicker";
 import { MonoIdentity } from "@/components/mono/MonoChip";
 import { RevealOnHover } from "@/components/ui/reveal-on-hover";
-import { MentionTextarea } from "@/components/boards/item-panel/MentionTextarea";
+import {
+  MentionTextarea,
+  type DraftMention,
+} from "@/components/boards/item-panel/MentionTextarea";
 import { DateTime } from "@/components/datetime/date-time";
 import { ThreadSummary } from "@/components/ai/summarize/ThreadSummary";
-import { mentionLabel, type MentionTarget } from "@/lib/collaboration/mentions";
+import { mentionName, type MentionTarget } from "@/lib/collaboration/mentions";
 import type { UpdatesCache } from "@/lib/collaboration/cache";
 import type { Member } from "@/lib/collaboration/activity";
 import type { MentionTargetInput } from "@/lib/validations/collaboration-actions";
-import type { MonoMemberMeta } from "@/lib/monos/types";
+import { postedMentions } from "@/lib/collaboration/mention-ranges";
+import { MentionText } from "./MentionText";
+import { cn } from "@/lib/utils";
 
-/**
- * Display-only accenting of mention tokens inside a persisted update body —
- * `@Full Name` for a person. Purely cosmetic: scans the
- * plain-text string for a known label after an `@`, and returns the original
- * text split into plain-string fragments interleaved with accented `<span>`s
- * for each match. Never mutates, reformats, or reparses the underlying text —
- * mention linking/notifications are driven by the separate tagged `mentions`
- * array, not by this render.
- */
-function renderBody(text: string, names: string[]): ReactNode[] {
-  // Longest label first so "@John Doe" is matched before a shorter "@John".
-  const candidates = Array.from(new Set(names.filter(Boolean))).sort(
-    (a, b) => b.length - a.length,
-  );
-  if (candidates.length === 0) return [text];
-
-  const nodes: ReactNode[] = [];
-  let cursor = 0;
-  let key = 0;
-
-  while (cursor < text.length) {
-    if (text[cursor] === "@") {
-      const name = candidates.find((candidate) => {
-        if (!text.startsWith(candidate, cursor + 1)) return false;
-        // Require a word boundary after the match so a member named "John"
-        // doesn't get carved out of "@Johnny".
-        const nextChar = text[cursor + 1 + candidate.length];
-        return nextChar === undefined || !/[\p{L}\p{N}]/u.test(nextChar);
-      });
-      if (name) {
-        nodes.push(
-          <span key={key++} className="text-primary">
-            {`@${name}`}
-          </span>,
-        );
-        cursor += name.length + 1;
-        continue;
-      }
-    }
-    // Accumulate plain text up to (but not including) the next '@'.
-    const nextAt = text.indexOf("@", cursor + 1);
-    const end = nextAt === -1 ? text.length : nextAt;
-    nodes.push(text.slice(cursor, end));
-    cursor = end;
-  }
-
-  return nodes;
+function scrollToLinkedUpdate(element: HTMLLIElement | null) {
+  element?.scrollIntoView({ block: "center" });
 }
 
 /**
@@ -87,6 +47,7 @@ function agentAuthor(
 
 export function UpdatesTab({
   itemId,
+  targetUpdateId,
   cache,
   isError = false,
   members,
@@ -96,6 +57,7 @@ export function UpdatesTab({
   onDelete,
 }: {
   itemId: string;
+  targetUpdateId?: string | null;
   /**
    * False for view-only access. Mirrors the item_updates RLS, no new rule:
    * posting needs edit on the board, so the composer is not rendered; deleting
@@ -107,40 +69,49 @@ export function UpdatesTab({
   currentUserId?: string;
   cache: UpdatesCache | undefined;
   isError?: boolean;
-  members: readonly (Member & { mono?: MonoMemberMeta })[];
+  members: readonly Member[];
   onAdd: (text: string, mentions: MentionTargetInput[]) => void;
   onDelete: (updateId: string) => void;
 }) {
   const [text, setText] = useState("");
-  const [mentions, setMentions] = useState<MentionTargetInput[]>([]);
+  const [mentions, setMentions] = useState<DraftMention[]>([]);
   const [open, setOpen] = useState(false);
   const threadIsEmpty = !cache || cache.updates.length === 0;
 
-  const targets = useMemo<MentionTarget[]>(
+  const identities = useMemo(
     () =>
-      members.flatMap((m): MentionTarget[] =>
+      members.map((m): MentionTarget & { mentionable: boolean } =>
         m.mono
-          ? m.mono.directable
-            ? [
-                {
-                  kind: "mono",
-                  userId: m.userId,
-                  name: m.fullName ?? "Mono",
-                  ownerName: m.mono.ownerName,
-                  color: m.mono.color,
-                },
-              ]
-            : []
-          : [{ kind: "user", userId: m.userId, fullName: m.fullName }],
+          ? {
+              kind: "mono",
+              userId: m.userId,
+              name: m.fullName ?? "Mono",
+              ownerName: m.mono.ownerName,
+              color: m.mono.color,
+              mentionable: m.mentionable !== false && m.mono.directable,
+            }
+          : {
+              kind: "user",
+              userId: m.userId,
+              fullName: m.fullName,
+              email: m.email,
+              avatarUrl: m.avatarUrl,
+              mentionable: m.mentionable !== false,
+            },
       ),
     [members],
   );
-
-  // Accent every known name in a body, including a Mono the viewer may not
-  // mention themselves (its owner may have).
-  const mentionNames = useMemo(
-    () => members.map((m) => m.fullName ?? (m.mono ? "Mono" : "Someone")),
-    [members],
+  const targets = useMemo(
+    () => identities.filter((t) => t.mentionable),
+    [identities],
+  );
+  const posts = useMemo(
+    () =>
+      cache?.updates.map((u) => ({
+        update: u,
+        spans: postedMentions(u.body_text, u.body, identities),
+      })),
+    [cache, identities],
   );
 
   function reset() {
@@ -149,21 +120,23 @@ export function UpdatesTab({
     setOpen(false);
   }
 
-  /** The full target behind a recorded (id-only) mention, if it is still known. */
-  function resolve(m: MentionTargetInput): MentionTarget | undefined {
-    return targets.find((t) => t.kind === m.kind && t.userId === m.userId);
-  }
-
   function submit() {
     const t = text.trim();
     if (!t) return;
-    // Drop targets whose label was edited back out before sending, so we don't
-    // notify someone the final text no longer mentions.
-    const present = mentions.filter((m) => {
-      const target = resolve(m);
-      return !!target && t.includes(mentionLabel(target));
-    });
-    onAdd(t, present);
+    // Keep each selected occurrence while editing, then send each identity
+    // once. Manually typed text never creates a notification.
+    const present = new Map<string, MentionTargetInput>();
+    for (const { kind, userId, label, start } of mentions) {
+      if (
+        text.startsWith(label, start) &&
+        targets.some(
+          (target) => target.kind === kind && target.userId === userId,
+        )
+      ) {
+        present.set(kind + ":" + userId, { kind, userId, label });
+      }
+    }
+    onAdd(t, [...present.values()]);
     reset();
   }
 
@@ -178,25 +151,22 @@ export function UpdatesTab({
           Write an update
         </Button>
       ) : (
-        <div className="flex flex-col gap-2">
-          <MentionTextarea
-            value={text}
-            mentions={mentions}
-            targets={targets}
-            onChange={(t, next) => {
-              setText(t);
-              setMentions(next);
-            }}
-          />
-          <div className="flex gap-2">
-            <Button size="sm" onClick={submit}>
-              Update
-            </Button>
-            <Button size="sm" variant="ghost" onClick={reset}>
-              Cancel
-            </Button>
-          </div>
-        </div>
+        <MentionTextarea
+          value={text}
+          mentions={mentions}
+          targets={targets}
+          onChange={(t, next) => {
+            setText(t);
+            setMentions(next);
+          }}
+        >
+          <Button size="sm" onClick={submit}>
+            Update
+          </Button>
+          <Button size="sm" variant="ghost" onClick={reset}>
+            Cancel
+          </Button>
+        </MentionTextarea>
       )}
 
       <ThreadSummary itemId={itemId} disabled={threadIsEmpty} />
@@ -209,12 +179,18 @@ export function UpdatesTab({
         <EmptyState variant="inline">No updates yet for this item.</EmptyState>
       ) : (
         <ul className="flex flex-col gap-3">
-          {cache.updates.map((u) => {
+          {posts?.map(({ update: u, spans }) => {
+            const linked = u.id === targetUpdateId;
             const bot = agentAuthor(u.body);
             return (
               <li
                 key={u.id}
-                className="group bg-surface-muted card-lift border-border hover:border-border-bright rounded-lg border p-3.5 text-sm"
+                ref={linked ? scrollToLinkedUpdate : undefined}
+                aria-label={linked ? "Linked update" : undefined}
+                className={cn(
+                  "group bg-surface-muted card-lift border-border hover:border-border-bright rounded-lg border p-3.5 text-sm",
+                  linked && "ring-primary ring-2 ring-inset",
+                )}
               >
                 <div className="text-muted-foreground mb-1 flex items-center justify-between text-xs">
                   <span className="flex items-center gap-2">
@@ -233,7 +209,8 @@ export function UpdatesTab({
                         );
                       return (
                         <span className="text-foreground font-extrabold">
-                          {bot?.name ?? author?.fullName ?? "Someone"}
+                          {bot?.name ??
+                            (author ? mentionName(author) : "Someone")}
                         </span>
                       );
                     })()}
@@ -263,7 +240,7 @@ export function UpdatesTab({
                   )}
                 </div>
                 <p className="whitespace-pre-wrap">
-                  {renderBody(u.body_text, mentionNames)}
+                  <MentionText text={u.body_text} spans={spans} />
                 </p>
                 {u.edited_at && (
                   <span className="text-muted-foreground text-xs">
