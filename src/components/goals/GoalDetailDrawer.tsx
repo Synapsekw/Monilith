@@ -62,7 +62,13 @@ export function GoalDetailDrawer({
     <Sheet open={goal !== null} onOpenChange={(o) => !o && close()}>
       <SheetContent
         data-scroll-container
-        className="w-full gap-5 overflow-y-auto max-sm:p-4 sm:max-w-lg"
+        // Focus the panel, not its first field: on a phone that would open the
+        // keyboard over a goal someone only wanted to read.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).focus();
+        }}
+        className="w-full gap-5 overflow-y-auto outline-none max-sm:p-4 sm:max-w-lg"
       >
         {goal ? (
           <>

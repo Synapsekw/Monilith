@@ -25,6 +25,7 @@ type RowContext = {
   toggle: (id: string) => void;
   onOpen: (id: string) => void;
   linkCount: (id: string) => number;
+  whole: Map<string, GoalNode>;
   orgNames: Record<string, string> | null;
 };
 
@@ -47,7 +48,9 @@ function GoalRow({
   const late = !done && goal.dueDate !== null && goal.dueDate < today;
   const detail = [
     ctx.orgNames && depth === 0 ? ctx.orgNames[goal.orgId] : null,
-    goalReadout(goal, ctx.linkCount(goal.id)),
+    // From the whole goal: filtering removes sub-goals from the row, not from
+    // the average they feed.
+    goalReadout(ctx.whole.get(goal.id) ?? goal, ctx.linkCount(goal.id)),
     canFold && !open
       ? `${plural(goal.children.length, "sub-goal")} hidden`
       : null,
@@ -63,7 +66,7 @@ function GoalRow({
           depth === 0 ? "py-3.5" : "border-t py-2.5",
           dimmed && "opacity-60",
         )}
-        style={{ paddingLeft: 16 + Math.max(0, depth - 1) * 20 }}
+        style={{ paddingLeft: 16 + depth * 20 }}
       >
         {canFold ? (
           <button
@@ -174,6 +177,7 @@ export function GoalList({
   hit,
   onOpen,
   linkCount,
+  whole,
   orgNames,
 }: {
   /** Already sorted, and pruned to matches and their parents. */
@@ -182,6 +186,8 @@ export function GoalList({
   hit: Set<string> | null;
   onOpen: (id: string) => void;
   linkCount: (id: string) => number;
+  /** Every goal by id, with all its sub-goals. */
+  whole: Map<string, GoalNode>;
   /** Names by id, only when the goals come from more than one organisation. */
   orgNames: Record<string, string> | null;
 }) {
@@ -192,7 +198,16 @@ export function GoalList({
       if (!next.delete(id)) next.add(id);
       return next;
     });
-  const ctx = { today, hit, closed, toggle, onOpen, linkCount, orgNames };
+  const ctx = {
+    today,
+    hit,
+    closed,
+    toggle,
+    onOpen,
+    linkCount,
+    whole,
+    orgNames,
+  };
   return (
     <div className="@container">
       <div

@@ -27,6 +27,7 @@ const tree: GoalNode[] = [
   g({
     id: "launch",
     name: "Launch portal",
+    progressMode: "auto_subgoals",
     owner: mia,
     startDate: "2026-12-01",
     dueDate: "2027-01-10",
@@ -97,6 +98,8 @@ describe("GoalsView", () => {
     expect(window.location.search).toBe("?show=attention");
     expect(rows()).toEqual(["launch", "billing"]);
     expect(screen.getByTestId("goal-row-launch").dataset.dimmed).toBe("true");
+    // Filtered out of view, but still part of the average.
+    expect(screen.getByText("Average of 2 sub-goals")).toBeInTheDocument();
     expect(screen.getByTestId("goal-row-billing").dataset.dimmed).toBe(
       undefined,
     );

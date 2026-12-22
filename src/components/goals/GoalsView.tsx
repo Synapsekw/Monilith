@@ -114,6 +114,7 @@ export function GoalsView({
   ] as const);
 
   const all = useMemo(() => flattenGoals(localTree), [localTree]);
+  const whole = useMemo(() => new Map(all.map((g) => [g.id, g])), [all]);
   const dashboard = all.length >= DASHBOARD_FROM;
   const filters: GoalFilters = useMemo(
     () =>
@@ -194,9 +195,10 @@ export function GoalsView({
         id: g.id,
         name: g.name,
         sub: [
-          depth === 0 ? shownOrgNames?.[g.orgId] : null,
+          // The date first: a long name is what may be cut off.
+          g.dueDate ? `Due ${formatDay(g.dueDate, today)}` : null,
           g.owner ? memberLabel(g.owner) : UNKNOWN_MEMBER,
-          g.dueDate ? `due ${formatDay(g.dueDate, today)}` : null,
+          depth === 0 ? shownOrgNames?.[g.orgId] : null,
         ]
           .filter(Boolean)
           .join(" · "),
@@ -293,6 +295,7 @@ export function GoalsView({
                 hit={hit}
                 onOpen={openGoal}
                 linkCount={(id) => links[id]?.length ?? 0}
+                whole={whole}
                 orgNames={shownOrgNames}
               />
             )}

@@ -218,6 +218,11 @@ describe("GoalDetailDrawer fields", () => {
   });
   const user = userEvent.setup();
 
+  it("opens on the panel itself, not inside a field", () => {
+    renderDrawer(undefined, dated);
+    expect(screen.getByRole("dialog")).toHaveFocus();
+  });
+
   it("sends nothing when a field is left unchanged", async () => {
     renderDrawer(undefined, dated);
     for (const label of ["Name", "Start date", "Percent complete"])
@@ -295,8 +300,9 @@ describe("GoalDetailDrawer fields", () => {
   });
 
   it("does not offer owners or sub-goals across organisations", () => {
-    renderDrawer(undefined, { ...dated, orgId: "o2" });
+    renderDrawer(undefined, { ...dated, orgId: "o2", owner: members[0]! });
     expect(screen.getByLabelText("Owner")).toBeDisabled();
+    expect(screen.getByLabelText("Owner")).toHaveDisplayValue(/\S/);
     expect(screen.getByText(/belongs to Globex/)).toBeInTheDocument();
   });
 });

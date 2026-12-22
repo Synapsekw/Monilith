@@ -173,7 +173,8 @@ export function GoalEditor({
     if (value !== (goal[field] ?? null)) void save(field, { [field]: value });
   }
 
-  const ownerKnown = members.some((m) => m.userId === goal.ownerId);
+  const ownerListed =
+    otherOrgName === null && members.some((m) => m.userId === goal.ownerId);
 
   return (
     <div className="flex flex-1 flex-col gap-5">
@@ -229,7 +230,7 @@ export function GoalEditor({
                 void save("ownerId", { ownerId: e.target.value })
               }
             >
-              {ownerKnown ? null : (
+              {ownerListed ? null : (
                 <option value={goal.ownerId}>
                   {goal.owner ? memberLabel(goal.owner) : UNKNOWN_MEMBER}
                 </option>
