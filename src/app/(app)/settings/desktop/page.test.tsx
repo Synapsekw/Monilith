@@ -42,6 +42,20 @@ describe("Desktop settings page", () => {
     expect(mac).toHaveTextContent(/⌘⇧M/);
   });
 
+  it("explains the one-time Windows upgrade while preserving the installer warning", async () => {
+    releases(Response.json({ ...preview, version: "1.2.0" }));
+    render(await DesktopSettingsPage());
+    const windows = screen.getByRole("region", { name: /windows/i });
+    const link = within(windows).getByRole("link", { name: /windows x64/i });
+    expect(link).toHaveAccessibleDescription(/unsigned.*SmartScreen/i);
+    expect(windows).toHaveTextContent(/1.1.1.*once/i);
+    expect(windows).toHaveTextContent(/download.*automatically.*quit/i);
+    expect(windows).toHaveTextContent(/Help → Check for Updates/i);
+    expect(windows).not.toHaveTextContent(/Help → Download Updates/i);
+    expect(windows).toHaveTextContent(preview.sha256);
+    expect(screen.getAllByRole("link")).toHaveLength(3);
+  });
+
   it("keeps the preview available when the Mac feed is down", async () => {
     releases(Response.json(preview), new Response(null, { status: 503 }));
     render(await DesktopSettingsPage());

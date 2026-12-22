@@ -1,3 +1,4 @@
+import { desktopBuildId } from "@/lib/env.server";
 import { requireUser } from "@/lib/auth/session";
 import { isPlatformAdminCached } from "@/lib/platform/guard";
 import { countNewFeedback } from "@/lib/feedback/queries";
@@ -33,7 +34,11 @@ export async function HeaderUserData() {
         isPlatformAdmin={platformAdmin}
         newCount={newFeedbackCount}
       />
-      <NotificationsBell userId={user.id} />
+      <NotificationsBell
+        key={user.id}
+        userId={user.id}
+        build={desktopBuildId()}
+      />
       <FeedbackButton />
       <UserMenu
         user={{ email: user.email, full_name: fullName, avatar_url: avatarUrl }}

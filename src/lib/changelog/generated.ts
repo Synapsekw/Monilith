@@ -5,6 +5,13 @@ import type { ChangelogEntry } from "./types";
 export const GENERATED: ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    kind: "new",
+    title: "Desktop updates",
+    description:
+      "The bell lets you refresh your workspace or find the latest app for your computer. Windows 1.2.0 and later download updates automatically and install them when you quit.",
+  },
+  {
+    date: "2026-12-22",
     kind: "improved",
     title: "Mentions and unread updates",
     description:
