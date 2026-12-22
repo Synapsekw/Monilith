@@ -3,6 +3,8 @@ export type UserMentionTarget = {
   kind: "user";
   userId: string;
   fullName: string | null;
+  email?: string | null;
+  avatarUrl?: string | null;
 };
 export type MonoMentionTarget = {
   kind: "mono";
@@ -13,11 +15,17 @@ export type MonoMentionTarget = {
 };
 export type MentionTarget = UserMentionTarget | MonoMentionTarget;
 
+export function mentionName(
+  member: Pick<UserMentionTarget, "fullName" | "email">,
+): string {
+  return (
+    member.fullName?.trim() || member.email?.split("@")[0]?.trim() || "Someone"
+  );
+}
+
 /** The text a mention writes into the body, including the leading `@`. */
 export function mentionLabel(target: MentionTarget): string {
-  return target.kind === "mono"
-    ? `@${target.name}`
-    : `@${target.fullName ?? "Someone"}`;
+  return target.kind === "mono" ? `@${target.name}` : `@${mentionName(target)}`;
 }
 
 /**
@@ -34,19 +42,19 @@ export function keepOwnMonoMentions<
   );
 }
 
-/** The `@query` immediately preceding the caret, or null. A space closes the
- *  token; the `@` must start the string or follow whitespace. */
+/** An explicit @ followed by a name (including spaces) or an email address.
+ * The leading boundary keeps ordinary addresses from opening the picker. */
 export function activeMentionQuery(
   text: string,
   caret: number,
 ): { query: string; start: number } | null {
-  const upto = text.slice(0, caret);
-  const at = upto.lastIndexOf("@");
-  if (at === -1) return null;
-  if (at > 0 && !/\s/.test(upto[at - 1]!)) return null;
-  const query = upto.slice(at + 1);
-  if (/\s/.test(query)) return null;
-  return { query, start: at };
+  const head = text.slice(0, caret);
+  const match = /(?:^|\s)@([^\s@]+@[^\s@]*|[^\s@]+(?: [^\s@]+)* ?|)$/u.exec(
+    head,
+  );
+  if (!match) return null;
+  const query = match[1];
+  return { query, start: head.length - query.length - 1 };
 }
 
 /** Replace the active @query (from its `start` to the caret) with the target's
@@ -59,7 +67,8 @@ export function applyMention(
 ): { text: string; caret: number } {
   const active = activeMentionQuery(text, caret);
   const start = active ? active.start : caret;
-  const label = `${mentionLabel(target)} `;
+  const gap = /^[\s.,!?:;)]/u.test(text.slice(caret)) ? "" : " ";
+  const label = mentionLabel(target) + gap;
   const next = text.slice(0, start) + label + text.slice(caret);
   return { text: next, caret: start + label.length };
 }

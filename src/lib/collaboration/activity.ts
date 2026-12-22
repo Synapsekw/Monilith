@@ -9,6 +9,10 @@ export type Column = Tables<"columns">;
 export type Member = {
   userId: string;
   fullName: string | null;
+  email?: string | null;
+  avatarUrl?: string | null;
+  /** Visible for attribution but excluded from this board's picker if false. */
+  mentionable?: boolean;
   /** Set when this row is a Mono (Personal Monos): labelled as whose Mono. */
   mono?: MonoMemberMeta;
 };

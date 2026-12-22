@@ -1,7 +1,11 @@
+import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MentionTextarea } from "@/components/boards/item-panel/MentionTextarea";
+import {
+  MentionTextarea,
+  type DraftMention,
+} from "@/components/boards/item-panel/MentionTextarea";
 import type { MentionTarget } from "@/lib/collaboration/mentions";
 
 const targets: MentionTarget[] = [
@@ -24,10 +28,12 @@ describe("MentionTextarea", () => {
     fireEvent.change(ta, { target: { value: "hi @Al", selectionStart: 6 } });
     const option = screen.getByText("@Alan Turing");
     expect(screen.queryByText("@Ada Lovelace")).not.toBeInTheDocument();
-    fireEvent.mouseDown(option);
+    fireEvent.click(option);
     const [text, mentions] = onChange.mock.calls.at(-1)!;
     expect(text).toContain("@Alan Turing");
-    expect(mentions).toEqual([{ kind: "user", userId: "u2" }]);
+    expect(mentions).toMatchObject([
+      { kind: "user", userId: "u2", label: "@Alan Turing" },
+    ]);
   });
 
   it("completes a person mid-token on mount and emits a tagged target", async () => {
@@ -41,10 +47,10 @@ describe("MentionTextarea", () => {
       />,
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: /alan turing/i }),
+      await screen.findByRole("option", { name: /alan turing/i }),
     );
     expect(onChange).toHaveBeenCalledWith("ping @Alan Turing ", [
-      { kind: "user", userId: "u2" },
+      { kind: "user", userId: "u2", label: "@Alan Turing", start: 5 },
     ]);
   });
 
@@ -53,14 +59,16 @@ describe("MentionTextarea", () => {
     render(
       <MentionTextarea
         value="hi @Ada Lovelace and @Al"
-        mentions={[{ kind: "user", userId: "u1" }]}
+        mentions={[
+          { kind: "user", userId: "u1", start: 3, label: "@Ada Lovelace" },
+        ]}
         targets={targets}
         onChange={onChange}
       />,
     );
-    fireEvent.mouseDown(screen.getByText("@Alan Turing"));
+    fireEvent.click(screen.getByText("@Alan Turing"));
     const [, mentions] = onChange.mock.calls.at(-1)!;
-    expect(mentions).toEqual([
+    expect(mentions).toMatchObject([
       { kind: "user", userId: "u1" },
       { kind: "user", userId: "u2" },
     ]);
@@ -91,9 +99,140 @@ describe("MentionTextarea", () => {
     expect(
       screen.getByRole("img", { name: "Nova, Ada's Mono" }),
     ).toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByText("Nova"));
+    fireEvent.click(screen.getByText("Nova"));
     const [text, mentions] = onChange.mock.calls.at(-1)!;
     expect(text).toContain("@Nova ");
-    expect(mentions).toEqual([{ kind: "mono", userId: "m1" }]);
+    expect(mentions).toMatchObject([
+      { kind: "mono", userId: "m1", label: "@Nova" },
+    ]);
+  });
+});
+
+function Draft({
+  people = targets,
+  initial = "",
+}: {
+  people?: MentionTarget[];
+  initial?: string;
+}) {
+  const [value, setValue] = useState(initial);
+  const [mentions, setMentions] = useState<DraftMention[]>([]);
+  return (
+    <MentionTextarea
+      value={value}
+      mentions={mentions}
+      targets={people}
+      onChange={(v, m) => {
+        setValue(v);
+        setMentions(m);
+      }}
+    />
+  );
+}
+
+describe("mention picker", () => {
+  it("does not treat the rest of a sentence as a name after dismissing the picker", async () => {
+    const user = userEvent.setup();
+    render(<Draft />);
+    const field = screen.getByRole("textbox");
+    await user.type(field, "Email @nobody");
+    await user.keyboard("{Escape} tomorrow");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: /mention a board member/i }),
+    );
+    expect(field).toHaveValue("Email @nobody tomorrow @");
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+  });
+
+  it("offers the entire roster and wraps keyboard selection to the last member", async () => {
+    const user = userEvent.setup();
+    render(
+      <Draft
+        people={Array.from({ length: 12 }, (_, i) => ({
+          kind: "user",
+          userId: String(i),
+          fullName: "Member " + i,
+        }))}
+      />,
+    );
+    const field = screen.getByRole("textbox", { name: /write an update/i });
+    await user.type(field, "Hi @");
+    const list = screen.getByRole("listbox", { name: /board members/i });
+    expect(list).toHaveClass("overflow-y-auto");
+    expect(screen.getAllByRole("option")).toHaveLength(12);
+    expect(list.querySelectorAll('[data-slot="member-avatar"]')).toHaveLength(
+      12,
+    );
+    await user.keyboard("{ArrowUp}");
+    const last = screen.getByRole("option", { selected: true });
+    expect(last).toHaveTextContent("Member 11");
+    expect(field).toHaveAttribute("aria-activedescendant", last.id);
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("option", { selected: true })).toHaveTextContent(
+      "Member 0",
+    );
+    await user.keyboard("{ArrowUp}{Enter}");
+    expect(field).toHaveValue("Hi @Member 11 ");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(screen.getByText("@Member 11")).toHaveClass("bg-primary/15");
+    await user.keyboard("thanks");
+    expect(field).toHaveValue("Hi @Member 11 thanks");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("filters multi-word names and full email addresses, and dismisses empty results with Escape", async () => {
+    const user = userEvent.setup();
+    render(
+      <Draft
+        people={[
+          ...targets,
+          {
+            kind: "user",
+            userId: "u3",
+            fullName: null,
+            email: "noah.kim@example.org",
+          },
+        ]}
+      />,
+    );
+    const field = screen.getByRole("textbox");
+    await user.type(field, "@ada lo");
+    expect(screen.getByRole("option")).toHaveTextContent("Ada Lovelace");
+    await user.clear(field);
+    await user.type(field, "@nobody");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /no matching board members/i,
+    );
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(field).toHaveValue("@nobody");
+    await user.clear(field);
+    await user.type(field, "@noah.kim@EXAMPLE.ORG");
+    const row = screen.getByRole("option");
+    expect(row).toHaveTextContent("@noah.kim");
+    expect(row).toHaveTextContent("noah.kim@example.org");
+    await user.pointer([
+      { keys: "[TouchA>]", target: row },
+      { keys: "[/TouchA]" },
+    ]);
+    expect(field).toHaveValue("@noah.kim ");
+    expect(field).toHaveFocus();
+  });
+
+  it("inserts at the current selection, keeps the suffix and restores the caret after a click", async () => {
+    const user = userEvent.setup();
+    render(<Draft initial="Hello anyone, please check" />);
+    const field = screen.getByRole<HTMLTextAreaElement>("textbox");
+    field.setSelectionRange(6, 12);
+    await user.click(
+      screen.getByRole("button", { name: /mention a board member/i }),
+    );
+    expect(field).toHaveValue("Hello @, please check");
+    await user.click(screen.getByRole("option", { name: /Alan Turing/ }));
+    expect(field).toHaveValue("Hello @Alan Turing, please check");
+    expect(field.selectionStart).toBe(18);
+    expect(field).toHaveFocus();
+    expect(screen.queryByRole("listbox")).toBeNull();
   });
 });
