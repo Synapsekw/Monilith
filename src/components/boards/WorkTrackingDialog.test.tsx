@@ -379,8 +379,30 @@ describe("WorkTrackingDialog", () => {
       ).toBeDisabled();
       // The guess moves on too: Support is taken, and Owner is not a supporter.
       expect(support).toHaveDisplayValue("Automatic (none)");
+      const due = screen.getByLabelText("Due date column");
+      await user.selectOptions(due, "Due");
       const start = screen.getByLabelText("Start date column");
       expect(within(start).getByRole("option", { name: "Due" })).toBeDisabled();
+    });
+
+    it("explains why the automatic due date cannot also be the start", async () => {
+      const user = userEvent.setup();
+      setup({
+        columns: [
+          col("a", "Starts on", "date", 1),
+          col("b", "Wraps up", "date", 2),
+        ],
+      });
+      const save = screen.getByRole("button", { name: "Save" });
+      const start = screen.getByLabelText("Start date column");
+      await user.selectOptions(start, "a");
+      expect(
+        screen.getByText(/Starts on is also the due date/),
+      ).toBeInTheDocument();
+      expect(save).toBeDisabled();
+      await user.selectOptions(screen.getByLabelText("Due date column"), "b");
+      expect(screen.queryByText(/is also the due date/)).toBeNull();
+      expect(save).toBeEnabled();
     });
 
     it("asks for a choice when several columns could be the owner", async () => {

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { bucketFor, bucketMyWork, endOfWeek, type MyWorkItem } from "./bucket";
+import {
+  bucketFor,
+  bucketMyWork,
+  endOfWeek,
+  nextOwnedDue,
+  type MyWorkItem,
+} from "./bucket";
 
 function item(partial: Partial<MyWorkItem> & { itemId: string }): MyWorkItem {
   return {
@@ -119,5 +125,19 @@ describe("bucketMyWork", () => {
 
   it("returns an empty array when there is nothing assigned", () => {
     expect(bucketMyWork([], today)).toEqual([]);
+  });
+});
+
+describe("nextOwnedDue", () => {
+  it("names the next dated item the person owns, never a supported one", () => {
+    const helped = item({
+      itemId: "helped",
+      dueDate: "2026-07-01",
+      role: "supporting",
+    });
+    const owned = item({ itemId: "owned", dueDate: "2026-08-01" });
+    const groups = bucketMyWork([helped, owned], "2026-07-04");
+    expect(nextOwnedDue(groups)?.itemId).toBe("owned");
+    expect(nextOwnedDue(bucketMyWork([helped], "2026-07-04"))).toBeUndefined();
   });
 });

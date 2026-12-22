@@ -16,6 +16,7 @@ related: ["[[2026-12-22-decision-47-one-owner-support-start-and-due-column-per-b
 - Migration `20261222180153_owner_support_planning_columns` is applied to DEV, which serves the live site. Folder and board health were identical before and after.
 - My Work has a Supporting group. Workload plans hours for owners, from start to due.
 - Board Intelligence, the assistant and its rule drafts use the same owner and due columns.
+- Automation recipes that mention the owner or due date prefill the board's own columns.
 - The item header says CREATED BY instead of OWNER for the creator.
 
 ## Why

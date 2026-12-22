@@ -219,6 +219,30 @@ describe("AutomationsDialog", () => {
     });
   });
 
+  it("prefills the owner and due recipe from the board's own columns", async () => {
+    renderDialog({
+      columns: [
+        statusCol,
+        col({ id: "c-sup", name: "Support", kind: "people", position: 0 }),
+        col({ id: "c-own", name: "Owner", kind: "people", position: 1 }),
+        col({ id: "c-start", name: "Start", kind: "date", position: 2 }),
+        col({ id: "c-due", name: "Due", kind: "date", position: 3 }),
+      ],
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: /new automation/i }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Notify owner before due date" }),
+    );
+    await waitFor(() =>
+      expect(screen.getAllByDisplayValue("Due").length).toBeGreaterThan(0),
+    );
+    expect(screen.getAllByDisplayValue(/Owner/).length).toBeGreaterThan(0);
+    expect(screen.queryByDisplayValue("Start")).toBeNull();
+    expect(screen.queryByDisplayValue(/Support/)).toBeNull();
+  });
+
   // -----------------------------------------------------------------------
   // date_reached trigger: summarize() produces the right text.
   // -----------------------------------------------------------------------

@@ -1,4 +1,5 @@
 import { requireUser } from "@/lib/auth/session";
+import { nextOwnedDue } from "@/lib/my-work/bucket";
 import { getMyWorkPageData } from "@/lib/my-work/queries";
 import { MyWorkList } from "@/components/my-work/MyWorkList";
 import { TodayFocus } from "@/components/my-work/TodayFocus";
@@ -18,9 +19,7 @@ import { PageHeader } from "@/components/ui/page-header";
 export default async function MyWorkPage() {
   await requireUser();
   const { today, groups, focus, canAsk } = await getMyWorkPageData();
-  const firstDated = groups
-    .flatMap((g) => g.items)
-    .find((i) => i.dueDate !== null);
+  const firstDated = nextOwnedDue(groups);
 
   return (
     <div className="flex h-full flex-col">

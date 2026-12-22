@@ -592,3 +592,28 @@ describe("parity with public.item_facts", () => {
     expect(cond).toContain(`r.due_column_id is distinct from ${picked?.id}`);
   });
 });
+
+describe("two start-like columns", () => {
+  const d = (id: string, name: string, created_at: string) => ({
+    id,
+    name,
+    kind: "date",
+    position: 0,
+    settings: {},
+    created_at,
+  });
+
+  it("matches the view: the guess skips only a CONFIGURED due column", () => {
+    const columns = [
+      d("start", "Start", "2026-01-01T00:00:00Z"),
+      d("kick", "Kickoff", "2026-01-02T00:00:00Z"),
+    ];
+    // Automatic due and automatic start both land on Start, so there is no
+    // start. Workload reads it the same way.
+    const auto = resolveWorkRule(columns, null);
+    expect(auto.dueColumn?.id).toBe("start");
+    expect(auto.startColumn).toBeNull();
+    const chosen = resolveWorkRule(columns, { work_due_column_id: "start" });
+    expect(chosen.startColumn?.id).toBe("kick");
+  });
+});

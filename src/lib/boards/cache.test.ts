@@ -410,6 +410,25 @@ describe("column cache mutators", () => {
     expect(c.columns).toHaveLength(0);
     expect(c.cellValues).toHaveLength(0); // 'a' cell removed
   });
+  it("removeColumn clears the work tracking settings that named it", () => {
+    const before = cache([col("a", 0), col("b", 1)]);
+    const c = removeColumn(
+      {
+        ...before,
+        board: {
+          ...before.board,
+          work_due_column_id: "a",
+          work_owner_column_id: "a",
+          work_start_column_id: "b",
+        },
+      },
+      "a",
+    );
+    // The database nulls them on delete, so the board returns to the guess.
+    expect(c.board.work_due_column_id).toBeNull();
+    expect(c.board.work_owner_column_id).toBeNull();
+    expect(c.board.work_start_column_id).toBe("b");
+  });
 });
 
 describe("insertGroup", () => {

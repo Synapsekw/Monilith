@@ -141,6 +141,16 @@ begin
   select * into strict w from public.board_work_columns where board_id = v_board;
   if w.owner_column_id is distinct from v_own then
     raise exception 'deleted setting must fall back to the guess: %', row_to_json(w); end if;
+
+  -- Two start-like columns and no due-like one: both guesses land on the older
+  -- column, so there is no start. The twin (work-guess.ts) agrees.
+  delete from public.columns where id in (v_orig, v_due);
+  insert into public.columns (org_id, board_id, name, kind, position, settings)
+    values (v_org, v_board, 'Kickoff', 'date', 0, '{}');
+  update public.columns set created_at = created_at - interval '1 day' where id = v_start;
+  select * into strict w from public.board_work_columns where board_id = v_board;
+  if w.start_column_id is distinct from v_start then
+    raise exception 'two start-like columns: %', row_to_json(w); end if;
 end
 $verify$;
 

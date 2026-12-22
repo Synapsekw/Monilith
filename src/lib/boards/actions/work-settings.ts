@@ -3,6 +3,7 @@
 import * as z from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { guessDueColumn } from "@/lib/boards/work-guess";
 import { fail, type ActionResult } from "@/lib/actions/result";
 
 const schema = z.object({
@@ -59,12 +60,12 @@ export async function updateBoardWorkSettings(input: {
     supportColumnId,
     startColumnId,
   ].filter((v): v is string => v !== null);
+  // Every column of this one board: the automatic due date depends on them all.
   const { data: cols, error: colErr } = ids.length
     ? await supabase
         .from("columns")
-        .select("id, kind, settings")
+        .select("id, name, kind, position, settings, created_at")
         .eq("board_id", boardId)
-        .in("id", ids)
     : { data: [], error: null };
   if (colErr) return fail(colErr.message);
   const byId = new Map((cols ?? []).map((c) => [c.id, c]));
@@ -93,6 +94,13 @@ export async function updateBoardWorkSettings(input: {
     return fail("The owner must be a People column on this board.");
   if (wrongKind(supportColumnId, "people"))
     return fail("Support must be a People column on this board.");
+
+  if (
+    startColumnId &&
+    !dueColumnId &&
+    startColumnId === guessDueColumn(cols ?? [])?.id
+  )
+    return fail("Start date and due date need different columns.");
 
   const { data, error } = await supabase
     .from("boards")

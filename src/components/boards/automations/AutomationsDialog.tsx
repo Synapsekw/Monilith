@@ -19,6 +19,7 @@ import { showMutationError } from "@/lib/ui/mutation-toast";
 import { OPERATOR_LABEL } from "@/lib/dashboards/filter-meta";
 import type { ListFilter } from "@/lib/validations/dashboards";
 import type { CacheColumn } from "@/lib/boards/cache";
+import type { BoardWorkSettings } from "@/lib/boards/overdue";
 import type { ColumnOption } from "@/lib/validations/boards";
 import type {
   AutomationAction,
@@ -42,6 +43,7 @@ import {
 import { RecentRuns } from "./RecentRuns";
 import {
   recipeNotifyOwner,
+  recipeRoleColumns,
   recipeSetOption,
   recipeItemCreatedSetOption,
   recipePersonAssignedNotify,
@@ -186,6 +188,7 @@ export function AutomationsDialog({
   onOpenChange,
   seedDraft,
   canEdit = true,
+  workSettings,
 }: {
   boardId: string;
   columns: CacheColumn[];
@@ -202,6 +205,9 @@ export function AutomationsDialog({
    *  writes anyway; a control whose only outcome is failure is worse than
    *  none. */
   canEdit?: boolean;
+  /** The board's Work tracking settings, so recipes prefill its real owner
+   *  and due columns. Absent = the automatic choice. */
+  workSettings?: Partial<BoardWorkSettings>;
 }) {
   const qc = useQueryClient();
   const [mode, setMode] = useState<"list" | "build">("list");
@@ -332,6 +338,10 @@ export function AutomationsDialog({
   const percentColumns = useMemo(
     () => columns.filter((c) => c.kind === "percent"),
     [columns],
+  );
+  const { ownerColumnId, dueColumnId } = recipeRoleColumns(
+    columns,
+    workSettings,
   );
   const canNotifyOwner = statusColumns.length > 0 && peopleColumns.length > 0;
   const canSetOption = statusColumns.length >= 2;
@@ -479,7 +489,7 @@ export function AutomationsDialog({
                           recipeNotifyOwner(
                             statusColumns[0].id,
                             null,
-                            peopleColumns[0].id,
+                            ownerColumnId ?? peopleColumns[0].id,
                           ),
                         )
                       }
@@ -528,7 +538,9 @@ export function AutomationsDialog({
                       size="sm"
                       onClick={() =>
                         startBuild(
-                          recipePersonAssignedNotify(peopleColumns[0].id),
+                          recipePersonAssignedNotify(
+                            ownerColumnId ?? peopleColumns[0].id,
+                          ),
                         )
                       }
                     >
@@ -544,7 +556,7 @@ export function AutomationsDialog({
                         const toOpt = columnOptions(target)[0]?.id ?? "";
                         startBuild(
                           recipeDateReachedSetOption(
-                            dateColumns[0].id,
+                            dueColumnId ?? dateColumns[0].id,
                             target.id,
                             toOpt,
                           ),
@@ -561,8 +573,8 @@ export function AutomationsDialog({
                       onClick={() =>
                         startBuild(
                           recipeDueSoonNotifyOwner(
-                            dateColumns[0].id,
-                            peopleColumns[0].id,
+                            dueColumnId ?? dateColumns[0].id,
+                            ownerColumnId ?? peopleColumns[0].id,
                           ),
                         )
                       }

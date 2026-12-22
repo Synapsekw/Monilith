@@ -119,7 +119,7 @@ export function looksBaselineName(name: string): boolean {
   return BASELINE_NAME.test(name);
 }
 
-type GuessColumn = {
+export type GuessColumn = {
   id: string;
   name: string;
   kind: string;
@@ -307,7 +307,9 @@ export function resolveWorkRule<T extends GuessColumn>(
       : pick(ownerId, "people");
   const startColumn =
     startId === null
-      ? (guessStartColumn(columns, dueColumn?.id) ?? null)
+      ? // Only a configured due column is skipped, as in the view; a guess that
+        // lands on the due column gives no start (below).
+        (guessStartColumn(columns, dueId) ?? null)
       : pick(startId, "date");
   return {
     statusColumn:

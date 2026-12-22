@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import type { RuleBoardMeta } from "@/lib/ai/board-intelligence/rule-draft";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { boardKey } from "@/lib/boards/use-board-cache";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BoardIntelligenceRun } from "@/lib/ai/board-intelligence/runs";
@@ -587,6 +589,71 @@ describe("IntelligenceTab — Always do this", () => {
         trigger: { type: "item_created" },
         actions: [
           { type: "assign_person", columnId: "people-1", userId: "user-1" },
+        ],
+      },
+    });
+  });
+
+  it("uses the owner column as it is now, not as the page loaded it", async () => {
+    seed(
+      makeRun({
+        payload: {
+          brief: "One item is late.",
+          signals: [],
+          suggestions: [
+            {
+              id: "s1",
+              kind: "overdue",
+              title: "Late",
+              evidence: "1 item",
+              body: "Remind the owner.",
+              evidenceRows: [],
+              actions: [
+                { type: "nudge", itemId: "i1", message: "Hi", label: "Nudge" },
+              ],
+            },
+          ],
+        },
+      } as never),
+    );
+    const qc = new QueryClient();
+    const col = (id: string, name: string, kind: string) => ({
+      id,
+      name,
+      kind,
+      position: 0,
+      settings: {},
+      created_at: "2026-01-01T00:00:00Z",
+    });
+    qc.setQueryData(boardKey("b1"), {
+      columns: [
+        col("a", "Owner", "people"),
+        col("b", "Reviewer", "people"),
+        col("d", "Due", "date"),
+      ],
+      board: { work_owner_column_id: "b" },
+    });
+    render(
+      <QueryClientProvider client={qc}>
+        <IntelligenceTab
+          boardId="b1"
+          canApply
+          runOnMount={false}
+          onRanOnMount={onRanOnMount}
+          ruleMeta={{ ...NO_RULE_META, dueColumnId: "d", ownerColumnId: "a" }}
+        />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /always do this/i }),
+    );
+    expect(useBoardIntelligenceStore.getState().ruleRequest).toMatchObject({
+      draft: {
+        actions: [
+          {
+            type: "notify",
+            recipient: { kind: "owner", peopleColumnId: "b" },
+          },
         ],
       },
     });

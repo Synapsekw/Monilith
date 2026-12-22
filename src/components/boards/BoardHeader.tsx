@@ -410,6 +410,7 @@ export function BoardHeader({
             }}
             seedDraft={seedDraft}
             canEdit={!isViewer}
+            workSettings={board}
           />
         ) : null}
         {!isViewer && workTrackingMounted ? (

@@ -28,6 +28,8 @@ type Col = {
   board_id: string;
   kind: string;
   settings: unknown;
+  name?: string;
+  created_at?: string;
 };
 // Board b1: status s1 (o1 "Working", o2 "Done"), date d1, text t1.
 // Column x9 is a status column that belongs to board b2.
@@ -43,11 +45,25 @@ const COLUMNS: Col[] = [
       ],
     },
   },
-  { id: D1, board_id: B1, kind: "date", settings: {} },
+  {
+    id: D1,
+    board_id: B1,
+    kind: "date",
+    settings: {},
+    name: "Starts on",
+    created_at: "2026-01-01T00:00:00Z",
+  },
   { id: T1, board_id: B1, kind: "text", settings: {} },
   { id: P1, board_id: B1, kind: "people", settings: {} },
   { id: P2, board_id: B1, kind: "people", settings: {} },
-  { id: D2, board_id: B1, kind: "date", settings: {} },
+  {
+    id: D2,
+    board_id: B1,
+    kind: "date",
+    settings: {},
+    name: "Wraps up",
+    created_at: "2026-01-02T00:00:00Z",
+  },
   { id: X8, board_id: B2, kind: "people", settings: {} },
   {
     id: X9,
@@ -66,18 +82,17 @@ const from = vi.fn((table: string) => {
     return {
       select: () => {
         const filters: ((c: Col) => boolean)[] = [];
+        const result = () => ({
+          data: COLUMNS.filter((c) => filters.every((f) => f(c))),
+          error: null,
+        });
         const q = {
           eq: (k: keyof Col, v: string) => {
             filters.push((c) => c[k] === v);
             return q;
           },
-          in: (k: keyof Col, vs: string[]) => {
-            filters.push((c) => vs.includes(c[k] as string));
-            return Promise.resolve({
-              data: COLUMNS.filter((c) => filters.every((f) => f(c))),
-              error: null,
-            });
-          },
+          then: (done: (r: ReturnType<typeof result>) => unknown) =>
+            Promise.resolve(result()).then(done),
         };
         return q;
       },
@@ -317,6 +332,20 @@ describe("updateBoardWorkSettings", () => {
       error,
     });
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it("rejects a start column that is already the automatic due date", async () => {
+    // D1 is older than D2 and neither name matches, so D1 is the guess.
+    expect(
+      await updateBoardWorkSettings({ ...AUTO, startColumnId: D1 }),
+    ).toEqual({
+      ok: false,
+      error: "Start date and due date need different columns.",
+    });
+    expect(update).not.toHaveBeenCalled();
+    expect(
+      (await updateBoardWorkSettings({ ...AUTO, startColumnId: D2 })).ok,
+    ).toBe(true);
   });
 
   it("rejects a malformed board id", async () => {

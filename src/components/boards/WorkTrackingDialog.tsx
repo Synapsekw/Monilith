@@ -302,7 +302,11 @@ function WorkTrackingForm({
   );
   const guessedOwner = guessOwnerColumn(columns, supportId);
   const guessedSupport = guessSupportColumn(columns, rule.ownerColumn?.id);
-  const guessedStart = guessStartColumn(columns, rule.dueColumn?.id);
+  const guessedStart = guessStartColumn(columns, dueId);
+  const automaticStart =
+    guessedStart?.id === rule.dueColumn?.id ? undefined : guessedStart;
+  // Only an automatic due date can collide: explicit pairs disable each other.
+  const startIsDue = startId !== "" && startId === rule.dueColumn?.id;
   const chooseOwner =
     ownerId === "" && isOwnerGuessAmbiguous(columns, supportId);
 
@@ -457,8 +461,8 @@ function WorkTrackingForm({
           value={startId}
           onChange={setStartId}
           columns={dateColumns}
-          automatic={guessedStart?.name ?? "none"}
-          takenId={rule.dueColumn?.id}
+          automatic={automaticStart?.name ?? "none"}
+          takenId={dueId || undefined}
         />
         <RoleColumnSelect
           id="work-due-column"
@@ -469,6 +473,11 @@ function WorkTrackingForm({
           automatic={guessedDue?.name ?? "no date column"}
           takenId={startId || undefined}
         />
+        {startIsDue ? (
+          <p role="status" className="text-xs sm:col-span-2">
+            {`${rule.dueColumn?.name} is also the due date. Choose a different due date column.`}
+          </p>
+        ) : null}
       </div>
 
       {preview && preview.total > 0 ? <RolesPreview preview={preview} /> : null}
@@ -488,7 +497,7 @@ function WorkTrackingForm({
         >
           Cancel
         </Button>
-        <Button type="button" onClick={save} disabled={isPending}>
+        <Button type="button" onClick={save} disabled={isPending || startIsDue}>
           Save
         </Button>
       </DialogFooter>

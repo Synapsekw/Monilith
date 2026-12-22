@@ -3,6 +3,27 @@ import type {
   AutomationTrigger,
 } from "@/lib/validations/automations";
 import type { ListFilter } from "@/lib/validations/dashboards";
+import {
+  resolveWorkRule,
+  type GuessColumn,
+  type WorkTrackingSettings,
+} from "@/lib/boards/work-guess";
+
+/**
+ * The columns a recipe means by "owner" and "due date": the board's Work
+ * tracking columns, else the first of the kind so the recipe still opens.
+ */
+export function recipeRoleColumns(
+  columns: readonly GuessColumn[],
+  settings: Partial<WorkTrackingSettings> | null | undefined,
+): { ownerColumnId: string | undefined; dueColumnId: string | undefined } {
+  const rule = resolveWorkRule(columns, settings);
+  const first = (kind: string) => columns.find((c) => c.kind === kind)?.id;
+  return {
+    ownerColumnId: rule.ownerColumn?.id ?? first("people"),
+    dueColumnId: rule.dueColumn?.id ?? first("date"),
+  };
+}
 
 /**
  * A not-yet-persisted automation. Mirrors {@link createAutomationSchema}'s

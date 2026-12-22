@@ -67,7 +67,10 @@ The rule lives once in SQL, in one view (`board_work_columns`) that the readers 
 - **Board Intelligence:** overload counts owned items.
 - **Assistant writes and rule drafts:** use the same owner and due columns.
 
-Person filters, `query_items` assignee filters, automations and Gantt settings keep their current
+- **Automation recipes:** recipes that mention the owner or due date open with the board's owner and
+  due columns filled in. Saved automations do not change.
+
+Person filters, `query_items` assignee filters, saved automations and Gantt settings keep their current
 meaning, because there the user names the column or asks for any assignment.
 
 ### 3. Work tracking window

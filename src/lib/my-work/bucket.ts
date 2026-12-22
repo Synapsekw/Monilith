@@ -138,3 +138,13 @@ export function bucketMyWork(
   }
   return groups;
 }
+
+/** The first dated item the person owns; supported items never count. */
+export function nextOwnedDue(
+  groups: readonly MyWorkGroup[],
+): MyWorkItem | undefined {
+  return groups
+    .filter((g) => g.bucket !== "supporting")
+    .flatMap((g) => g.items)
+    .find((i) => i.dueDate !== null);
+}
