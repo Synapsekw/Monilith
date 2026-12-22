@@ -4,6 +4,7 @@ const {
   getUser,
   updateUser,
   updateUserById,
+  refreshSession,
   signUp,
   signInWithPassword,
   resetPasswordForEmail,
@@ -23,6 +24,7 @@ const {
   getUser: vi.fn(),
   updateUser: vi.fn(),
   updateUserById: vi.fn(),
+  refreshSession: vi.fn(),
   signUp: vi.fn(),
   signInWithPassword: vi.fn(),
   resetPasswordForEmail: vi.fn(),
@@ -40,6 +42,7 @@ vi.mock("@/lib/supabase/server", () => ({
     auth: {
       getUser,
       updateUser,
+      refreshSession,
       signUp,
       signInWithPassword,
       resetPasswordForEmail,
@@ -93,6 +96,7 @@ beforeEach(() => {
   });
   updateUser.mockReset().mockResolvedValue({ error: null });
   updateUserById.mockReset().mockResolvedValue({ error: null });
+  refreshSession.mockReset().mockResolvedValue({ error: null });
   signUp
     .mockReset()
     .mockResolvedValue({ data: { session: null }, error: null });
@@ -126,6 +130,46 @@ const signupFd = () => {
 };
 
 describe("changeOwnPassword", () => {
+  it("refreshes claims after clearing the temporary-password flag to avoid a redirect loop", async () => {
+    getUser.mockResolvedValue({
+      data: {
+        user: { id: "u1", app_metadata: { must_change_password: true } },
+      },
+    });
+    await expect(changeOwnPassword({}, fd("new password"))).rejects.toThrow(
+      "REDIRECT:/",
+    );
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+    expect(updateUserById.mock.invocationCallOrder[0]).toBeLessThan(
+      refreshSession.mock.invocationCallOrder[0],
+    );
+  });
+  it("reports a failed flag clear even though the password has changed", async () => {
+    getUser.mockResolvedValue({
+      data: {
+        user: { id: "u1", app_metadata: { must_change_password: true } },
+      },
+    });
+    updateUserById.mockResolvedValue({
+      error: { message: "internal details" },
+    });
+    const result = await changeOwnPassword({}, fd("new password"));
+    expect(result.error).toMatch(/password was changed/i);
+    expect(oauthTokensDeleteEq).toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+  it("returns the user to login if the session cannot be refreshed after password change", async () => {
+    getUser.mockResolvedValue({
+      data: {
+        user: { id: "u1", app_metadata: { must_change_password: true } },
+      },
+    });
+    refreshSession.mockResolvedValue({ error: { message: "failed" } });
+    await expect(changeOwnPassword({}, fd("new password"))).rejects.toThrow(
+      "REDIRECT:/login",
+    );
+    expect(authSignOut).toHaveBeenCalledWith({ scope: "local" });
+  });
   it("rejects a too-short password", async () => {
     const r = await changeOwnPassword({}, fd("short"));
     expect(r.error).toBeTruthy();
@@ -164,6 +208,18 @@ describe("changeOwnPassword", () => {
 // A connected MCP app holds its own long-lived credential and can re-mint its
 // Supabase session, so a new password alone would not lock it out.
 describe("changeOwnPassword — connected apps", () => {
+  it("allows a forced user to reach Settings for recovery if app disconnection fails", async () => {
+    getUser.mockResolvedValue({
+      data: {
+        user: { id: "u1", app_metadata: { must_change_password: true } },
+      },
+    });
+    oauthTokensDeleteEq.mockResolvedValue({ error: { message: "timeout" } });
+    const result = await changeOwnPassword({}, fd("new password"));
+    expect(result.error).toMatch(/connected apps/i);
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+  });
+
   it("disconnects the user's connected apps once the password is changed", async () => {
     await expect(changeOwnPassword({}, fd("longenough1"))).rejects.toThrow(
       "REDIRECT:/",
@@ -206,6 +262,28 @@ describe("changeOwnPassword — connected apps", () => {
 });
 
 describe("signUp — email enumeration hardening", () => {
+  it("records an email limit without exposing provider details or account existence", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    signUp.mockResolvedValue({
+      data: { session: null },
+      error: {
+        code: "over_email_send_rate_limit",
+        message: "new@example.com",
+        status: 429,
+      },
+    });
+    try {
+      expect(await signUpAction({}, signupFd())).toEqual({
+        success: "check-email",
+      });
+      expect(warn).toHaveBeenCalledWith("[signUp] auth request failed", {
+        code: "over_email_send_rate_limit",
+        status: 429,
+      });
+    } finally {
+      warn.mockRestore();
+    }
+  });
   it("does NOT confirm existence on 'User already registered'", async () => {
     signUp.mockResolvedValue({
       data: { session: null },
@@ -448,6 +526,19 @@ describe("signIn — next handling", () => {
 });
 
 describe("signIn / signUp — account approval", () => {
+  it("sends a temporary password straight to the change form before resolving approval or next", async () => {
+    signInWithPassword.mockResolvedValue({
+      data: {
+        user: { id: "u1", app_metadata: { must_change_password: true } },
+      },
+      error: null,
+    });
+    await expect(signInAction({}, loginFdWithNext("/"))).rejects.toThrow(
+      "REDIRECT:/change-password",
+    );
+    expect(readAccountApproval).not.toHaveBeenCalled();
+  });
+
   const signedIn = () =>
     signInWithPassword.mockResolvedValue({
       data: { user: { id: "u1" }, session: { access_token: "t" } },

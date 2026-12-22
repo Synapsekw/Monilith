@@ -48,10 +48,29 @@ export const setOrgAiPlanSchema = z.object({
 });
 export type SetOrgAiPlanInput = z.infer<typeof setOrgAiPlanSchema>;
 
-// Platform: set a temporary password for a user (admin-typed). Min 8 chars.
+const adminEmail = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email("Enter a valid email address."));
+// Never trim a password. Preserve exactly what the admin will hand over.
+const temporaryPassword = z
+  .string()
+  .min(8, "Password must be at least 8 characters.")
+  .refine(
+    (value) => value.trim().length > 0,
+    "Enter a password that isn't just spaces.",
+  );
+
+export const platformCreateUserSchema = z.object({
+  email: adminEmail,
+  password: temporaryPassword,
+});
+
 export const platformSetPasswordSchema = z.object({
   userId: z.string().uuid(),
-  password: z.string().min(8, "Password must be at least 8 characters."),
+  password: temporaryPassword,
+  verifiedEmail: adminEmail.optional(),
 });
 export type PlatformSetPasswordInput = z.infer<
   typeof platformSetPasswordSchema

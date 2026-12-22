@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { safeNextPath } from "@/lib/auth/next-path";
+import { enforcePasswordChange } from "@/lib/auth/session";
 import { getAppOrigin } from "@/lib/auth/origin";
 import {
   PENDING_APPROVAL_PATH,
@@ -92,7 +93,9 @@ export async function signIn(
     return { error: error.message };
   }
 
-  // redirect() throws — must be called outside any try/catch.
+  // Go directly to the change form. Bouncing through home first can leave
+  // its redirect to /change-password cached even after changing credentials.
+  if (data?.user) enforcePasswordChange(data.user);
   redirect(await postAuthDestination(data?.user?.id, nextFrom(formData)));
 }
 
@@ -140,12 +143,14 @@ export async function signUp(
     if (error.code === "weak_password" || /password/i.test(error.message)) {
       return { error: error.message };
     }
-    // Every other error (notably "User already registered", but also
-    // rate-limits) must NOT confirm account existence. Fall through to the same
-    // "check your email" outcome a brand-new signup produces, so a duplicate
-    // signup is indistinguishable from a fresh one to the client. This is the
-    // standard anti-enumeration posture; Supabase still emails the existing
-    // user when configured to.
+    // Keep delivery failures visible to operators without exposing account
+    // existence to visitors or putting provider messages (PII) in logs.
+    if (error.code !== "user_already_exists" && error.code !== "email_exists") {
+      console.warn("[signUp] auth request failed", {
+        code: error.code,
+        status: error.status,
+      });
+    }
     return { success: "check-email" };
   }
 
@@ -231,17 +236,37 @@ export async function changeOwnPassword(
   // app_metadata is admin-only → clear the flag with the service-role client so
   // the user can't bypass the gate by editing their own metadata.
   const svc = createServiceClient();
-  await svc.auth.admin.updateUserById(user.id, {
+  const { error: flagError } = await svc.auth.admin.updateUserById(user.id, {
     app_metadata: { ...user.app_metadata, must_change_password: false },
   });
 
   // A connected MCP app holds its own long-lived credential and re-mints its
   // Supabase session when that dies, so a new password alone does not lock it
   // out — and "someone else may have my password" is exactly when it must.
-  // After the flag is cleared, so a failure here leaves the user able to reach
-  // Settings; and reported, never swallowed, because the password IS changed
-  // and resubmitting this form would only be refused as the same password.
-  if (!(await disconnectConnectedApps(user.id, "changeOwnPassword"))) {
+  // Report a failure after refreshing the session so Settings is reachable.
+  const disconnected = await disconnectConnectedApps(
+    user.id,
+    "changeOwnPassword",
+  );
+
+  if (user.app_metadata?.must_change_password === true) {
+    if (flagError) {
+      return {
+        error:
+          "Your password was changed, but we couldn't finish setup. Contact your platform administrator.",
+      };
+    }
+    // The app gate reads JWT claims. Updating the admin record alone leaves
+    // the cookie flagged until the token expires.
+    const { error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError) {
+      await supabase.auth.signOut({ scope: "local" });
+      await forgetLastBoard();
+      redirect("/login");
+    }
+  }
+
+  if (!disconnected) {
     return {
       error:
         "Your password was changed, but your connected apps could not be disconnected. Open Settings, then Security, and use Sign out everywhere to cut them off.",
