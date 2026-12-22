@@ -41,6 +41,9 @@ describe("Assembly landing", () => {
     expect(
       screen.getByRole("link", { name: /product updates/i }),
     ).toHaveAttribute("href", "/updates");
+    expect(
+      screen.getByRole("link", { name: /mac and windows/i }),
+    ).toHaveAttribute("href", "/download");
   });
 
   it("returns signed-in visitors to the workspace from every entry CTA", () => {

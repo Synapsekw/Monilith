@@ -6,6 +6,27 @@ export const GENERATED: ChangelogEntry[] = [
   {
     date: "2026-12-22",
     kind: "new",
+    title: "Monolith for Windows",
+    description:
+      "Download the unsigned Windows x64 preview alongside the Mac app. Get manual updates from Help → Download Updates.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "fixed",
+    title: "Edit progress on active tasks",
+    description:
+      "Click a percentage and type to replace it. Not Started shows 0%. Click a collapsed average to open the subtasks.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "fixed",
+    title: "People column alignment",
+    description:
+      "Avatars line up across rows, and hovering over a shortened name shows the full name.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "new",
     title: "Sign in with a temporary password",
     description:
       "Platform administrators can now help you get started if your confirmation email never arrives. Choose your own password at first sign-in.",

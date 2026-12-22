@@ -12,7 +12,7 @@ import type { Column, Item } from "@/lib/boards/queries";
 import {
   isDueColumn,
   isOverdue,
-  isStatusValueComplete,
+  workStatusOf,
   localTodayISO,
 } from "@/lib/boards/overdue";
 import { cellKey, type CacheCellValue } from "@/lib/boards/cache";
@@ -111,7 +111,7 @@ export const SortableSubitemRow = memo(function SortableSubitemRow({
   // board in BoardTableInner and threaded via `controls` (see priority.ts).
   const dependentsByItem = controls.dependentsByItem;
   // O(1) completeness for the overdue tint — see the note in ItemRow.
-  const complete = isStatusValueComplete(
+  const workStatus = workStatusOf(
     controls.workRule.statusColumn
       ? (cellMap.get(cellKey(sub.id, controls.workRule.statusColumn.id)) ??
           null)
@@ -215,11 +215,11 @@ export const SortableSubitemRow = memo(function SortableSubitemRow({
             column={col}
             value={value}
             controls={controls}
-            complete={complete}
+            workStatus={workStatus}
             overdue={
               isDueColumn(controls.workRule, col.id) &&
               isOverdue(value, todayISO) &&
-              !complete
+              workStatus !== "done"
             }
             dependents={
               col.kind === "priority"

@@ -7,6 +7,7 @@ import {
   isOverdue,
   isStatusValueComplete,
   localTodayISO,
+  workStatusOf,
 } from "./overdue";
 
 describe("isOverdue", () => {
@@ -41,7 +42,7 @@ describe("isOverdue", () => {
 const statusCol = {
   id: "c1",
   name: "Status",
-  kind: "status",
+  kind: "status" as const,
   position: 0,
   settings: {
     options: [
@@ -204,6 +205,35 @@ describe("boardWorkRule", () => {
     const rule = boardWorkRule([text] as never);
     expect(rule.statusColumn).toBeNull();
     expect(rule.dueColumn).toBeNull();
+  });
+});
+
+describe("workStatusOf", () => {
+  const status = {
+    ...statusCol,
+    settings: {
+      options: [
+        ...statusCol.settings.options,
+        { id: "start", label: " NOT-STARTED ", color: "#888" },
+        { id: "review", label: "Review not started", color: "#888" },
+      ],
+    },
+  };
+  const rule = boardWorkRule([status]);
+
+  it("recognizes only an explicit Not Started label and leaves other open options editable", () => {
+    expect(workStatusOf({ optionId: "start" }, rule)).toBe("not-started");
+    expect(workStatusOf({ optionId: "review" }, rule)).toBe("open");
+    expect(workStatusOf({ optionId: "o1" }, rule)).toBe("open");
+    expect(workStatusOf(null, rule)).toBeNull();
+    expect(workStatusOf({ optionId: "gone" }, rule)).toBeNull();
+  });
+
+  it("does not assume an unlabelled status is Not Started", () => {
+    const malformed = boardWorkRule([
+      { ...status, settings: { options: [{ id: "bad" }] } },
+    ]);
+    expect(workStatusOf({ optionId: "bad" }, malformed)).toBeNull();
   });
 });
 

@@ -1,4 +1,5 @@
 import type { ColumnKind, ColumnOption } from "@/lib/validations/boards";
+import type { WorkStatus } from "@/lib/boards/overdue";
 import { trackedSeconds, type TimeEntryLike } from "@/lib/boards/time-format";
 
 export type RollupResult =
@@ -19,8 +20,16 @@ export type RollupResult =
 
 type Options = readonly ColumnOption[] | undefined;
 
-/** Derived in the row, Fields panel and parent average. Reopening restores the saved value. */
-export const COMPLETED_SUBITEM_PERCENT = { percent: 100 } as const;
+/** Only explicit status overrides lock a cell. Keep the manual value intact
+ * so changing back to In Progress restores it. */
+export function fixedPercent(
+  status: WorkStatus,
+  isSubitem: boolean,
+): 0 | 100 | null {
+  if (status === "not-started") return 0;
+  if (isSubitem && status === "done") return 100;
+  return null;
+}
 
 const TEXTUAL_KINDS = new Set<ColumnKind>(["text", "link", "email", "phone"]);
 

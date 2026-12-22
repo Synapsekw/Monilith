@@ -123,7 +123,8 @@ export function PercentEditor({
   function commit() {
     const parsed = parsePercentInput(raw);
     // Emptying a previously-set cell clears it (deletes the row).
-    if (parsed.kind === "clear") return (onClear ?? onCancel)();
+    if (parsed.kind === "clear")
+      return value ? (onClear ?? onCancel)() : onCancel();
     if (parsed.kind === "invalid") return onCancel();
     onCommit({ percent: parsed.percent });
   }
@@ -134,6 +135,8 @@ export function PercentEditor({
       min={0}
       max={100}
       autoFocus
+      onFocus={(event) => event.currentTarget.select()}
+      placeholder="0"
       value={raw}
       onChange={(e) => setRaw(e.target.value)}
       onKeyDown={onKey}
