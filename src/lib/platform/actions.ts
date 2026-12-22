@@ -7,6 +7,7 @@ import { isPlatformAdmin } from "./guard";
 import {
   platformSetOrgRoleSchema,
   platformUserTargetSchema,
+  platformCreateUserSchema,
   platformSetPasswordSchema,
   setOrgAiPlanSchema,
 } from "@/lib/validations/admin";
@@ -278,6 +279,81 @@ export async function platformResetUserPassword(
   return ok();
 }
 
+/** Auth has already committed. Report audit failures without logging credentials
+ * or telling the operator to retry a successful password change. */
+async function auditTemporaryPasswordChange(
+  svc: ReturnType<typeof createServiceClient>,
+  actorId: string,
+  target: { id: string; email?: string },
+  action: "platform.user_created" | "platform.user_password_set",
+  confirmedEmail: boolean,
+) {
+  const { error } = await svc.from("admin_audit_log").insert({
+    org_id: null,
+    actor_id: actorId,
+    actor_kind: "platform",
+    action,
+    target_user_id: target.id,
+    target_email: target.email ?? null,
+    metadata: confirmedEmail ? { email_confirmed: true } : {},
+  });
+  if (error) {
+    console.error("[platform] audit-log insert failed", {
+      action,
+      targetUserId: target.id,
+      code: error.code,
+    });
+  }
+  revalidatePath("/admin/users");
+}
+
+/** Create only. An address collision must never reset someone else's password. */
+export async function platformCreateUser(
+  input: unknown,
+): Promise<ActionResult> {
+  const parsed = platformCreateUserSchema.safeParse(input);
+  if (!parsed.success)
+    return fail(parsed.error.issues[0]?.message ?? "Invalid input");
+  const supabase = await createClient();
+  const {
+    data: { user: actor },
+  } = await supabase.auth.getUser();
+  if (!actor) return fail("Not authenticated.");
+  if (actor.app_metadata?.must_change_password || !(await isPlatformAdmin()))
+    return fail("Not authorized.");
+
+  const svc = createServiceClient();
+  const { data, error } = await svc.auth.admin.createUser({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    email_confirm: true,
+    // handle_new_user reads this admin-only flag on INSERT and approves
+    // the account in the same transaction. Onboarding still handles invites.
+    app_metadata: { pre_approved: true, must_change_password: true },
+  });
+  if (error?.code === "email_exists" || error?.code === "user_already_exists") {
+    return fail(
+      "This email already has an account. Find it in Users and choose Set temporary password.",
+    );
+  }
+  if (error?.code === "weak_password")
+    return fail("Choose a stronger temporary password.");
+  if (error || !data.user)
+    return fail(
+      "Could not create the user. Check the email and password and try again.",
+    );
+
+  await auditTemporaryPasswordChange(
+    svc,
+    actor.id,
+    data.user,
+    "platform.user_created",
+    true,
+  );
+  revalidatePath("/admin");
+  return ok();
+}
+
 /** Set a temporary password and force a change at next login. */
 export async function platformSetUserPassword(
   input: unknown,
@@ -290,7 +366,8 @@ export async function platformSetUserPassword(
     data: { user: actor },
   } = await supabase.auth.getUser();
   if (!actor) return fail("Not authenticated.");
-  if (!(await isPlatformAdmin())) return fail("Not authorized.");
+  if (actor.app_metadata?.must_change_password || !(await isPlatformAdmin()))
+    return fail("Not authorized.");
 
   const svc = createServiceClient();
   const { data: target, error: lookErr } = await svc.auth.admin.getUserById(
@@ -298,11 +375,23 @@ export async function platformSetUserPassword(
   );
   if (lookErr || !target.user) return fail("Could not find that user.");
 
+  const { verifiedEmail } = parsed.data;
+  if (verifiedEmail && target.user.email?.toLowerCase() !== verifiedEmail)
+    return fail(
+      "The account email changed. Refresh Users and check the address.",
+    );
+  const confirmEmail = !!target.user.email && !target.user.email_confirmed_at;
+  if (confirmEmail && !verifiedEmail)
+    return fail(
+      "This email is unconfirmed. Verify the address with the user, then select the confirmation checkbox.",
+    );
+
   // Merge so we don't clobber existing app_metadata (e.g. provider claims).
   const { error: updErr } = await svc.auth.admin.updateUserById(
     parsed.data.userId,
     {
       password: parsed.data.password,
+      ...(confirmEmail ? { email_confirm: true } : {}),
       app_metadata: {
         ...target.user.app_metadata,
         must_change_password: true,
@@ -311,16 +400,13 @@ export async function platformSetUserPassword(
   );
   if (updErr) return fail("Could not set the password.");
 
-  await svc.from("admin_audit_log").insert({
-    org_id: null,
-    actor_id: actor.id,
-    actor_kind: "platform",
-    action: "platform.user_password_set",
-    target_user_id: parsed.data.userId,
-    target_email: target.user.email ?? null,
-    metadata: {},
-  });
-  revalidatePath("/admin/users");
+  await auditTemporaryPasswordChange(
+    svc,
+    actor.id,
+    target.user,
+    "platform.user_password_set",
+    confirmEmail,
+  );
   return ok();
 }
 

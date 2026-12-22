@@ -30,6 +30,7 @@ import {
   type CacheCellValue,
 } from "@/lib/boards/cache";
 import { isStatusValueComplete } from "@/lib/boards/overdue";
+import { COMPLETED_SUBITEM_PERCENT } from "@/lib/boards/rollup";
 import { celebrateStatusEdit } from "@/components/ui/done-burst";
 import { useIsCellEditing } from "./editing-store";
 import {
@@ -70,8 +71,9 @@ function statusOptionChanged(prev: unknown, next: unknown): boolean {
 export const EditableCell = memo(function EditableCell({
   item,
   column,
-  value,
+  value: storedValue,
   controls,
+  complete = false,
   overdue = false,
   dependents,
   surface,
@@ -81,6 +83,8 @@ export const EditableCell = memo(function EditableCell({
   column: Column;
   value: CacheCellValue["value"];
   controls: EditableCellControls;
+  /** The board's Work tracking status determines completed subitems' progress. */
+  complete?: boolean;
   /** Date cells only: past-due + incomplete (see @/lib/boards/overdue). */
   overdue?: boolean;
   /** Priority cells only: direct dependents of the item — see @/lib/boards/priority. */
@@ -91,7 +95,10 @@ export const EditableCell = memo(function EditableCell({
   align?: "center" | "start";
 }) {
   const { setEditing, setCell, clearCellValue, members } = controls;
-  const readOnly = !controls.canEdit;
+  const autoPercent =
+    column.kind === "percent" && item.parent_id != null && complete;
+  const value = autoPercent ? COMPLETED_SUBITEM_PERCENT : storedValue;
+  const readOnly = !controls.canEdit || autoPercent;
   // Per-cell subscription (see ./editing-store): the ~300 cells that are NOT
   // being edited select a stable `false` and never re-render on a click.
   // A viewer's cell is never in edit mode, whatever the store says.
@@ -313,6 +320,11 @@ export const EditableCell = memo(function EditableCell({
         role="group"
         tabIndex={0}
         aria-label={accessibleName}
+        title={
+          autoPercent
+            ? "Completed subitems show 100% until reopened"
+            : undefined
+        }
         className={`focus-visible:ring-ring relative flex h-full items-center truncate px-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset ${cellAlign}`}
       >
         <CellRenderer

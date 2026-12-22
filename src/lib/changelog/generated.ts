@@ -4,6 +4,20 @@ import type { ChangelogEntry } from "./types";
 // Do not edit by hand. CI (develop) fails if this file drifts from git history.
 export const GENERATED: ChangelogEntry[] = [
   {
+    date: "2026-12-22",
+    kind: "new",
+    title: "Sign in with a temporary password",
+    description:
+      "Platform administrators can now help you get started if your confirmation email never arrives. Choose your own password at first sign-in.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "fixed",
+    title: "Collapsed tasks keep their due date",
+    description:
+      "Completed subtasks show 100% automatically. The main task averages all subtasks, counting blank progress on unfinished work as 0%.",
+  },
+  {
     date: "2026-12-21",
     kind: "improved",
     title: "A new Monolith icon",

@@ -3,13 +3,14 @@ import {
   platformDeactivateUser,
   platformReactivateUser,
   platformResetUserPassword,
+  platformCreateUser,
   platformSetUserPassword,
   platformDeleteUser,
   platformApproveUser,
   platformRejectUser,
 } from "./actions";
 
-import type { ActionResult } from "@/lib/actions/result";
+import { fail, type ActionResult } from "@/lib/actions/result";
 
 /**
  * Async server-action wrappers for ban/unban, callable from the client
@@ -35,11 +36,24 @@ export async function resetUserPasswordAction(
   return platformResetUserPassword({ userId });
 }
 
+export async function createUserAction(data: FormData): Promise<ActionResult> {
+  if (!(data instanceof FormData)) return fail("Invalid input.");
+  return platformCreateUser({
+    email: data.get("email"),
+    password: data.get("password"),
+  });
+}
+
 export async function setUserPasswordAction(
   userId: string,
-  password: string,
+  data: FormData,
 ): Promise<ActionResult> {
-  return platformSetUserPassword({ userId, password });
+  if (!(data instanceof FormData)) return fail("Invalid input.");
+  return platformSetUserPassword({
+    userId,
+    password: data.get("password"),
+    verifiedEmail: data.get("verifiedEmail") ?? undefined,
+  });
 }
 
 export async function deleteUserAction(userId: string): Promise<ActionResult> {

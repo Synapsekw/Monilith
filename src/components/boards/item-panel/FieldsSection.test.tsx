@@ -130,6 +130,30 @@ beforeEach(() => {
 });
 
 describe("FieldsSection", () => {
+  it("shows the status-derived 100% for a completed subitem only", async () => {
+    const { qc } = renderSection();
+    const cache = makeCache();
+    cache.board.work_status_column_id = STATUS;
+    cache.board.work_done_option_ids = ["opt-doing"];
+    cache.columns.push({
+      ...cache.columns[2],
+      id: "pct",
+      name: "Progress",
+      kind: "percent",
+    });
+    qc.setQueryData(boardKey(BOARD), cache);
+    expect(
+      await screen.findByRole("button", { name: "Ship it Progress" }),
+    ).toHaveTextContent(/^$/);
+    qc.setQueryData(boardKey(BOARD), {
+      ...cache,
+      items: [{ ...cache.items[0], parent_id: OTHER_ITEM }, cache.items[1]],
+    });
+    expect(
+      await screen.findByRole("group", { name: "Ship it Progress" }),
+    ).toHaveTextContent("100%");
+  });
+
   it("lists every board column with this item's own value", () => {
     renderSection();
     const list = screen.getByRole("heading", { name: /fields/i }).parentElement!

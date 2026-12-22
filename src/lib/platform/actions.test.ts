@@ -11,13 +11,14 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 const getUserById = vi.fn();
+const createUser = vi.fn();
 const updateUserById = vi.fn();
 const deleteUser = vi.fn();
 const svcInsert = vi.fn();
 const svcUpsert = vi.fn();
 vi.mock("@/lib/supabase/service", () => ({
   createServiceClient: () => ({
-    auth: { admin: { getUserById, updateUserById, deleteUser } },
+    auth: { admin: { createUser, getUserById, updateUserById, deleteUser } },
     from: () => ({ insert: svcInsert, upsert: svcUpsert }),
   }),
 }));
@@ -31,6 +32,7 @@ vi.mock("next/cache", () => ({
 }));
 
 import {
+  platformCreateUser,
   platformResetUserPassword,
   platformSetUserPassword,
   platformDeleteUser,
@@ -48,13 +50,22 @@ beforeEach(() => {
   resetPasswordForEmail.mockReset().mockResolvedValue({ error: null });
   getUserById.mockReset().mockResolvedValue({
     data: {
-      user: { id: target, email: "t@example.com", app_metadata: { x: 1 } },
+      user: {
+        id: target,
+        email: "t@example.com",
+        email_confirmed_at: "2026-10-12",
+        app_metadata: { x: 1 },
+      },
     },
     error: null,
   });
   updateUserById
     .mockReset()
     .mockResolvedValue({ data: { user: {} }, error: null });
+  createUser.mockReset().mockResolvedValue({
+    data: { user: { id: target, email: "t@example.com" } },
+    error: null,
+  });
   deleteUser.mockReset().mockResolvedValue({ error: null });
   svcInsert.mockReset().mockResolvedValue({ error: null });
   svcUpsert.mockReset().mockResolvedValue({ error: null });
@@ -95,7 +106,143 @@ describe("platformResetUserPassword", () => {
   });
 });
 
+describe("platformCreateUser", () => {
+  const input = { email: " T@Example.com ", password: " temporary 1 " };
+
+  it("creates a confirmed, approved account with a temporary password, without accepting arbitrary privileges", async () => {
+    const result = await platformCreateUser({
+      ...input,
+      role: "owner",
+      app_metadata: { must_change_password: false },
+    });
+    expect(result).toEqual({ ok: true, data: undefined });
+    expect(createUser).toHaveBeenCalledWith({
+      email: "t@example.com",
+      password: " temporary 1 ",
+      email_confirm: true,
+      app_metadata: { must_change_password: true, pre_approved: true },
+    });
+    expect(svcInsert).toHaveBeenCalledWith({
+      org_id: null,
+      actor_id: actor,
+      actor_kind: "platform",
+      action: "platform.user_created",
+      target_user_id: target,
+      target_email: "t@example.com",
+      metadata: { email_confirmed: true },
+    });
+    expect(resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+
+  it.each([{ email: "bad" }, { password: "short" }, { password: "        " }])(
+    "rejects invalid input %o before contacting auth",
+    async (invalid) => {
+      expect((await platformCreateUser({ ...input, ...invalid })).ok).toBe(
+        false,
+      );
+      expect(createUser).not.toHaveBeenCalled();
+    },
+  );
+
+  it("denies signed-out callers, non-admins and admins awaiting a password change", async () => {
+    getUser.mockResolvedValueOnce({ data: { user: null } });
+    expect((await platformCreateUser(input)).ok).toBe(false);
+    isPlatformAdmin.mockResolvedValueOnce(false);
+    expect((await platformCreateUser(input)).ok).toBe(false);
+    getUser.mockResolvedValueOnce({
+      data: {
+        user: { id: actor, app_metadata: { must_change_password: true } },
+      },
+    });
+    expect((await platformCreateUser(input)).ok).toBe(false);
+    expect(createUser).not.toHaveBeenCalled();
+    expect(svcInsert).not.toHaveBeenCalled();
+  });
+
+  it.each(["email_exists", "user_already_exists"])(
+    "never overwrites an existing account on %s",
+    async (code) => {
+      createUser.mockResolvedValue({
+        data: { user: null },
+        error: { code, message: input.password },
+      });
+      expect(await platformCreateUser(input)).toEqual({
+        ok: false,
+        error: expect.stringMatching(/already.*temporary password/i),
+      });
+      expect(updateUserById).not.toHaveBeenCalled();
+      expect(svcInsert).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not return provider details or audit an unsuccessful creation", async () => {
+    createUser.mockResolvedValue({
+      data: { user: null },
+      error: { message: input.password },
+    });
+    const result = await platformCreateUser(input);
+    expect(result.ok).toBe(false);
+    expect(JSON.stringify(result)).not.toContain(input.password);
+    expect(svcInsert).not.toHaveBeenCalled();
+  });
+});
+
 describe("platformSetUserPassword", () => {
+  it("denies non-admin confirmation before reading the target", async () => {
+    isPlatformAdmin.mockResolvedValue(false);
+    const result = await platformSetUserPassword({
+      userId: target,
+      password: "new temporary",
+      verifiedEmail: "t@example.com",
+    });
+    expect(result.ok).toBe(false);
+    expect(getUserById).not.toHaveBeenCalled();
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
+  const unconfirmed = {
+    id: target,
+    email: "t@example.com",
+    app_metadata: { x: 1 },
+  };
+  const input = { userId: target, password: "new temporary" };
+
+  it("only confirms an unconfirmed email when the admin explicitly verifies that address", async () => {
+    getUserById.mockResolvedValue({ data: { user: unconfirmed }, error: null });
+    for (const verifiedEmail of [undefined, "other@example.com"]) {
+      expect(
+        (await platformSetUserPassword({ ...input, verifiedEmail })).ok,
+      ).toBe(false);
+    }
+    expect(updateUserById).not.toHaveBeenCalled();
+    expect(svcInsert).not.toHaveBeenCalled();
+    expect(
+      (
+        await platformSetUserPassword({
+          ...input,
+          verifiedEmail: "t@example.com",
+        })
+      ).ok,
+    ).toBe(true);
+    expect(updateUserById).toHaveBeenCalledWith(target, {
+      password: input.password,
+      email_confirm: true,
+      app_metadata: { x: 1, must_change_password: true },
+    });
+    expect(svcInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ metadata: { email_confirmed: true } }),
+    );
+    expect(svcUpsert).not.toHaveBeenCalled();
+  });
+
+  it("does not change a different email, even if it has since been confirmed", async () => {
+    const result = await platformSetUserPassword({
+      ...input,
+      verifiedEmail: "other@example.com",
+    });
+    expect(result.ok).toBe(false);
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
   it("rejects a too-short password before any service call", async () => {
     const r = await platformSetUserPassword({
       userId: target,

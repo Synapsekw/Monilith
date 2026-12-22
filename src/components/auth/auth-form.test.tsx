@@ -77,6 +77,18 @@ describe("AuthForm", () => {
 });
 
 describe("AuthForm — next carrying", () => {
+  it("gives a fallback if signup mail never arrives without promising delivery", async () => {
+    signUp.mockResolvedValue({ success: "check-email" });
+    render(<AuthForm mode="signup" />);
+    await userEvent.type(screen.getByLabelText(/organization name/i), "Acme");
+    await userEvent.type(screen.getByLabelText(/email/i), "new@example.com");
+    await userEvent.type(screen.getByLabelText(/password/i), "longenough1");
+    await userEvent.click(
+      screen.getByRole("button", { name: /create account/i }),
+    );
+    expect(await screen.findByText(/administrator/i)).toBeInTheDocument();
+    expect(screen.queryByText(/we sent/i)).toBeNull();
+  });
   beforeEach(() => {
     signIn.mockReset().mockResolvedValue({});
     signUp.mockReset().mockResolvedValue({});

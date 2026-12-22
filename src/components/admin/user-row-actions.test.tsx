@@ -36,8 +36,7 @@ vi.mock("@/lib/platform/search-action", () => ({
   deactivateUserAction: (id: string) => deactivateUserAction(id),
   reactivateUserAction: (id: string) => reactivateUserAction(id),
   resetUserPasswordAction: (id: string) => resetUserPasswordAction(id),
-  setUserPasswordAction: (id: string, pw: string) =>
-    setUserPasswordAction(id, pw),
+  setUserPasswordAction,
   deleteUserAction: (id: string) => deleteUserAction(id),
   approveUserAction: (id: string) => approveUserAction(id),
 }));
@@ -67,6 +66,44 @@ async function pick(label: RegExp, banned = false) {
 }
 
 beforeEach(() => vi.clearAllMocks());
+
+describe("temporary password", () => {
+  it.each([false, true])(
+    "only sends an explicitly verified address (checked=%s)",
+    async (checked) => {
+      setUserPasswordAction.mockResolvedValue({ ok: true });
+      const admin = userEvent.setup();
+      renderRow(false, "pending");
+      await admin.click(screen.getByRole("button", { name: "User actions" }));
+      await admin.click(
+        await screen.findByRole("menuitem", {
+          name: /set temporary password/i,
+        }),
+      );
+      const password = await screen.findByLabelText("Temporary password");
+      expect(password).toHaveAttribute("type", "password");
+      expect(screen.getByRole("dialog")).toHaveTextContent(/approve/i);
+      await admin.type(password, "safe temporary");
+      const checkbox = screen.getByRole("checkbox");
+      expect(checkbox).not.toBeChecked();
+      if (checked) await admin.click(checkbox);
+      await admin.click(screen.getByRole("button", { name: "Set password" }));
+      await waitFor(() =>
+        expect(setUserPasswordAction).toHaveBeenCalledWith(
+          USER,
+          expect.any(FormData),
+        ),
+      );
+      const [, data] = setUserPasswordAction.mock.calls[0];
+      expect(data.get("password")).toBe("safe temporary");
+      expect(data.get("verifiedEmail")).toBe(
+        checked ? "ada@example.com" : null,
+      );
+      expect(approveUserAction).not.toHaveBeenCalled();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    },
+  );
+});
 
 /**
  * The defect this guards: the three menu-only actions (reset email, suspend,

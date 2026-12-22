@@ -8,6 +8,7 @@ import { PercentBar } from "@/components/boards/cells";
 // DateCell this rollup mirrors and the rest of the board date formatters.
 function fmt(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", {
+    timeZone: "UTC",
     month: "short",
     day: "numeric",
   });

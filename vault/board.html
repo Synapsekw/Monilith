@@ -12,7 +12,7 @@
 <script type="application/json" id="board-data">
 {
   "schema": 2,
-  "updated": "2026-11-16 16:48",
+  "updated": "2026-12-22 14:49",
   "product": {
     "kicker": "MONOLITH · WORK OS",
     "thesis": "One Work OS with Monday's colour-coded board experience as the foundation, ClickUp's depth underneath it, and Asana's planning layer on top — multi-tenant from the first migration, dark-first, and now agent-operable end to end.",
@@ -134,21 +134,21 @@
     "stages": [
       {
         "name": "develop",
-        "value": "7199237b",
+        "value": "e7813b9a",
         "tone": "warn",
-        "note": "Ahead of main: twelve fix branches after a review of PR #152. View-only access is read-only everywhere, folder sharing needs board ownership, the invite path works end to end, guests see only who they work with, connected apps expire when unused, one rule for done and overdue, item panel fields, Today row actions, folder KPI drill-down. Awaiting a promotion PR."
+        "note": "Admin account creation and the parent task fixes are ready for release checks."
       },
       {
         "name": "main",
-        "value": "c86df099",
+        "value": "8ebe19d2",
         "tone": "ok",
-        "note": "PR #152 merged 2026-11-15: folder invites, the command center Tower, Today on My Work, the dense board table, MCP connector fixes."
+        "note": "PR #157 merged on 2026-12-21 with Assembly icons and Mac downloads."
       },
       {
         "name": "production",
         "value": "www.monolith.works",
-        "tone": "ok",
-        "note": "Running PR #152. Seven newer migrations are already live on the database; the matching screens arrive with the next promotion."
+        "tone": "warn",
+        "note": "Signup mail hit the default sender limit. The admin fallback needs a manual release."
       }
     ],
     "gates": [
@@ -169,7 +169,7 @@
         "name": "test",
         "value": "pass",
         "tone": "ok",
-        "note": "Green on every 2026-11-16 merge (finish-task gates); 15,272 passed at the last one.",
+        "note": "240 focused tests passed. Both temporary password journeys reached onboarding in Chromium with mock Auth.",
         "label": "test"
       },
       {
@@ -189,8 +189,16 @@
   },
   "next": [
     {
-      "title": "Promote develop: two fix waves are waiting",
-      "why": "Twelve branches from the 2026-11-16 review are merged and gated. After promotion the owner sets the Supabase invite email template and the /auth/confirm redirect. Owed browser checks: the invite email, a guest account, a view-only account, a connected app after a revoked session.",
+      "title": "Set up a verified email sender",
+      "why": "Supabase blocked four signup requests at the two-message hourly limit. Configure custom SMTP and retest delivery to an external mailbox.",
+      "tags": [
+        "auth",
+        "critical"
+      ]
+    },
+    {
+      "title": "Verify collapsed tasks before release",
+      "why": "Check that a task keeps its deadline and shows 50% when one of two subtasks is done and the other has no percentage.",
       "tags": [
         "owner",
         "before promote",
@@ -511,14 +519,13 @@
   ],
   "worktrees": [],
   "session": {
-    "id": "2026-11-16-1648-feature-review-and-two-fix-waves",
-    "when": "2026-11-16 16:48",
-    "title": "Feature review and two fix waves",
+    "id": "2026-12-22-1449-admin-user-access",
+    "when": "2026-12-22 14:49",
+    "title": "Admin user creation and confirmation email limits",
     "bullets": [
-      "A review of PR #152 found a view-only-to-editor escalation through folder sharing; it is closed on the live database.",
-      "Twelve branches merged: read-only for viewers, invite landing, guest roster, connected-app expiry, one overdue rule, item panel fields, Today actions, folder drill-down.",
-      "Largest folder: overdue 762 to 402 under the one rule; its attention list held 567 rows and showed 100.",
-      "Seven migrations live on DEV after rolled-back dry runs. Merged to develop; not live until promotion."
+      "Platform admins can create approved users with a temporary password.",
+      "Existing signups can get help without changing their approval status.",
+      "Users choose their own password on first sign-in."
     ]
   }
 }

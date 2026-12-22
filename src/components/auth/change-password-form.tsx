@@ -1,13 +1,13 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
-import { useForm, type UseFormRegisterReturn } from "react-hook-form";
+import { startTransition, useActionState } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, KeyRound, Loader2 } from "lucide-react";
+import { KeyRound, Loader2 } from "lucide-react";
 import { changeOwnPassword } from "@/app/auth/actions";
 import type { AuthState } from "@/app/auth/actions";
 import { Button } from "@/components/ui/button";
-import { FieldStatus, useFieldStatus } from "@/components/ui/field-status";
+import { PasswordField } from "./password-field";
 import {
   Card,
   CardContent,
@@ -15,14 +15,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
 import { Kicker } from "@/components/ui/kicker";
-import { Label } from "@/components/ui/label";
+
 import { useRestoreFocusAfterPending } from "@/lib/hooks/use-restore-focus-after-pending";
 import {
   type ChangePasswordInput,
@@ -30,58 +24,6 @@ import {
 } from "@/lib/validations/auth";
 
 const initialState: AuthState = {};
-
-/**
- * A password input with its own reveal/hide toggle. Each instance owns its
- * visibility, so revealing one field never exposes another. The icon button is
- * labelled per field (`Show/Hide <label>`) for screen readers.
- */
-function PasswordField({
-  id,
-  label,
-  placeholder,
-  registration,
-  error,
-}: {
-  id: string;
-  label: string;
-  placeholder: string;
-  registration: UseFormRegisterReturn;
-  error?: string;
-}) {
-  const [visible, setVisible] = useState(false);
-  // Ties the validation message to this field's input as its accessible
-  // description — the reveal toggle beside it is a separate control and must
-  // not inherit the error.
-  const status = useFieldStatus(error);
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <InputGroup>
-        <InputGroupInput
-          id={id}
-          type={visible ? "text" : "password"}
-          autoComplete="new-password"
-          placeholder={placeholder}
-          {...status.controlProps}
-          {...registration}
-        />
-        <InputGroupAddon align="inline-end">
-          <InputGroupButton
-            type="button"
-            size="icon-xs"
-            aria-label={visible ? `Hide ${label}` : `Show ${label}`}
-            aria-pressed={visible}
-            onClick={() => setVisible((v) => !v)}
-          >
-            {visible ? <EyeOff /> : <Eye />}
-          </InputGroupButton>
-        </InputGroupAddon>
-      </InputGroup>
-      <FieldStatus field={status} />
-    </div>
-  );
-}
 
 /**
  * `forced` (default) — the admin-set-temporary-password path (app_metadata

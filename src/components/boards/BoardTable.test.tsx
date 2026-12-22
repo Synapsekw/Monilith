@@ -29,6 +29,13 @@ import { BoardViewPrefsProvider } from "@/lib/boards/view-prefs-context";
 import { EMPTY_BOARD_VIEW_PREFS } from "@/lib/validations/view-prefs";
 import { BoardIntelligenceProvider } from "@/lib/boards/intelligence/context";
 import { localTodayISO } from "@/lib/boards/overdue";
+import type { BoardPayload, BoardCellValue } from "@/lib/boards/queries";
+import {
+  insertColumn,
+  removeCellValue,
+  upsertCellValue,
+} from "@/lib/boards/cache";
+import { patchBoardCache } from "@/lib/boards/use-board-cache";
 import { NAME_FREEZE_RULE } from "@/components/boards/SummaryRow";
 import { useEditingCell } from "@/components/boards/table/editing-store";
 
@@ -736,7 +743,7 @@ describe("BoardTable add-subitem hover button", () => {
   });
 });
 
-function rollupPayload() {
+function rollupPayload(): BoardPayload {
   return {
     board: { id: "b1", org_id: "o1", name: "Board", name_column_width: null },
     groups: [
@@ -808,7 +815,7 @@ function rollupPayload() {
     ],
     dependencies: [],
     views: [],
-  } as never;
+  } as unknown as BoardPayload;
 }
 
 function twoItemsPayload() {
@@ -893,6 +900,141 @@ describe("BoardTable item row — Quiet Grid (no vertical rules)", () => {
 });
 
 describe("BoardTable rollup", () => {
+  function cell(
+    item_id: string,
+    column_id: string,
+    value: BoardCellValue["value"],
+  ) {
+    return { item_id, column_id, value, updated_at: "2026-01-01T00:00:00Z" };
+  }
+
+  function renderTrackedParent(cells: BoardCellValue[], customDone = false) {
+    const payload = rollupPayload();
+    const base = payload.columns[0];
+    payload.columns = [
+      { ...base, id: "due", name: "Due date", kind: "date" },
+      {
+        ...base,
+        id: "status",
+        name: "Status",
+        kind: "status",
+        position: 1,
+        settings: {
+          options: [
+            { id: "done", label: "Completed", color: "#00c875" },
+            { id: "accepted", label: "Accepted", color: "#0073ea" },
+          ],
+        },
+      },
+    ];
+    if (customDone) {
+      payload.board.work_status_column_id = "status";
+      payload.board.work_done_option_ids = ["accepted"];
+    }
+    payload.cellValues = cells;
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <BoardTable payload={payload} selectedViewId="v1" />
+      </QueryClientProvider>,
+    );
+    return {
+      addPercent: () =>
+        patchBoardCache(client, "b1", (cache) =>
+          insertColumn(cache, {
+            ...base,
+            id: "pct",
+            name: "Progress",
+            kind: "percent",
+            position: 2,
+          }),
+        ),
+      setStatus: (id: string, optionId: string) =>
+        patchBoardCache(client, "b1", (cache) =>
+          upsertCellValue(cache, cell(id, "status", { optionId })),
+        ),
+      clearDue: () =>
+        patchBoardCache(client, "b1", (cache) =>
+          removeCellValue(cache, "p1", "due"),
+        ),
+    };
+  }
+
+  it("keeps the parent's due date on collapse and falls back to the child range when cleared", async () => {
+    const { clearDue } = renderTrackedParent([
+      cell("p1", "due", { date: "2020-04-18" }),
+      cell("s1", "due", { date: "2020-04-02" }),
+      cell("s2", "due", { date: "2020-04-25" }),
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Expand Epic" }));
+    expect(screen.getByLabelText("Epic Due date")).toHaveTextContent(
+      "Apr 18, 2020",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Collapse Epic" }));
+    expect(screen.getByLabelText("Overdue")).toHaveTextContent("Apr 18, 2020");
+    expect(screen.queryByText(/Apr 2 – Apr 25/)).toBeNull();
+    clearDue();
+    expect(await screen.findByText("Apr 2 – Apr 25")).toBeInTheDocument();
+  });
+
+  it("uses the end of the parent's own range as the due date", () => {
+    renderTrackedParent([
+      cell("p1", "due", { date: "2020-04-10", end: "2020-04-18" }),
+      cell("s1", "due", { date: "2020-04-02" }),
+    ]);
+    expect(screen.getByText("Apr 18, 2020")).toBeInTheDocument();
+  });
+
+  it("counts existing completed subitems on adding Percent and includes blank siblings at zero", async () => {
+    const { addPercent, setStatus } = renderTrackedParent([
+      cell("s1", "status", { optionId: "done" }),
+    ]);
+    addPercent();
+    expect(
+      await screen.findByRole("progressbar", { name: "50%" }),
+    ).toBeInTheDocument();
+    setStatus("s2", "done");
+    expect(
+      await screen.findByRole("progressbar", { name: "100%" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Expand Epic" }));
+    expect(screen.getByLabelText("Design Progress")).toHaveTextContent("100%");
+    expect(screen.getByLabelText("Build Progress")).toHaveTextContent("100%");
+  });
+
+  it("respects custom done options and restores manual progress when a subitem reopens", async () => {
+    const { addPercent, setStatus } = renderTrackedParent(
+      [
+        cell("p1", "pct", { percent: 90 }),
+        cell("s1", "status", { optionId: "accepted" }),
+        cell("s1", "pct", { percent: 20 }),
+        cell("s2", "status", { optionId: "done" }),
+        cell("s2", "pct", { percent: 40 }),
+      ],
+      true,
+    );
+    addPercent();
+    expect(
+      await screen.findByRole("progressbar", { name: "70%" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Expand Epic" }));
+    expect(screen.getByLabelText("Epic Progress")).toHaveTextContent("90%");
+    expect(screen.getByLabelText("Design Progress")).toHaveTextContent("100%");
+    expect(screen.getByLabelText("Design Progress")).not.toHaveAttribute(
+      "role",
+      "button",
+    );
+    expect(screen.getByLabelText("Build Progress")).toHaveTextContent("40%");
+    setStatus("s1", "done");
+    expect(
+      await screen.findByRole("button", { name: "Design Progress" }),
+    ).toHaveTextContent("20%");
+    fireEvent.click(screen.getByRole("button", { name: "Collapse Epic" }));
+    expect(
+      screen.getByRole("progressbar", { name: "30%" }),
+    ).toBeInTheDocument();
+  });
+
   it("shows a summed rollup on the collapsed parent and the children on expand", () => {
     const qc = new QueryClient();
     render(
