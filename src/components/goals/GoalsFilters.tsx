@@ -1,6 +1,7 @@
-import { NativeSelect, SearchField } from "@/components/planning/fields";
+import { SearchField } from "@/components/planning/fields";
 import { FilterChip } from "@/components/planning/FilterChip";
 import { PLAN_HEALTH } from "@/components/planning/health";
+import { Select } from "@/components/ui/select";
 import { memberLabel } from "@/lib/ui/member-label";
 import type { GoalFilters, GoalSort } from "@/lib/goals/view";
 import type { GoalNode, GoalStatus, RowOwner } from "@/lib/goals/types";
@@ -59,7 +60,7 @@ export function GoalsFilters({
         ))}
       </div>
       <div className="flex min-w-0 items-center gap-2 lg:ml-auto">
-        <NativeSelect
+        <Select
           aria-label="Owner"
           className="w-40"
           value={filters.owner}
@@ -71,8 +72,8 @@ export function GoalsFilters({
               {memberLabel(m)}
             </option>
           ))}
-        </NativeSelect>
-        <NativeSelect
+        </Select>
+        <Select
           aria-label="Sort by"
           className="w-34"
           value={sort}
@@ -83,7 +84,7 @@ export function GoalsFilters({
               {SORT_LABEL[k]}
             </option>
           ))}
-        </NativeSelect>
+        </Select>
       </div>
     </div>
   );

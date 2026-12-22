@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Eye, Pencil } from "lucide-react";
-import { NativeSelect } from "@/components/planning/fields";
 import { PaceBar } from "@/components/planning/PaceBar";
 import { PersonAvatar } from "@/components/planning/PersonAvatar";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { formatDay } from "@/lib/planning/pace";
 import {
   boardProgress,
@@ -194,7 +194,7 @@ export function PortfolioBoards({
         </table>
       </div>
       <div className="flex flex-col gap-2.5 @4xl:hidden">
-        <NativeSelect
+        <Select
           aria-label="Sort boards by"
           className="w-36 self-end"
           value={sort}
@@ -205,7 +205,7 @@ export function PortfolioBoards({
               {s.label}
             </option>
           ))}
-        </NativeSelect>
+        </Select>
         <ul className="flex flex-col gap-2.5">
           {list.map((r) => (
             <li

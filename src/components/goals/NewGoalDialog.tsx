@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
-import { NativeSelect, PlanningField } from "@/components/planning/fields";
+import { PlanningField } from "@/components/planning/fields";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { FieldStatus, useFieldStatus } from "@/components/ui/field-status";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import {
   createGoal,
   getStatusColumnsForBoard,
@@ -300,7 +301,7 @@ export function NewGoalDialog({
               label="Board"
               hint="You can link more boards after creating the goal."
             >
-              <NativeSelect
+              <Select
                 id={`${prefix}-board`}
                 value={form.boardId}
                 onChange={set("boardId")}
@@ -311,7 +312,7 @@ export function NewGoalDialog({
                     {b.name}
                   </option>
                 ))}
-              </NativeSelect>
+              </Select>
             </PlanningField>
           ) : null}
           {form.mode === "auto_subgoals" ? (
@@ -346,7 +347,7 @@ export function NewGoalDialog({
           </div>
 
           <PlanningField id={`${prefix}-owner`} label="Owner">
-            <NativeSelect
+            <Select
               id={`${prefix}-owner`}
               value={form.ownerId}
               onChange={set("ownerId")}
@@ -359,7 +360,7 @@ export function NewGoalDialog({
                   {memberLabel(m)}
                 </option>
               ))}
-            </NativeSelect>
+            </Select>
           </PlanningField>
 
           <DialogFooter>

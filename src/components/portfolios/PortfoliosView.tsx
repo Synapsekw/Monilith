@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { NativeSelect, SearchField } from "@/components/planning/fields";
+import { SearchField } from "@/components/planning/fields";
 import { PaceLegend } from "@/components/planning/PaceBar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { Select } from "@/components/ui/select";
 import { setUrlParams } from "@/lib/planning/url-state";
 import {
   PORTFOLIO_SORTS,
@@ -117,7 +118,7 @@ export function PortfoliosView({
                     value={q}
                     onChange={search}
                   />
-                  <NativeSelect
+                  <Select
                     aria-label="Sort by"
                     className="w-34 sm:ml-auto"
                     value={sort}
@@ -135,7 +136,7 @@ export function PortfoliosView({
                         {SORT_LABEL[s]}
                       </option>
                     ))}
-                  </NativeSelect>
+                  </Select>
                 </div>
               </>
             ) : null}

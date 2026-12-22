@@ -41,7 +41,7 @@ export type MyWorkGroup = {
   items: MyWorkItem[];
 };
 
-const BUCKET_LABEL: Record<MyWorkBucket, string> = {
+export const BUCKET_LABEL: Record<MyWorkBucket, string> = {
   overdue: "Overdue",
   // "Due today", not "Today": the block above the list is the one "Today" on
   // this page (what to do first); this bucket is only the items due today.
@@ -137,14 +137,4 @@ export function bucketMyWork(
     groups.push({ bucket, label: BUCKET_LABEL[bucket], items: list });
   }
   return groups;
-}
-
-/** The first dated item the person owns; supported items never count. */
-export function nextOwnedDue(
-  groups: readonly MyWorkGroup[],
-): MyWorkItem | undefined {
-  return groups
-    .filter((g) => g.bucket !== "supporting")
-    .flatMap((g) => g.items)
-    .find((i) => i.dueDate !== null);
 }

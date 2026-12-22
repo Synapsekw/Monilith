@@ -41,7 +41,7 @@ export async function markFocusItemDone(input: {
 export async function setFocusItemDueDate(input: {
   itemId: string;
   dueDate: string;
-}): Promise<ActionResult<{ dueDate: string }>> {
+}): Promise<ActionResult<{ dueDate: string | null }>> {
   const parsed = dueSchema.safeParse(input);
   if (!parsed.success)
     return fail(parsed.error.issues[0]?.message ?? "Invalid");

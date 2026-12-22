@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { DoneMappingFields } from "@/components/goals/DoneMappingFields";
-import { NativeSelect } from "@/components/planning/fields";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { getStatusColumnsForBoard, setGoalLinks } from "@/lib/goals/actions";
 import {
   defaultDoneOptionIds,
@@ -194,8 +194,9 @@ export function GoalLinksEditor({
       ) : null}
       {addable.length > 0 ? (
         <div className="flex items-center gap-2">
-          <NativeSelect
+          <Select
             aria-label="Add a board"
+            className="flex-1"
             value={addBoard}
             onChange={(e) => setAddBoard(e.target.value)}
           >
@@ -205,7 +206,7 @@ export function GoalLinksEditor({
                 {b.name}
               </option>
             ))}
-          </NativeSelect>
+          </Select>
           <Button
             type="button"
             size="sm"

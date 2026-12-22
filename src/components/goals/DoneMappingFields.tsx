@@ -2,10 +2,8 @@
 
 import type { StatusColumn } from "@/lib/portfolios/queries";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-
-const SELECT_CLASS =
-  "border-input bg-transparent focus-visible:border-ring focus-visible:ring-ring/50 h-8 w-full min-w-0 rounded-lg border pointer-coarse:min-h-11 pointer-coarse:text-base px-2.5 text-sm transition-colors outline-none focus-visible:ring-3 disabled:opacity-50 dark:bg-input/30";
 
 export type DoneMappingFieldsProps = {
   idPrefix: string;
@@ -45,9 +43,8 @@ export function DoneMappingFields({
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={selectId}>Completion status</Label>
-      <select
+      <Select
         id={selectId}
-        className={SELECT_CLASS}
         value={doneColumnId ?? ""}
         onChange={(e) =>
           onColumnChange(e.target.value === "" ? null : e.target.value)
@@ -59,7 +56,7 @@ export function DoneMappingFields({
             {c.name}
           </option>
         ))}
-      </select>
+      </Select>
 
       {activeColumn ? (
         <fieldset className="mt-1 flex min-w-0 flex-col gap-1.5">

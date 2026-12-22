@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PLAN_HEALTH } from "@/components/planning/health";
-import { NativeSelect, PlanningField } from "@/components/planning/fields";
+import { PlanningField } from "@/components/planning/fields";
 import { FieldStatus, useFieldStatus } from "@/components/ui/field-status";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select } from "@/components/ui/select";
 import { updatePortfolioPlacement } from "@/lib/portfolios/actions";
 import { automaticHealth } from "@/lib/portfolios/view";
 import { memberLabel, UNKNOWN_MEMBER } from "@/lib/ui/member-label";
@@ -131,7 +132,7 @@ export function BoardEditor({
               : "Follows pace and overdue items."
           }
         >
-          <NativeSelect
+          <Select
             id="board-health"
             {...errorProps("health")}
             value={now.healthOverride ?? ""}
@@ -150,7 +151,7 @@ export function BoardEditor({
                 {PLAN_HEALTH[h].label}
               </option>
             ))}
-          </NativeSelect>
+          </Select>
         </PlanningField>
         {errorText("health")}
       </div>
@@ -172,7 +173,7 @@ export function BoardEditor({
       <div className="flex flex-col gap-1.5">
         <div className="grid grid-cols-2 gap-3">
           <PlanningField id="board-owner" label="Owner">
-            <NativeSelect
+            <Select
               id="board-owner"
               {...errorProps("owner")}
               value={now.ownerUserId ?? ""}
@@ -191,10 +192,10 @@ export function BoardEditor({
                   {memberLabel(m)}
                 </option>
               ))}
-            </NativeSelect>
+            </Select>
           </PlanningField>
           <PlanningField id="board-priority" label="Priority">
-            <NativeSelect
+            <Select
               id="board-priority"
               {...errorProps("priority")}
               value={now.priority ?? ""}
@@ -210,7 +211,7 @@ export function BoardEditor({
                   {PRIORITY_LABEL[p]}
                 </option>
               ))}
-            </NativeSelect>
+            </Select>
           </PlanningField>
           <PlanningField id="board-budget" label="Budget">
             <Input

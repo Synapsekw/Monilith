@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { NativeSelect, PlanningField } from "@/components/planning/fields";
+import { PlanningField } from "@/components/planning/fields";
 import { FieldStatus, useFieldStatus } from "@/components/ui/field-status";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select } from "@/components/ui/select";
 import { updateGoal } from "@/lib/goals/actions";
 import { GOAL_STATUS_LABEL } from "@/lib/goals/view";
 import { memberLabel, UNKNOWN_MEMBER } from "@/lib/ui/member-label";
@@ -202,7 +203,7 @@ export function GoalEditor({
       <div className="flex flex-col gap-1.5">
         <div className="grid grid-cols-2 gap-3">
           <PlanningField id="edit-status" label="Status">
-            <NativeSelect
+            <Select
               id="edit-status"
               {...errorProps("status")}
               value={goal.status}
@@ -215,10 +216,10 @@ export function GoalEditor({
                   {GOAL_STATUS_LABEL[s]}
                 </option>
               ))}
-            </NativeSelect>
+            </Select>
           </PlanningField>
           <PlanningField id="edit-owner" label="Owner">
-            <NativeSelect
+            <Select
               id="edit-owner"
               {...errorProps("ownerId")}
               // The list holds the active organisation's people. Handing a goal
@@ -242,7 +243,7 @@ export function GoalEditor({
                     </option>
                   ))
                 : null}
-            </NativeSelect>
+            </Select>
           </PlanningField>
         </div>
         {errorText("status", "ownerId")}

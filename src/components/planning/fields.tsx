@@ -1,24 +1,8 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-
-/** Native select in the same recipe as `<Input>`. */
-export function NativeSelect({
-  className,
-  ...props
-}: ComponentProps<"select">) {
-  return (
-    <select
-      className={cn(
-        "border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive dark:bg-input/30 h-8 w-full min-w-0 rounded-lg border bg-transparent px-2.5 text-base transition-colors outline-none focus-visible:ring-3 disabled:opacity-50 md:text-sm pointer-coarse:h-11",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
 
 /** Label, control and an optional hint (wire `hintId` into aria-describedby). */
 export function PlanningField({
@@ -73,7 +57,7 @@ export function SearchField({
         autoComplete="off"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="pl-8 pointer-coarse:h-11"
+        className="pl-8 text-ellipsis pointer-coarse:h-11"
       />
     </div>
   );
