@@ -6,6 +6,13 @@ export const GENERATED: ChangelogEntry[] = [
   {
     date: "2026-12-22",
     kind: "fixed",
+    title: "Board selection toolbar",
+    description:
+      "Move to, Delete and the other selection actions stay visible and clickable when Board Total is pinned.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "fixed",
     title: "Folder visibility after joining an organization",
     description:
       "Members and guests see folders they create or receive through sharing. Sharing one board shows its folder and keeps the other boards private.",
