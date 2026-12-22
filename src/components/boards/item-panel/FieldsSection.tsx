@@ -12,7 +12,7 @@ import {
   boardWorkRule,
   isDueColumn,
   isOverdue,
-  isStatusValueComplete,
+  workStatusOf,
   localTodayISO,
 } from "@/lib/boards/overdue";
 import { useLoadedBoardCache } from "@/lib/boards/use-board-cache";
@@ -143,7 +143,7 @@ export function FieldsSection({
     setRelationLinks: mutations.setRelationLinks,
   };
 
-  const complete = isStatusValueComplete(
+  const workStatus = workStatusOf(
     workRule.statusColumn
       ? (valueByColumn.get(workRule.statusColumn.id) ?? null)
       : null,
@@ -188,13 +188,13 @@ export function FieldsSection({
                     column={column}
                     value={value}
                     controls={controls}
-                    complete={complete}
+                    workStatus={workStatus}
                     surface="panel"
                     align="start"
                     overdue={
                       isDueColumn(workRule, column.id) &&
                       isOverdue(value, todayISO) &&
-                      !complete
+                      workStatus !== "done"
                     }
                     dependents={
                       column.kind === "priority" ? dependents : undefined

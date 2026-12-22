@@ -130,6 +130,38 @@ beforeEach(() => {
 });
 
 describe("FieldsSection", () => {
+  it("keeps Not Started at zero in Fields and allows replacing progress after starting", async () => {
+    const { qc } = renderSection();
+    const user = userEvent.setup();
+    const cache = makeCache();
+    cache.items[0].parent_id = OTHER_ITEM;
+    cache.columns[1].settings = {
+      options: [
+        { id: "opt-doing", label: "In progress", color: "#fdab3d" },
+        { id: "opt-wait", label: "Not started", color: "#c4c4c4" },
+      ],
+    };
+    cache.columns[2].kind = "percent";
+    cache.cellValues[2].value = { percent: 35 };
+    cache.cellValues[1].value = { optionId: "opt-wait" };
+    qc.setQueryData(boardKey(BOARD), cache);
+    expect(
+      await screen.findByRole("group", { name: "Ship it Points" }),
+    ).toHaveTextContent("0%");
+    await user.click(screen.getByLabelText("Ship it Status"));
+    await user.click(
+      await screen.findByRole("option", { name: "In progress" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Ship it Points" }),
+    );
+    await user.keyboard("55{Enter}");
+    await waitFor(() =>
+      expect(screen.getByLabelText("Ship it Points")).toHaveTextContent("55%"),
+    );
+    expect(actions.upsertCell).toHaveBeenCalledTimes(2);
+  });
+
   it("shows the status-derived 100% for a completed subitem only", async () => {
     const { qc } = renderSection();
     const cache = makeCache();

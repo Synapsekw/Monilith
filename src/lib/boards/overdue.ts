@@ -58,25 +58,25 @@ export function boardWorkRule<T extends RuleColumn>(
   return resolveWorkRule(columns, board);
 }
 
-/**
- * Complete ⇔ `value` (the item's cell in the rule's status column) holds a
- * done option: a configured done option, or, with none configured, one whose
- * label looks done ("Done", "Completed", "Cancelled"; not "Incomplete").
- * O(1): callers pass the cell they already hold.
- */
-export function isStatusValueComplete(
+type StatusRule = Pick<
+  WorkRule<Pick<CacheColumn, "settings">>,
+  "statusColumn" | "doneOptionIds"
+>;
+
+export type WorkStatus = "done" | "not-started" | "open" | null;
+
+/** Resolve the row's status once for both overdue and progress. A missing
+ * status leaves manual progress alone, unlike an explicit Not Started. */
+export function workStatusOf(
   value: unknown,
-  rule: Pick<
-    WorkRule<Pick<CacheColumn, "settings">>,
-    "statusColumn" | "doneOptionIds"
-  > | null,
-): boolean {
-  if (!rule?.statusColumn) return false;
+  rule: StatusRule | null,
+): WorkStatus {
+  if (!rule?.statusColumn) return null;
   const optionId =
     typeof value === "object" && value !== null
       ? (value as { optionId?: string | null }).optionId
       : null;
-  if (!optionId) return false;
+  if (!optionId) return null;
   const options =
     (
       rule.statusColumn.settings as {
@@ -86,7 +86,19 @@ export function isStatusValueComplete(
   const option = Array.isArray(options)
     ? options.find((o) => o.id === optionId)
     : undefined;
-  return isDoneOption(rule, optionId, option?.label ?? null);
+  if (isDoneOption(rule, optionId, option?.label ?? null)) return "done";
+  if (typeof option?.label !== "string") return null;
+  return /^not[\s_-]*started$/i.test(option.label.trim())
+    ? "not-started"
+    : "open";
+}
+
+/** A configured done option takes precedence over the label guess. */
+export function isStatusValueComplete(
+  value: unknown,
+  rule: StatusRule | null,
+): boolean {
+  return workStatusOf(value, rule) === "done";
 }
 
 /**

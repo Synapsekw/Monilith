@@ -17,6 +17,7 @@ import {
   within,
 } from "@testing-library/react";
 import { useBoardSelection } from "@/stores/board-selection";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BoardTable } from "./BoardTable";
 import {
@@ -71,7 +72,9 @@ const reorderItem = vi.fn();
 const updateColumnSettings = vi.fn();
 const resizeColumn = vi.fn();
 const resetColumnWidths = vi.fn();
+const upsertCell = vi.fn();
 vi.mock("@/lib/boards/actions", () => ({
+  upsertCell: (...a: unknown[]) => upsertCell(...a),
   createGroup: (...a: unknown[]) => createGroup(...a),
   updateGroupColor: (...a: unknown[]) => updateGroupColor(...a),
   deleteGroup: (...a: unknown[]) => deleteGroup(...a),
@@ -214,6 +217,7 @@ beforeEach(() => {
   updateColumnSettings.mockReset();
   resizeColumn.mockReset();
   resetColumnWidths.mockReset();
+  upsertCell.mockReset().mockResolvedValue({ ok: true });
   sensorsSentinel = null;
   dndContextProps.length = 0;
 });
@@ -923,6 +927,8 @@ describe("BoardTable rollup", () => {
           options: [
             { id: "done", label: "Completed", color: "#00c875" },
             { id: "accepted", label: "Accepted", color: "#0073ea" },
+            { id: "working", label: "In Progress", color: "#0073ea" },
+            { id: "start", label: "Not Started", color: "#c4c4c4" },
           ],
         },
       },
@@ -1000,6 +1006,93 @@ describe("BoardTable rollup", () => {
     fireEvent.click(screen.getByRole("button", { name: "Expand Epic" }));
     expect(screen.getByLabelText("Design Progress")).toHaveTextContent("100%");
     expect(screen.getByLabelText("Build Progress")).toHaveTextContent("100%");
+  });
+
+  it("keeps Not Started at zero in rows and averages, then allows manual progress again", async () => {
+    const { addPercent, setStatus } = renderTrackedParent([
+      cell("s1", "status", { optionId: "done" }),
+      cell("s2", "status", { optionId: "start" }),
+      cell("s2", "pct", { percent: 60 }),
+      cell("p1", "status", { optionId: "start" }),
+      cell("p1", "pct", { percent: 15 }),
+    ]);
+    addPercent();
+    expect(
+      await screen.findByRole("progressbar", { name: "50%" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Expand Epic" }));
+    expect(
+      screen.getByRole("group", { name: "Epic Progress" }),
+    ).toHaveTextContent("0%");
+    expect(
+      screen.getByRole("group", { name: "Build Progress" }),
+    ).toHaveTextContent("0%");
+    setStatus("s2", "working");
+    expect(
+      await screen.findByRole("button", { name: "Build Progress" }),
+    ).toHaveTextContent("60%");
+    expect(upsertCell).not.toHaveBeenCalled();
+  });
+
+  it("starts a blank In Progress cell at an editable zero and saves on blur", async () => {
+    const { addPercent } = renderTrackedParent([
+      cell("s1", "status", { optionId: "working" }),
+    ]);
+    addPercent();
+    fireEvent.click(screen.getByRole("button", { name: "Expand Epic" }));
+    const progress = await screen.findByRole("button", {
+      name: "Design Progress",
+    });
+    expect(progress).toHaveTextContent("0%");
+    fireEvent.click(progress);
+    const input = screen.getByRole("spinbutton");
+    fireEvent.change(input, { target: { value: "36" } });
+    fireEvent.blur(input);
+    await waitFor(() =>
+      expect(screen.getByLabelText("Design Progress")).toHaveTextContent("36%"),
+    );
+    expect(upsertCell).toHaveBeenCalledWith({
+      itemId: "s1",
+      columnId: "pct",
+      value: { percent: 36 },
+    });
+  });
+
+  it("replaces an existing percentage by typing and updates the collapsed average", async () => {
+    const user = userEvent.setup();
+    const { addPercent } = renderTrackedParent([
+      cell("s1", "status", { optionId: "working" }),
+      cell("s1", "pct", { percent: 20 }),
+      cell("s2", "status", { optionId: "done" }),
+    ]);
+    addPercent();
+    await user.click(screen.getByRole("button", { name: "Expand Epic" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Design Progress" }),
+    );
+    await user.keyboard("46{Enter}");
+    await waitFor(() =>
+      expect(screen.getByLabelText("Design Progress")).toHaveTextContent("46%"),
+    );
+    expect(upsertCell).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Collapse Epic" }));
+    expect(
+      screen.getByRole("progressbar", { name: "73%" }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens the subtasks from their collapsed percentage without writing the average", async () => {
+    const { addPercent } = renderTrackedParent([
+      cell("s1", "status", { optionId: "working" }),
+      cell("s2", "status", { optionId: "done" }),
+    ]);
+    addPercent();
+    fireEvent.click(await screen.findByRole("progressbar", { name: "50%" }));
+    expect(
+      screen.getByRole("button", { name: "Design Progress" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Build Progress")).toHaveTextContent("100%");
+    expect(upsertCell).not.toHaveBeenCalled();
   });
 
   it("respects custom done options and restores manual progress when a subitem reopens", async () => {

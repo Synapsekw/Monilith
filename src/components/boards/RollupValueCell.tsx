@@ -9,11 +9,11 @@ import type { Column, Item } from "@/lib/boards/queries";
 import {
   dueISO,
   isDueColumn,
-  isStatusValueComplete,
+  workStatusOf,
   type BoardWorkRule,
 } from "@/lib/boards/overdue";
 import {
-  COMPLETED_SUBITEM_PERCENT,
+  fixedPercent,
   isTextualKind,
   rollupCell,
   rollupTimeTracking,
@@ -51,6 +51,8 @@ export function RollupValueCell({
   cache: BoardCache;
   nowMs: number;
   parent?: {
+    name: string;
+    expand?: () => void;
     value: CacheCellValue["value"];
     workRule: BoardWorkRule;
     overdue: boolean;
@@ -148,25 +150,34 @@ export function RollupValueCell({
     if (!rule?.statusColumn) return value;
     // Every tracked subitem counts, even before anyone fills the new column.
     const status = cellMap.get(cellKey(c.id, rule.statusColumn.id));
-    return isStatusValueComplete(status, rule)
-      ? COMPLETED_SUBITEM_PERCENT
-      : (value ?? { percent: 0 });
+    const percent = fixedPercent(workStatusOf(status, rule), true);
+    return percent === null ? (value ?? { percent: 0 }) : { percent };
   });
   const settings = (col.settings ?? {}) as {
     options?: Parameters<typeof rollupCell>[2];
     currency?: string;
   };
-  return (
-    <div className={CELL_CLASS}>
-      <RollupCell
-        result={rollupCell(
-          col.kind,
-          values,
-          settings.options,
-          settings.currency,
-        )}
-        currencySettings={col.settings}
-      />
-    </div>
+  const result = rollupCell(
+    col.kind,
+    values,
+    settings.options,
+    settings.currency,
   );
+  const summary = (
+    <RollupCell result={result} currencySettings={col.settings} />
+  );
+  if (result.kind === "percent" && parent?.expand) {
+    return (
+      <button
+        type="button"
+        className={`${CELL_CLASS} hover:bg-state-hover focus-visible:ring-ring cursor-pointer focus-visible:ring-2 focus-visible:ring-inset`}
+        title="Expand to edit subtask progress"
+        aria-label={`Expand ${parent.name} to edit subtask progress (${result.average}% average)`}
+        onClick={parent.expand}
+      >
+        {summary}
+      </button>
+    );
+  }
+  return <div className={CELL_CLASS}>{summary}</div>;
 }
