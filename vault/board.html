@@ -12,7 +12,7 @@
 <script type="application/json" id="board-data">
 {
   "schema": 2,
-  "updated": "2026-12-22 14:33",
+  "updated": "2026-12-22 14:49",
   "product": {
     "kicker": "MONOLITH · WORK OS",
     "thesis": "One Work OS with Monday's colour-coded board experience as the foundation, ClickUp's depth underneath it, and Asana's planning layer on top — multi-tenant from the first migration, dark-first, and now agent-operable end to end.",
@@ -134,9 +134,9 @@
     "stages": [
       {
         "name": "develop",
-        "value": "954352b4",
+        "value": "e7813b9a",
         "tone": "warn",
-        "note": "Parent deadlines and status-based subtask progress are ready for the next release."
+        "note": "Admin account creation and the parent task fixes are ready for release checks."
       },
       {
         "name": "main",
@@ -147,8 +147,8 @@
       {
         "name": "production",
         "value": "www.monolith.works",
-        "tone": "ok",
-        "note": "The parent task fix needs a manual release from main. No migration is needed."
+        "tone": "warn",
+        "note": "Signup mail hit the default sender limit. The admin fallback needs a manual release."
       }
     ],
     "gates": [
@@ -169,7 +169,7 @@
         "name": "test",
         "value": "pass",
         "tone": "ok",
-        "note": "184 focused tests passed, including the parent task and Fields panel regressions.",
+        "note": "240 focused tests passed. Both temporary password journeys reached onboarding in Chromium with mock Auth.",
         "label": "test"
       },
       {
@@ -188,6 +188,14 @@
     ]
   },
   "next": [
+    {
+      "title": "Set up a verified email sender",
+      "why": "Supabase blocked four signup requests at the two-message hourly limit. Configure custom SMTP and retest delivery to an external mailbox.",
+      "tags": [
+        "auth",
+        "critical"
+      ]
+    },
     {
       "title": "Verify collapsed tasks before release",
       "why": "Check that a task keeps its deadline and shows 50% when one of two subtasks is done and the other has no percentage.",
@@ -511,13 +519,13 @@
   ],
   "worktrees": [],
   "session": {
-    "id": "2026-12-22-1433-parent-task-rollups",
-    "when": "2026-12-22 14:33",
-    "title": "Parent task deadlines and subtask progress",
+    "id": "2026-12-22-1449-admin-user-access",
+    "when": "2026-12-22 14:49",
+    "title": "Admin user creation and confirmation email limits",
     "bullets": [
-      "Collapsed tasks keep their own deadline and overdue indicator.",
-      "Completed subtasks show 100% even if Percent was added later.",
-      "Blank progress on open subtasks counts as zero. Reopening restores any saved percentage."
+      "Platform admins can create approved users with a temporary password.",
+      "Existing signups can get help without changing their approval status.",
+      "Users choose their own password on first sign-in."
     ]
   }
 }
