@@ -53,7 +53,7 @@ export function WorkloadGridSkeleton() {
           <tbody>
             {rows.map((_, r) => (
               <tr key={r}>
-                <td className="bg-background sticky left-0 z-10 w-56 min-w-56 border-r border-b px-4 py-2">
+                <td className="bg-surface sticky left-0 z-10 w-56 min-w-56 border-r border-b px-4 py-2">
                   <Skeleton className="h-4 w-36" />
                 </td>
                 {weeks.map((_, c) => (

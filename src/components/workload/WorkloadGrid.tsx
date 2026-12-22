@@ -367,7 +367,7 @@ export function WorkloadGrid({
                 <tr key={row.userId ?? "__unassigned"} className="group">
                   <td
                     className={cn(
-                      "bg-background group-hover:bg-state-hover/20 sticky left-0 z-10 w-56 min-w-56 border-r border-b px-4 py-2",
+                      "bg-surface group-hover:bg-state-hover/20 sticky left-0 z-10 w-56 min-w-56 border-r border-b px-4 py-2",
                       isUnassigned && "bg-surface-muted/40",
                     )}
                   >

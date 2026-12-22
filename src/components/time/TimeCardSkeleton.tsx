@@ -57,7 +57,7 @@ export function TimeCardSkeleton() {
           <tbody>
             {rows.map((_, r) => (
               <tr key={r}>
-                <td className="bg-background sticky left-0 z-10 w-64 min-w-64 border-r border-b px-4 py-1.5">
+                <td className="bg-surface sticky left-0 z-10 w-64 min-w-64 border-r border-b px-4 py-1.5">
                   <Skeleton className="h-4 w-40" />
                 </td>
                 {days.map((_, c) => (

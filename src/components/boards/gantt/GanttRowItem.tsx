@@ -356,7 +356,7 @@ export function GanttRowItem({
       {/* Sticky name label */}
       <div
         className={cn(
-          "bg-background sticky left-0 z-10 flex shrink-0 items-center border-r pr-2",
+          "bg-surface sticky left-0 z-10 flex shrink-0 items-center border-r pr-2",
           depth > 0 && "bg-surface-sunken",
         )}
         style={{ width: labelW, paddingLeft: 16 + depth * 16 }}

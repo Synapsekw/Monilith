@@ -348,11 +348,11 @@ export function GanttCanvas({
         >
           <div className="inline-block min-w-full">
             {/* Sticky header row */}
-            <div className="prism-timeline bg-background sticky top-0 z-20 flex border-b">
+            <div className="prism-timeline bg-surface sticky top-0 z-20 flex border-b">
               {/* Name rail header */}
               <div
                 data-testid="gantt-rail-header"
-                className="bg-background hover:border-border-hover sticky left-0 z-10 flex shrink-0 items-center border-r px-4 py-2.5"
+                className="bg-surface hover:border-border-hover sticky left-0 z-10 flex shrink-0 items-center border-r px-4 py-2.5"
                 style={{ width: labelW }}
               >
                 <Kicker>Item</Kicker>
