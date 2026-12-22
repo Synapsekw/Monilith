@@ -5,6 +5,13 @@ import type { ChangelogEntry } from "./types";
 export const GENERATED: ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    kind: "new",
+    title: "Monolith for Windows",
+    description:
+      "Download the unsigned Windows x64 preview alongside the Mac app. Get manual updates from Help → Download Updates.",
+  },
+  {
+    date: "2026-12-22",
     kind: "fixed",
     title: "Edit progress on active tasks",
     description:
