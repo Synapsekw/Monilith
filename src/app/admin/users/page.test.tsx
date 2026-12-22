@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createUserAction } from "@/lib/platform/search-action";
 
 const { searchUsers, listPendingAccounts, countPendingAccounts } = vi.hoisted(
   () => ({
@@ -19,6 +21,7 @@ vi.mock("@/lib/platform/queries", () => ({
 // pending-accounts.test.tsx. Here only the router and the wrappers are stubbed.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/platform/search-action", () => ({
+  createUserAction: vi.fn(),
   approveUserAction: vi.fn(),
   rejectUserAction: vi.fn(),
 }));
@@ -72,6 +75,64 @@ beforeEach(() => {
 });
 
 describe("/admin/users", () => {
+  it("creates an approved account only after verifying the email and clears the password on close", async () => {
+    stubSearch({});
+    vi.mocked(createUserAction).mockResolvedValue({
+      ok: true,
+      data: undefined,
+    });
+    const admin = userEvent.setup();
+    await renderPage();
+    const open = screen.getByRole("button", { name: "Create user" });
+    await admin.click(open);
+    const dialog = within(screen.getByRole("dialog"));
+    const password = dialog.getByLabelText("Temporary password");
+    expect(password).toHaveAttribute("type", "password");
+    await admin.type(dialog.getByLabelText("Email"), "new@example.com");
+    await admin.type(password, "test password");
+    const submit = dialog.getByRole("button", { name: "Create user" });
+    expect(submit).toBeDisabled();
+    await admin.click(dialog.getByRole("checkbox"));
+    await admin.click(submit);
+    await waitFor(() =>
+      expect(createUserAction).toHaveBeenCalledWith(expect.any(FormData)),
+    );
+    const [data] = vi.mocked(createUserAction).mock.calls[0];
+    expect(data.get("email")).toBe("new@example.com");
+    expect(data.get("password")).toBe("test password");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await admin.click(open);
+    expect(screen.getByLabelText("Temporary password")).toHaveValue("");
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+  });
+
+  it("keeps a duplicate error in the dialog and forgets credentials on cancel", async () => {
+    stubSearch({});
+    vi.mocked(createUserAction).mockResolvedValue({
+      ok: false,
+      error: "Account already exists.",
+    });
+    const admin = userEvent.setup();
+    await renderPage();
+    const open = screen.getByRole("button", { name: "Create user" });
+    await admin.click(open);
+    const dialog = within(screen.getByRole("dialog"));
+    await admin.type(dialog.getByLabelText("Email"), "ada@example.com");
+    await admin.type(
+      dialog.getByLabelText("Temporary password"),
+      "test password",
+    );
+    await admin.click(dialog.getByRole("checkbox"));
+    await admin.click(dialog.getByRole("button", { name: "Create user" }));
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "Account already exists.",
+    );
+    await admin.click(dialog.getByRole("button", { name: "Cancel" }));
+    await admin.click(open);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByLabelText("Temporary password")).toHaveValue("");
+  });
+
   it("paginates people and lists system/test accounts separately", async () => {
     stubSearch({ people, system: fixtures });
     await renderPage();

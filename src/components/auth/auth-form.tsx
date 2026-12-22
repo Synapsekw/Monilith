@@ -88,8 +88,9 @@ export function AuthForm({ mode, footer, initialError, next }: AuthFormProps) {
           <CheckCircle2 className="text-primary mb-1 size-8" />
           <CardTitle>Check your email</CardTitle>
           <CardDescription>
-            We sent a confirmation link to your inbox. Click it to finish
-            setting up your account.
+            Open the confirmation link to finish signing up. If it doesn’t
+            arrive, check your spam folder or ask your platform administrator
+            for a temporary password.
           </CardDescription>
         </CardHeader>
       </Card>

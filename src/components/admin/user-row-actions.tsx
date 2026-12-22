@@ -8,11 +8,11 @@ import {
   deactivateUserAction,
   reactivateUserAction,
   resetUserPasswordAction,
-  setUserPasswordAction,
   deleteUserAction,
   approveUserAction,
 } from "@/lib/platform/search-action";
 import type { ApprovalStatus } from "@/lib/platform/queries";
+import { TemporaryPasswordDialog } from "./temporary-password-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -52,15 +52,9 @@ export function UserRowActions({
   const [error, setError] = useState<string | null>(null);
   const [pwOpen, setPwOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
-  const [password, setPassword] = useState("");
   const [confirmEmail, setConfirmEmail] = useState("");
-  // One `error` state, but two dialogs — and only one is ever mounted, so each
-  // gets its own id/description pair rather than sharing one element id.
-  const pwStatus = useFieldStatus(error);
   const delStatus = useFieldStatus(error);
 
-  /** For the two DIALOG actions: the dialog is on screen, so its message goes
-   *  to the field it belongs to via `useFieldStatus`. */
   const run = (fn: () => Promise<ActionResult>, onOk?: () => void) =>
     start(async () => {
       setError(null);
@@ -126,14 +120,7 @@ export function UserRowActions({
           >
             Send password reset email
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={(e) => {
-              e.preventDefault();
-              setError(null);
-              setPassword("");
-              setPwOpen(true);
-            }}
-          >
+          <DropdownMenuItem onSelect={() => setPwOpen(true)}>
             Set temporary password…
           </DropdownMenuItem>
           <DropdownMenuSeparator />
@@ -165,51 +152,12 @@ export function UserRowActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {/* Set temporary password */}
-      <Dialog open={pwOpen} onOpenChange={setPwOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Set temporary password</DialogTitle>
-            <DialogDescription>
-              {email} will be required to choose a new password at next login.
-            </DialogDescription>
-          </DialogHeader>
-          <input
-            type="text"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="New password (min 8 characters)"
-            aria-label="New temporary password"
-            {...pwStatus.controlProps}
-            className="bg-surface focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
-          />
-          {error && (
-            <p {...pwStatus.messageProps} className="text-destructive text-xs">
-              {error}
-            </p>
-          )}
-          <DialogFooter>
-            <Button
-              variant="ghost"
-              onClick={() => setPwOpen(false)}
-              disabled={pending}
-            >
-              Cancel
-            </Button>
-            <Button
-              disabled={pending || password.length < 8}
-              onClick={() =>
-                run(
-                  () => setUserPasswordAction(userId, password),
-                  () => setPwOpen(false),
-                )
-              }
-            >
-              Set password
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {pwOpen && (
+        <TemporaryPasswordDialog
+          target={{ userId, email, approvalStatus }}
+          onClose={() => setPwOpen(false)}
+        />
+      )}
 
       {/* Hard delete */}
       <Dialog open={delOpen} onOpenChange={setDelOpen}>

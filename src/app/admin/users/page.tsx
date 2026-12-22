@@ -8,6 +8,7 @@ import {
 import { Pager } from "@/components/platform/pager";
 import { USER_ROW_GRID, UserRow } from "@/components/admin/user-row";
 import { PendingAccounts } from "@/components/admin/pending-accounts";
+import { CreateUserDialog } from "@/components/admin/temporary-password-dialog";
 import { Kicker } from "@/components/ui/kicker";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -51,6 +52,7 @@ export default async function AdminUsers({
         kicker="Platform"
         title="Users"
         description="Every user across all organizations."
+        actions={<CreateUserDialog />}
       />
 
       <Form action="/admin/users" className="flex gap-2">
