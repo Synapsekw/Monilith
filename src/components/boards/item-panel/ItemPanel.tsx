@@ -3,7 +3,6 @@
 import { memo, useState } from "react";
 import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
-import { Kicker } from "@/components/ui/kicker";
 import {
   Sheet,
   SheetContent,
@@ -24,6 +23,7 @@ import { ItemViewersBar } from "@/components/boards/presence/ItemViewersBar";
 import { ActivityTab } from "./ActivityTab";
 import { UpdatesTab } from "./UpdatesTab";
 import { FilesTab } from "./FilesTab";
+import { ItemGroupLabel, ItemSummary } from "./ItemSummary";
 import {
   CreatedByCell,
   CreatedAtCell,
@@ -195,7 +195,13 @@ function ItemPanelInner({
   return (
     <Sheet open={!!itemId} onOpenChange={(o) => !o && onClose()}>
       <SheetContent
-        className="bg-surface"
+        className="bg-surface focus:outline-none"
+        // Focus the panel, not its first tab: a focus ring on Fields next to
+        // the selected Updates tab reads as two selected tabs.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
         onEscapeKeyDown={(event) => {
           // Radix listens in capture phase. Let Escape dismiss the open
           // suggestion list before it can dismiss the containing sheet.
@@ -207,11 +213,9 @@ function ItemPanelInner({
         }}
       >
         <SheetHeader>
-          <Kicker index="ITEM" className="block">
-            Details
-          </Kicker>
-          <div className="flex items-center justify-between gap-3">
-            <SheetTitle className="text-lg font-extrabold">
+          {itemId ? <ItemGroupLabel itemId={itemId} boardId={boardId} /> : null}
+          <div className="flex items-start justify-between gap-3 pr-6">
+            <SheetTitle className="min-w-0 text-2xl font-bold tracking-tight text-balance break-words">
               {itemName}
             </SheetTitle>
             <ItemViewersBar itemId={itemId} />
@@ -241,10 +245,18 @@ function ItemPanelInner({
           </SheetDescription>
         </SheetHeader>
 
+        {itemId ? (
+          <ItemSummary
+            itemId={itemId}
+            boardId={boardId}
+            members={cellMembers}
+          />
+        ) : null}
+
         <div
           role="tablist"
           aria-label="Item panel sections"
-          className="flex gap-1"
+          className="flex gap-1 border-b"
         >
           {(["fields", "updates", "activity", "files"] as const).map((t) => (
             <button
@@ -253,10 +265,10 @@ function ItemPanelInner({
               aria-selected={tab === t}
               onClick={() => select({ itemId, tab: t })}
               className={cn(
-                "focus-visible:ring-ring ease-keystone rounded-full border px-3 py-1.5 text-sm capitalize transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
+                "focus-visible:ring-ring ease-keystone -mb-px border-b-2 px-3 py-2 text-sm capitalize transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
                 tab === t
-                  ? "bg-surface-muted border-border-bright text-foreground font-medium"
-                  : "text-muted-foreground hover:text-foreground hover:border-border border-transparent",
+                  ? "border-primary text-foreground font-medium"
+                  : "text-muted-foreground hover:text-foreground hover:border-border-hover border-transparent",
               )}
             >
               {t === "activity" ? "Activity Log" : t}

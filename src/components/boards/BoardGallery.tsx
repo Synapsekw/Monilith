@@ -16,7 +16,7 @@ export type BoardGalleryEntry = {
 export const BOARD_GRID_CLASS =
   "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3";
 
-const MAX_FACES = 3;
+const MAX_FACES = 2;
 
 /**
  * One card per board on `/boards`. Server-renderable. Without `stats` the cards
@@ -86,7 +86,7 @@ function Stats({ name, stats }: { name: string; stats: BoardCardStats }) {
         </div>
       )}
       <div className="flex min-h-6 items-center gap-2 text-xs">
-        <span className="text-muted-foreground tabular-nums">
+        <span className="text-muted-foreground whitespace-nowrap tabular-nums">
           {pct === null ? "No items yet" : `${done} of ${total} done`}
         </span>
         {overdue > 0 ? (

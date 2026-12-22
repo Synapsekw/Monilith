@@ -149,6 +149,12 @@ describe("ItemPanel tab polish", () => {
     expect(updates.className).toContain("transition-colors");
   });
 
+  it("opens with focus on the panel, so only the selected tab stands out", () => {
+    renderPanel(vi.fn(), "item-1");
+    expect(screen.getByRole("dialog")).toHaveFocus();
+    expect(screen.getByRole("tab", { name: /fields/i })).not.toHaveFocus();
+  });
+
   it("tab body is wrapped in the fade-in wrapper", () => {
     renderPanel(vi.fn(), "item-1");
     expect(document.querySelector(".animate-fadein")).toBeTruthy();

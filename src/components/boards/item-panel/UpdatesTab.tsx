@@ -176,7 +176,11 @@ export function UpdatesTab({
           Couldn&apos;t load updates. Reopen the item to try again.
         </EmptyState>
       ) : threadIsEmpty ? (
-        <EmptyState variant="inline">No updates yet for this item.</EmptyState>
+        <EmptyState variant="inline">
+          {canEdit
+            ? "No updates yet. Write the first one above."
+            : "No updates yet."}
+        </EmptyState>
       ) : (
         <ul className="flex flex-col gap-3">
           {posts?.map(({ update: u, spans }) => {
