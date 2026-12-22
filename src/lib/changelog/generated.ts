@@ -5,6 +5,20 @@ import type { ChangelogEntry } from "./types";
 export const GENERATED: ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    kind: "improved",
+    title: "Clear owners and planning dates",
+    description:
+      "Each board has one Owner, Support, Start and Due column, whatever the column order. Workload plans hours for owners, from start to due. Change the columns under Work tracking in the board menu.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "Supporting work in My Work",
+    description:
+      "Items you help with but don't own now sit in their own Supporting group, so the due groups in My Work hold only what you are accountable for.",
+  },
+  {
+    date: "2026-12-22",
     kind: "fixed",
     title: "Board selection toolbar",
     description:
