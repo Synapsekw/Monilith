@@ -59,7 +59,7 @@ describe("not-found pages", () => {
   it.each(cases)("%s renders a back link to %s", (_n, Comp, href) => {
     render(<Comp />);
     // The root page also carries the logo link ("Monolith home").
-    expect(screen.getByRole("link", { name: /^(go|back)\b/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /^(go|all)\b/i })).toHaveAttribute(
       "href",
       href,
     );
