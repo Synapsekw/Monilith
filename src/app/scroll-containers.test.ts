@@ -112,8 +112,8 @@ describe("page-region scrollers reserve the scrollbar gutter", () => {
     // into the layout shift it exists to prevent.
     const pairs: [string, string][] = [
       [
-        "src/components/goals/GoalTree.tsx",
-        "src/components/goals/GoalTreeSkeleton.tsx",
+        "src/components/goals/GoalsView.tsx",
+        "src/components/goals/GoalsSkeleton.tsx",
       ],
       [
         "src/app/(app)/my-work/page.tsx",

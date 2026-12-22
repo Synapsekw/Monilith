@@ -19,10 +19,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import {
-  DoneMappingFields,
-  defaultDoneOptionIds,
-} from "@/components/goals/DoneMappingFields";
+import { DoneMappingFields } from "@/components/goals/DoneMappingFields";
+import { defaultDoneOptionIds } from "@/lib/goals/default-link";
 import { FieldStatus, useFieldStatus } from "@/components/ui/field-status";
 import { useRestoreFocusAfterPending } from "@/lib/hooks/use-restore-focus-after-pending";
 

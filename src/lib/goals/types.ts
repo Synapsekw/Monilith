@@ -14,6 +14,7 @@ export interface RowOwner {
 /** A flat goal as loaded from the DB, camelCased for the client. */
 export interface GoalRow {
   id: string;
+  orgId: string;
   parentGoalId: string | null;
   name: string;
   description: string | null;
@@ -45,4 +46,6 @@ export interface GoalNode extends GoalRow {
   progress: number | null;
   autoHealth: GoalHealth | null;
   owner: RowOwner | null;
+  /** Done and total per linked board (auto_boards goals only). */
+  boardCounts?: { boardId: string; total: number; done: number }[];
 }

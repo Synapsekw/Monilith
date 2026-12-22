@@ -4,6 +4,7 @@ import type { GoalNode } from "./types";
 export function goalNode(over: Partial<GoalNode> = {}): GoalNode {
   return {
     id: "g1",
+    orgId: "o1",
     parentGoalId: null,
     name: "Goal",
     description: null,

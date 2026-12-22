@@ -16,6 +16,7 @@ export type { StatusColumn } from "@/lib/portfolios/queries";
 
 type GoalDbRow = {
   id: string;
+  org_id: string;
   parent_goal_id: string | null;
   name: string;
   description: string | null;
@@ -36,6 +37,7 @@ type GoalDbRow = {
 function toGoalRow(r: GoalDbRow): GoalRow {
   return {
     id: r.id,
+    orgId: r.org_id,
     parentGoalId: r.parent_goal_id,
     name: r.name,
     description: r.description,
@@ -98,7 +100,7 @@ export async function getGoalOwners(): Promise<Map<string, RowOwner>> {
 }
 
 const GOAL_COLUMNS =
-  "id, parent_goal_id, name, description, owner_id, workspace_id, progress_mode, status, start_value, current_value, target_value, unit, percent, start_date, due_date, position";
+  "id, org_id, parent_goal_id, name, description, owner_id, workspace_id, progress_mode, status, start_value, current_value, target_value, unit, percent, start_date, due_date, position";
 
 /**
  * Client-injected core: goals SELECT + goals_rollup() RPC → assembled tree.
@@ -129,11 +131,22 @@ export async function getGoalsTreeCore(
   const base = supabase.from("goals").select(GOAL_COLUMNS);
   const scoped = ctx.orgId ? base.eq("org_id", ctx.orgId) : base;
 
-  const [{ data: goals }, { data: aggs }, owners] = await Promise.all([
+  const [
+    { data: goals, error: goalsError },
+    { data: aggs, error: aggsError },
+    owners,
+  ] = await Promise.all([
     scoped.order("position").limit(GOALS_LIMIT),
     supabase.rpc("goals_rollup"),
     ctx.owners,
   ]);
+
+  // An empty page would say "no goals yet" about goals that failed to load, and
+  // missing rollups would show board goals at no progress.
+  if (goalsError)
+    throw new Error(`Failed to load goals: ${goalsError.message}`);
+  if (aggsError)
+    throw new Error(`Failed to load goal progress: ${aggsError.message}`);
 
   const rows: GoalRow[] = (goals ?? []).map((g) => toGoalRow(g as GoalDbRow));
   const boardAggs: BoardAgg[] = (aggs ?? []).map((a) => ({
@@ -158,4 +171,9 @@ export async function getGoalsTree(): Promise<GoalNode[]> {
   const nowMs = Date.now();
   const supabase = await createClient();
   return getGoalsTreeCore(supabase, { owners: getGoalOwners(), nowMs });
+}
+
+/** The day the page is drawn for: the same UTC day the tree's health used. */
+export function goalsToday(): string {
+  return serverToday(Date.now());
 }

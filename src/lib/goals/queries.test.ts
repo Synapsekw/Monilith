@@ -181,3 +181,29 @@ describe("getGoalsTree owner resolution is not a serial stage", () => {
     );
   });
 });
+
+it.each(["goals", "rollup"] as const)(
+  "throws when the %s read fails, instead of showing no goals",
+  async (failing) => {
+    const error = { message: "timeout" };
+    const chain = {
+      order: () => chain,
+      limit: () =>
+        Promise.resolve(
+          failing === "goals"
+            ? { data: null, error }
+            : { data: [], error: null },
+        ),
+    };
+    const client = {
+      from: () => ({ select: () => chain }),
+      rpc: async () =>
+        failing === "rollup"
+          ? { data: null, error }
+          : { data: [], error: null },
+    } as never;
+    await expect(
+      getGoalsTreeCore(client, { owners: new Map(), nowMs: 0 }),
+    ).rejects.toThrow("timeout");
+  },
+);
