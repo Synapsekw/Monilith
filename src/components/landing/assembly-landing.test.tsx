@@ -44,7 +44,7 @@ describe("Assembly landing", () => {
       screen.getByRole("link", { name: /product updates/i }),
     ).toHaveAttribute("href", "/updates");
     expect(
-      screen.getByRole("link", { name: /mac and windows/i }),
+      screen.getByRole("link", { name: /Mac, Windows and iPad/ }),
     ).toHaveAttribute("href", "/download");
   });
 

@@ -1088,6 +1088,17 @@ html:has(.assembly-landing)::-webkit-scrollbar-thumb {
 .assembly-landing .footer-links a:hover {
   color: var(--accent);
 }
+@media (pointer: coarse) {
+  .assembly-landing .footer-links > div {
+    gap: 0;
+  }
+  .assembly-landing .footer-links a {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 44px;
+  }
+}
 .assembly-landing .footer-bottom {
   display: flex;
   justify-content: space-between;

@@ -19,6 +19,18 @@ function releases(windows: Response, mac = new Response(signedMac)) {
 }
 
 describe("Desktop settings page", () => {
+  it("keeps iPad setup available when both desktop feeds fail", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    render(await DesktopSettingsPage());
+    expect(screen.getAllByRole("status")).toHaveLength(2);
+    const ipad = screen.getByRole("region", { name: /iPad/ });
+    expect(ipad).toHaveTextContent(/Safari.*Share.*Add to Home Screen/);
+    expect(ipad).toHaveTextContent(/Open as Web App/);
+    expect(
+      screen.getByRole("heading", { name: "Desktop & iPad" }),
+    ).toBeVisible();
+  });
+
   it("separates the unsigned Windows preview from signed Mac downloads", async () => {
     releases(Response.json(preview));
     render(await DesktopSettingsPage());
