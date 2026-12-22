@@ -5,6 +5,34 @@ import type { ChangelogEntry } from "./types";
 export const GENERATED: ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    kind: "new",
+    title: "A page for all your boards",
+    description:
+      "Boards in the sidebar opens a card for each board with its progress, overdue items and people.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "See where an item stands",
+    description:
+      "Status, owner, due date and priority now sit at the top of an item, whichever tab you are on.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "Calmer boards on every screen",
+    description:
+      "Title, views and tools share one row, calendar entries take the colour of their status, empty Kanban columns fold away, and phones show full group names and statuses.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "Search reaches every page",
+    description:
+      "Press ⌘K to open any page, board or folder, with your recent ones on top.",
+  },
+  {
+    date: "2026-12-22",
     kind: "improved",
     title: "Clear owners and planning dates",
     description:
