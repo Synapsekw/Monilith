@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import {
   compareShellVersions,
   validateDesktopRelease,
@@ -38,3 +39,38 @@ export async function getDesktopRelease(): Promise<DesktopRelease | null> {
     return null;
   }
 }
+
+// The Windows preview has no updater. Its manifest supplies a version and
+// checksum only. Installer paths always come from this application.
+const windowsPreview = z.strictObject({
+  version: z.string().regex(/^(?:0|[1-9]\d{0,5})(?:\.(?:0|[1-9]\d{0,5})){2}$/),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/),
+});
+
+async function getWindowsPreview() {
+  try {
+    const res = await fetch(origin + "/windows-preview.json", {
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) return null;
+    const { version, sha256 } = windowsPreview.parse(await res.json());
+    return {
+      version,
+      sha256,
+      url: origin + "/Monolith-" + version + "-windows-x64.exe",
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getDesktopReleases() {
+  const [mac, windows] = await Promise.all([
+    getDesktopRelease(),
+    getWindowsPreview(),
+  ]);
+  return { mac, windows };
+}
+
+export type DesktopReleases = Awaited<ReturnType<typeof getDesktopReleases>>;

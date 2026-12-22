@@ -2,7 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 import { ArrowUpCircle, CheckCircle2 } from "lucide-react";
-import { getInstalledShellVersion } from "@/lib/desktop/bridge";
+import {
+  getInstalledShellVersion,
+  type DesktopPlatform,
+} from "@/lib/desktop/bridge";
 import { compareShellVersions } from "@/lib/desktop/release-contract";
 
 /**
@@ -23,7 +26,13 @@ import { compareShellVersions } from "@/lib/desktop/release-contract";
  *  stable — a new function each render would resubscribe on every render. */
 const subscribe = () => () => {};
 
-export function InstalledVersion({ latest }: { latest: string }) {
+export function InstalledVersion({
+  latest,
+  platform = "darwin",
+}: {
+  latest: string;
+  platform?: DesktopPlatform;
+}) {
   // `window` does not exist during SSR, so a render-time read would make the
   // server and client HTML disagree. useSyncExternalStore is the sanctioned
   // way to read a browser-only value: it takes a separate server snapshot
@@ -33,7 +42,7 @@ export function InstalledVersion({ latest }: { latest: string }) {
   // cannot loop.
   const installed = useSyncExternalStore(
     subscribe,
-    getInstalledShellVersion,
+    () => getInstalledShellVersion(platform),
     () => null,
   );
 

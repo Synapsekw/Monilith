@@ -29,16 +29,23 @@ export function getDesktopBridge(): DesktopBridge | null {
   return (window as { monolith?: DesktopBridge }).monolith ?? null;
 }
 
+export type DesktopPlatform = "darwin" | "win32";
+
 /**
- * The running shell's version, or null when it cannot be known: a browser, or a
- * shell old enough to predate the field.
+ * Report the running version only for the matching platform. A plain browser
+ * or a shell too old to expose a version has no version to compare.
  *
  * `"unknown"` is the preload's own fallback when the version failed to reach
  * it. It is mapped to null deliberately — showing a user "You're running
  * unknown" is worse than showing them nothing.
  */
-export function getInstalledShellVersion(): string | null {
-  const version = getDesktopBridge()?.version;
+export function getInstalledShellVersion(
+  platform: DesktopPlatform,
+): string | null {
+  const bridge = getDesktopBridge();
+  // Only Mac shells shipped before the bridge reported its platform.
+  if ((bridge?.platform ?? "darwin") !== platform) return null;
+  const version = bridge?.version;
   if (!version || version === "unknown") return null;
   return version;
 }
