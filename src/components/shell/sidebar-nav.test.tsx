@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { usePathname } from "next/navigation";
-import { PLANNING, SidebarNav } from "./sidebar-nav";
+import { PLANNING } from "./nav-links";
+import { SidebarNav } from "./sidebar-nav";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useUIStore } from "@/stores/ui";
 import { useCoarsePointer } from "@/lib/hooks/use-coarse-pointer";

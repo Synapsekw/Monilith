@@ -2,21 +2,25 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
-  FileText,
   FolderKanban,
-  LayoutDashboard,
   LayoutGrid,
   Monitor,
   Moon,
   Plus,
   Rows3,
+  Settings,
   Sun,
   Wand2,
 } from "lucide-react";
-import { AskAiMark } from "@/components/brand/ask-ai-mark";
+import {
+  FOOTER,
+  PLANNING,
+  TOP,
+  type NavLink,
+} from "@/components/shell/nav-links";
 import {
   CommandDialog,
   CommandEmpty,
@@ -28,6 +32,7 @@ import {
 } from "@/components/ui/command";
 import { Kicker } from "@/components/ui/kicker";
 import { useUIStore } from "@/stores/ui";
+import { readRecentPages, recordRecentPage } from "@/lib/recent-pages";
 import { searchItems, type ItemSearchResult } from "@/lib/search/item-search";
 
 // Lazy: the SDK/action code for NL quick-actions loads only on first use.
@@ -39,6 +44,12 @@ const QuickAction = dynamic(
 
 const MIN_QUERY = 2;
 const DEBOUNCE_MS = 200;
+const MAX_RECENT = 5;
+const SETTINGS: NavLink = {
+  label: "Settings",
+  href: "/settings",
+  icon: Settings,
+};
 
 export function CommandPalette({
   boards,
@@ -60,6 +71,7 @@ export function CommandPalette({
   const setNewBoardOpen = useUIStore((s) => s.setNewBoardOpen);
   const setNewDashboardOpen = useUIStore((s) => s.setNewDashboardOpen);
   const router = useRouter();
+  const pathname = usePathname();
   const { setTheme } = useTheme();
   const canCreate = Boolean(workspaces[0]?.id);
 
@@ -94,6 +106,10 @@ export function CommandPalette({
     return () => document.removeEventListener("keydown", onKey);
   }, [toggle, resetSearch]);
 
+  useEffect(() => {
+    if (pathname) recordRecentPage(pathname);
+  }, [pathname]);
+
   // Debounced server-backed item search. Sub-threshold queries never round-trip
   // (the group is hidden anyway); otherwise we wait DEBOUNCE_MS after the last
   // keystroke. setState happens only in the async callback, and the requestId
@@ -121,6 +137,45 @@ export function CommandPalette({
     setOpen(false);
     fn();
   };
+
+  const pages = [
+    ...TOP,
+    ...(isGuest ? PLANNING.filter((p) => p.guestVisible) : PLANNING),
+    ...FOOTER,
+    SETTINGS,
+  ];
+  const boardLinks: NavLink[] = boards.map((b) => ({
+    label: b.name,
+    href: `/boards/${b.id}`,
+    icon: LayoutGrid,
+  }));
+  const folderLinks: NavLink[] = folders.map((f) => ({
+    label: `${f.name} — command center`,
+    href: `/folders/${f.id}`,
+    icon: FolderKanban,
+  }));
+  // Recents are matched against what is offered right now, so nothing the
+  // person has lost access to can appear. Read only while open.
+  const byHref = new Map(
+    [...pages, ...boardLinks, ...folderLinks].map((l) => [l.href, l]),
+  );
+  const recent = open
+    ? readRecentPages()
+        .filter((href) => href !== pathname)
+        .flatMap((href) => byHref.get(href) ?? [])
+        .slice(0, MAX_RECENT)
+    : [];
+
+  const go = (link: NavLink, prefix = "") => (
+    <CommandItem
+      key={link.href}
+      value={`${prefix}${link.label} ${link.href}`}
+      onSelect={() => run(() => router.push(link.href))}
+    >
+      <link.icon className="size-4" />
+      <span className="truncate">{link.label}</span>
+    </CommandItem>
+  );
 
   const term = query.trim();
   const showItemsGroup = term.length >= MIN_QUERY;
@@ -185,11 +240,12 @@ export function CommandPalette({
                 )}
               </CommandGroup>
             )}
-            <CommandGroup heading={<Kicker>Ask</Kicker>}>
-              <CommandItem onSelect={() => run(() => router.push("/ask"))}>
-                <AskAiMark className="size-4" /> Agents…
-              </CommandItem>
-            </CommandGroup>
+            {/* Hidden while searching: every recent page is also listed below. */}
+            {!term && recent.length > 0 && (
+              <CommandGroup heading={<Kicker>Recent</Kicker>}>
+                {recent.map((link) => go(link, "recent "))}
+              </CommandGroup>
+            )}
             <CommandGroup heading={<Kicker>Actions</Kicker>}>
               <CommandItem
                 value="run a command action"
@@ -204,38 +260,19 @@ export function CommandPalette({
                 <Wand2 className="size-4" /> Run a command…
               </CommandItem>
             </CommandGroup>
-            <CommandGroup heading={<Kicker>Navigation</Kicker>}>
-              <CommandItem
-                onSelect={() => run(() => router.push("/dashboards"))}
-              >
-                <LayoutDashboard className="size-4" /> Folders
-              </CommandItem>
-              {isGuest ? null : (
-                <CommandItem
-                  onSelect={() => run(() => router.push("/reports"))}
-                >
-                  <FileText className="size-4" /> Reports
-                </CommandItem>
-              )}
-              {boards.map((b) => (
-                <CommandItem
-                  key={b.id}
-                  value={`board ${b.name}`}
-                  onSelect={() => run(() => router.push(`/boards/${b.id}`))}
-                >
-                  <LayoutGrid className="size-4" /> {b.name}
-                </CommandItem>
-              ))}
-              {folders.map((f) => (
-                <CommandItem
-                  key={f.id}
-                  value={`folder ${f.name}`}
-                  onSelect={() => run(() => router.push(`/folders/${f.id}`))}
-                >
-                  <FolderKanban className="size-4" /> {f.name} — command center
-                </CommandItem>
-              ))}
+            <CommandGroup heading={<Kicker>Go to</Kicker>}>
+              {pages.map((link) => go(link))}
             </CommandGroup>
+            {boardLinks.length > 0 && (
+              <CommandGroup heading={<Kicker>Boards</Kicker>}>
+                {boardLinks.map((link) => go(link, "board "))}
+              </CommandGroup>
+            )}
+            {folderLinks.length > 0 && (
+              <CommandGroup heading={<Kicker>Folders</Kicker>}>
+                {folderLinks.map((link) => go(link, "folder "))}
+              </CommandGroup>
+            )}
             {isGuest ? null : (
               <CommandGroup heading={<Kicker>Create</Kicker>}>
                 <CommandItem

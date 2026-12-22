@@ -2,20 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BarChart3,
-  Clock,
-  FileText,
-  FolderKanban,
-  Gauge,
-  ListTodo,
-  Target,
-  Trash2,
-} from "lucide-react";
-import type { ComponentType } from "react";
-import { AskAiMark } from "@/components/brand/ask-ai-mark";
 import { BoardsNav } from "@/components/boards/BoardsNav";
 import { ContextSwitcher } from "@/components/shell/context-switcher";
+import {
+  FOOTER,
+  PLANNING,
+  TOP,
+  type NavLink,
+} from "@/components/shell/nav-links";
 import { NavSection } from "@/components/shell/nav-section";
 import {
   RailDivider,
@@ -31,39 +25,6 @@ import { useUIStore } from "@/stores/ui";
 import { useCoarsePointer } from "@/lib/hooks/use-coarse-pointer";
 import type { BoardListEntry, SharedBoardEntry } from "@/lib/boards/queries";
 import type { FolderPlacement, FolderSummary } from "@/lib/folders/types";
-
-type NavLink = {
-  label: string;
-  href: string;
-  icon: ComponentType<{ className?: string }>;
-  /** Still offered to an org guest. Opt-in: a new link is hidden from guests
-   *  until someone decides it is safe to show them. */
-  guestVisible?: boolean;
-};
-
-const TOP: NavLink[] = [
-  { label: "My Work", href: "/my-work", icon: ListTodo },
-  { label: "Ask", href: "/ask", icon: AskAiMark },
-];
-export const PLANNING: NavLink[] = [
-  // The folder gallery. It is the ONLY surface that lists unfiled dashboards,
-  // and deleting `DashboardsNav` left it reachable from nowhere but ⌘K — which
-  // mobile has no equivalent of at all.
-  {
-    label: "Folders",
-    href: "/dashboards",
-    icon: FolderKanban,
-    guestVisible: true,
-  },
-  { label: "Goals", href: "/goals", icon: Target },
-  { label: "Portfolios", href: "/portfolios", icon: BarChart3 },
-  { label: "Reports", href: "/reports", icon: FileText },
-  { label: "Workload", href: "/workload", icon: Gauge },
-];
-const FOOTER: NavLink[] = [
-  { label: "My Time", href: "/time", icon: Clock },
-  { label: "Trash", href: "/boards#archived", icon: Trash2 },
-];
 
 /** Visible caption under a collapsed rail tile on a coarse pointer (gotcha-47). */
 function CoarseCaption({ label }: { label: string }) {
