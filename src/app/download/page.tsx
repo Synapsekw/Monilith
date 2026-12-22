@@ -1,23 +1,22 @@
-import { getDesktopRelease } from "@/lib/desktop/read-release";
+import { getDesktopReleases } from "@/lib/desktop/read-release";
 import { Suspense } from "react";
 import { Brand } from "@/components/brand/brand";
-import { MacDownloads } from "@/components/settings/desktop/mac-downloads";
+import { DesktopDownloads } from "@/components/settings/desktop/desktop-downloads";
 
-export const metadata = { title: "Download Monolith for Mac" };
+export const metadata = { title: "Download Monolith for Mac and Windows" };
 
 export default function DownloadPage() {
   return (
-    <main className="prism-entry bg-background text-foreground flex min-h-svh items-center justify-center px-5 py-12">
+    <main className="prism-entry bg-background text-foreground flex min-h-svh items-center justify-center px-5 py-8">
       <div className="w-full max-w-xl">
         <Brand />
-        <h1 className="mt-10 text-3xl font-semibold tracking-tight">
-          Monolith for Mac
+        <h1 className="mt-7 text-3xl font-semibold tracking-tight">
+          Monolith for Mac and Windows
         </h1>
-        <p className="text-muted-foreground mt-3 mb-5 text-sm">
-          Your boards, dashboards and Mono in one window. Press ⌘⇧M to bring it
-          forward.
+        <p className="text-muted-foreground mt-2 mb-3 text-sm">
+          Your boards, dashboards and Mono in one window.
         </p>
-        <Suspense fallback={<p role="status">Checking the latest release…</p>}>
+        <Suspense fallback={<p role="status">Checking for downloads…</p>}>
           <LatestDownloads />
         </Suspense>
       </div>
@@ -26,5 +25,5 @@ export default function DownloadPage() {
 }
 
 async function LatestDownloads() {
-  return <MacDownloads release={await getDesktopRelease()} />;
+  return <DesktopDownloads {...await getDesktopReleases()} />;
 }
