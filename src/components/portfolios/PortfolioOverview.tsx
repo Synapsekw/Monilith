@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PaceBar, PaceLegend } from "@/components/planning/PaceBar";
 import { PLAN_HEALTH } from "@/components/planning/health";
+import { percent } from "@/lib/planning/pace";
 import { cn } from "@/lib/utils";
 import {
   boardHealth,
@@ -10,7 +11,7 @@ import {
 } from "@/lib/portfolios/view";
 import type { PortfolioRow } from "@/lib/portfolios/types";
 import { HealthPill } from "./HealthPill";
-import { boardName, boardPace, endWords, money, percent } from "./words";
+import { boardName, boardPace, endWords, money } from "./words";
 
 function Panel({
   title,

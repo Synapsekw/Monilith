@@ -7,7 +7,13 @@ import { PaceBar, PaceLegend } from "@/components/planning/PaceBar";
 import { PersonAvatar } from "@/components/planning/PersonAvatar";
 import { Kicker } from "@/components/ui/kicker";
 import { cn } from "@/lib/utils";
-import { dueText, formatDay, paceText, plural } from "@/lib/planning/pace";
+import {
+  dueText,
+  formatDay,
+  paceText,
+  plural,
+  percent,
+} from "@/lib/planning/pace";
 import { goalReadout, statusDisagrees } from "@/lib/goals/view";
 import type { GoalNode } from "@/lib/goals/types";
 import { GoalStatusPill } from "./GoalStatusPill";
@@ -118,9 +124,7 @@ function GoalRow({
               today={today}
             />
             <span className="w-9 shrink-0 text-right text-xs font-medium tabular-nums">
-              {goal.progress === null
-                ? ""
-                : `${Math.round(goal.progress * 100)}%`}
+              {percent(goal.progress)}
             </span>
           </div>
           <p className="text-muted-foreground text-xs">

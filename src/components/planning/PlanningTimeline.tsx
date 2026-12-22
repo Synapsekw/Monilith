@@ -1,7 +1,7 @@
 import { EmptyState } from "@/components/ui/empty-state";
 import { Kicker } from "@/components/ui/kicker";
 import { statusToneClasses } from "@/components/ui/status-pill";
-import { daysBetween, formatDay } from "@/lib/planning/pace";
+import { daysBetween, formatDay, wholePercent } from "@/lib/planning/pace";
 import { cn } from "@/lib/utils";
 import { HealthLegend } from "./HealthMixBar";
 import { PLAN_HEALTH, type PlanHealth } from "./health";
@@ -116,7 +116,7 @@ export function PlanningTimeline({
         </div>
         <ul className="divide-y">
           {dated.map((r) => {
-            const pct = r.progress === null ? 0 : Math.round(r.progress * 100);
+            const pct = r.progress === null ? 0 : wholePercent(r.progress);
             const health = r.health ? PLAN_HEALTH[r.health] : null;
             const color = health?.color ?? "gray";
             const words = `${formatDay(r.start, today)} to ${formatDay(r.end, today)}, ${

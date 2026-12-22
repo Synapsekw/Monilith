@@ -17,6 +17,7 @@ import {
 import { FieldStatus, useFieldStatus } from "@/components/ui/field-status";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { attempt } from "@/lib/actions/attempt";
 import {
   createGoal,
   getStatusColumnsForBoard,
@@ -51,12 +52,14 @@ const num = (s: string): number | null => (s.trim() === "" ? null : Number(s));
 
 /** Link the board chosen at creation. Returns what went wrong, or null. */
 async function linkBoard(goalId: string, boardId: string) {
-  const columns = await getStatusColumnsForBoard(boardId);
+  const columns = await attempt(getStatusColumnsForBoard(boardId));
   if (!columns.ok) return columns.error;
-  const saved = await setGoalLinks({
-    goalId,
-    links: [defaultGoalLink(boardId, columns.data.columns)],
-  });
+  const saved = await attempt(
+    setGoalLinks({
+      goalId,
+      links: [defaultGoalLink(boardId, columns.data.columns)],
+    }),
+  );
   return saved.ok ? null : saved.error;
 }
 
@@ -132,20 +135,22 @@ export function NewGoalDialog({
       return fail("due", "The due date is before the start date.");
 
     startTransition(async () => {
-      const res = await createGoal({
-        name: form.name,
-        progressMode: form.mode,
-        ownerId: form.ownerId,
-        parentGoalId: parent?.id ?? null,
-        status: "on_track",
-        startValue: isNumber ? from : null,
-        currentValue: isNumber ? from : null,
-        targetValue: isNumber ? target : null,
-        unit: isNumber ? form.unit.trim() || null : null,
-        percent: form.mode === "manual_percent" ? 0 : null,
-        startDate: form.start || null,
-        dueDate: form.due || null,
-      });
+      const res = await attempt(
+        createGoal({
+          name: form.name,
+          progressMode: form.mode,
+          ownerId: form.ownerId,
+          parentGoalId: parent?.id ?? null,
+          status: "on_track",
+          startValue: isNumber ? from : null,
+          currentValue: isNumber ? from : null,
+          targetValue: isNumber ? target : null,
+          unit: isNumber ? form.unit.trim() || null : null,
+          percent: form.mode === "manual_percent" ? 0 : null,
+          startDate: form.start || null,
+          dueDate: form.due || null,
+        }),
+      );
       if (!res.ok) {
         setError({ field: "name", text: res.error });
         return;

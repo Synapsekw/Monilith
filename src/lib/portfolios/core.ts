@@ -7,6 +7,7 @@ import {
   resolveWorkRule,
   type WorkTrackingSettings,
 } from "@/lib/boards/work-guess";
+import { boardsRefusal } from "@/lib/planning/board-org";
 import { typedRpc } from "@/lib/supabase/typed-rpc";
 import { optionSchema } from "@/lib/validations/boards";
 import {
@@ -57,40 +58,60 @@ export async function createPortfolioCore(
   return { ok: true, data: { portfolio: data as Tables<"portfolios"> } };
 }
 
+type Placing = {
+  portfolioId: string;
+  boardId: string;
+  doneColumnId: string | null;
+  doneOptionIds: string[];
+};
+type Placed = ActionResult<{ placement: Tables<"portfolio_boards"> }>;
+
+/** The write itself, for a board already known to belong to the portfolio's
+ *  organization: the RPC does not check that. */
+async function placeBoard(supabase: Db, d: Placing): Promise<Placed> {
+  const { data, error } = await typedRpc(supabase, "add_portfolio_board", {
+    p_portfolio_id: d.portfolioId,
+    p_board_id: d.boardId,
+    p_done_column_id: d.doneColumnId,
+    p_done_option_ids: d.doneOptionIds,
+  });
+  if (error || !data) return fail(error?.message ?? "Could not add board.");
+  return { ok: true, data: { placement: data as Tables<"portfolio_boards"> } };
+}
+
 export async function addBoardToPortfolioCore(
   supabase: Db,
-  input: {
-    portfolioId: string;
-    boardId: string;
-    doneColumnId: string | null;
-    doneOptionIds: string[];
-  },
-): Promise<ActionResult<{ placement: Tables<"portfolio_boards"> }>> {
+  input: Placing,
+): Promise<Placed> {
   const parsed = addBoardSchema.safeParse(input);
   if (!parsed.success)
     return fail(parsed.error.issues[0]?.message ?? "Invalid");
 
-  const { data, error } = await typedRpc(supabase, "add_portfolio_board", {
-    p_portfolio_id: parsed.data.portfolioId,
-    p_board_id: parsed.data.boardId,
-    p_done_column_id: parsed.data.doneColumnId,
-    p_done_option_ids: parsed.data.doneOptionIds,
-  });
-  if (error || !data) return fail(error?.message ?? "Could not add board.");
-
-  return { ok: true, data: { placement: data as Tables<"portfolio_boards"> } };
+  const { data: portfolio, error } = await supabase
+    .from("portfolios")
+    .select("org_id")
+    .eq("id", parsed.data.portfolioId)
+    .maybeSingle();
+  if (error) return fail(error.message);
+  if (!portfolio) return fail(NOT_EDITABLE);
+  const refusal = await boardsRefusal(supabase, portfolio.org_id, [
+    parsed.data.boardId,
+  ]);
+  if (refusal) return fail(refusal);
+  return placeBoard(supabase, parsed.data);
 }
 
 /**
  * Remove one board's PLACEMENT row. Addressed by `placementId`, not
  * `(portfolioId, boardId)`: the placement id is the row's own PK and is what
  * the portfolio UI already holds. A caller that only knows the board (MCP)
- * resolves the placement first — see `manage-portfolio.ts`.
+ * resolves the placement first — see `manage-portfolio.ts`. Returns the row as
+ * it was deleted, so Undo can put back exactly that.
  */
 export async function removePortfolioBoardCore(
   supabase: Db,
   input: { placementId: string; portfolioId: string },
-): Promise<ActionResult<null>> {
+): Promise<ActionResult<{ placement: Tables<"portfolio_boards"> }>> {
   const parsed = removePlacementSchema.safeParse(input);
   if (!parsed.success)
     return fail(parsed.error.issues[0]?.message ?? "Invalid");
@@ -99,11 +120,11 @@ export async function removePortfolioBoardCore(
     .from("portfolio_boards")
     .delete()
     .eq("id", parsed.data.placementId)
-    .select("id");
+    .select("*");
   if (error) return fail(error.message);
   if (!data || data.length === 0) return fail(NOT_EDITABLE);
 
-  return { ok: true, data: null };
+  return { ok: true, data: { placement: data[0]! } };
 }
 
 /**
@@ -271,7 +292,7 @@ export async function addBoardsToPortfolioCore(
   for (const boardId of boardIds) {
     const board = byId.get(boardId);
     const res = board
-      ? await addBoardToPortfolioCore(supabase, {
+      ? await placeBoard(supabase, {
           portfolioId,
           boardId,
           ...startingDoneRule(board),

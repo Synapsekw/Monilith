@@ -19,6 +19,7 @@ export interface GoalRow {
   name: string;
   description: string | null;
   ownerId: string;
+  createdBy: string | null;
   workspaceId: string | null;
   progressMode: GoalProgressMode;
   status: GoalStatus;
@@ -30,6 +31,13 @@ export interface GoalRow {
   startDate: string | null;
   dueDate: string | null;
   position: number;
+}
+
+/** A board a goal can count, with the organization it belongs to. */
+export interface GoalBoard {
+  id: string;
+  name: string;
+  orgId: string;
 }
 
 /** Raw per-board aggregate row from goals_rollup(). */

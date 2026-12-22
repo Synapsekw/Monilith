@@ -5,7 +5,7 @@ import { PaceBar } from "@/components/planning/PaceBar";
 import { PersonAvatar } from "@/components/planning/PersonAvatar";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { formatDay } from "@/lib/planning/pace";
+import { formatDay, percent } from "@/lib/planning/pace";
 import {
   boardProgress,
   sortBoards,
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { HealthPill } from "./HealthPill";
 import { BoardFacts } from "./PortfolioOverview";
 import { PriorityPill } from "./PriorityPill";
-import { boardName, boardPace, money, percent } from "./words";
+import { boardName, boardPace, money } from "./words";
 
 const SORTS: { id: BoardSort; label: string; up: boolean }[] = [
   { id: "health", label: "Worst first", up: true },

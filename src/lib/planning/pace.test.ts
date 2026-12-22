@@ -4,6 +4,7 @@ import {
   elapsedFraction,
   formatDay,
   paceText,
+  percent,
 } from "@/lib/planning/pace";
 
 const S = "2026-01-01";
@@ -22,6 +23,17 @@ describe("elapsedFraction", () => {
     expect(elapsedFraction(S, null, S)).toBeNull();
     expect(elapsedFraction(S, S, S)).toBeNull();
     expect(elapsedFraction(E, S, S)).toBeNull();
+  });
+});
+
+describe("percent", () => {
+  it("reads 100% only when finished", () => {
+    expect([null, 0, 199 / 200, 1].map(percent)).toEqual([
+      "",
+      "0%",
+      "99%",
+      "100%",
+    ]);
   });
 });
 

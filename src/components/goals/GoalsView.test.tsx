@@ -47,6 +47,7 @@ function show(goals: GoalNode[], orgNames = { o1: "Acme", o2: "Globex" }) {
       tree={goals}
       members={[mia]}
       boards={[]}
+      adminOrgIds={[]}
       links={{}}
       today="2026-12-22"
       currentUserId="u1"

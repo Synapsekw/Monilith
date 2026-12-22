@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { ColorChip } from "@/components/ui/color-chip";
 import {
@@ -30,18 +31,22 @@ function StatusControl({
   onPick: (option: ColumnOption) => void;
 }) {
   const label = row.status?.label;
+  const [open, setOpen] = useState(false);
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      open={open && !pending}
+      onOpenChange={(next) => setOpen(next && !pending)}
+    >
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          disabled={pending}
+          aria-disabled={pending || undefined}
           aria-label={
             label
               ? `Change status of ${row.name}, now ${label}`
               : `Set a status for ${row.name}`
           }
-          className="focus-visible:ring-ring inline-flex max-w-40 items-center rounded-sm transition-[filter] outline-none hover:brightness-110 focus-visible:ring-2 disabled:pointer-events-none pointer-coarse:min-h-11"
+          className="focus-visible:ring-ring inline-flex max-w-40 items-center rounded-sm transition-[filter] outline-none hover:brightness-110 focus-visible:ring-2 aria-disabled:pointer-events-none pointer-coarse:min-h-11"
         >
           {row.status ? (
             <ColorChip color={row.status.color || NO_COLOR}>
@@ -61,6 +66,9 @@ function StatusControl({
         <DropdownMenuRadioGroup
           value={row.statusOptionId ?? ""}
           onValueChange={(id) => {
+            // Closed here: a pick starts the save, which hides the menu before
+            // it can report its own closing, and it would open again after.
+            setOpen(false);
             const option = options.find((o) => o.id === id);
             if (option && id !== row.statusOptionId) onPick(option);
           }}

@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 import { listVisibleOrgMembers } from "@/lib/org/visible-roster";
 import { getActiveOrgId } from "@/lib/org/active";
+import { fetchAllRows } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 import { buildGoalTree, serverToday } from "@/lib/goals/progress";
 import type { BoardAgg, GoalNode, GoalRow, RowOwner } from "@/lib/goals/types";
@@ -21,6 +22,7 @@ type GoalDbRow = {
   name: string;
   description: string | null;
   owner_id: string;
+  created_by: string | null;
   workspace_id: string | null;
   progress_mode: GoalRow["progressMode"];
   status: GoalRow["status"];
@@ -42,6 +44,7 @@ function toGoalRow(r: GoalDbRow): GoalRow {
     name: r.name,
     description: r.description,
     ownerId: r.owner_id,
+    createdBy: r.created_by,
     workspaceId: r.workspace_id,
     progressMode: r.progress_mode,
     status: r.status,
@@ -62,20 +65,31 @@ export interface GoalLink {
   doneOptionIds: string[];
 }
 
-/** Hot-path caps (AGENTS.md: bounded reads over indexed columns). Both reads
- * truncate SILENTLY at the cap: `buildGoalTree` roots from parent_goal_id=null,
+/** Hot-path caps (AGENTS.md: bounded reads over indexed columns). The goals read
+ * truncates SILENTLY at its cap: `buildGoalTree` roots from parent_goal_id=null,
  * so a child whose parent fell past the cap is dropped, never a crash. Caps are
  * ≥10× any realistic org today; add pagination before raising them. */
 export const GOALS_LIMIT = 1000;
-export const GOAL_LINKS_LIMIT = 2000;
+export const GOAL_LINKS_LIMIT = 10_000;
 
-/** Board links per goal (for the auto_boards mapping editor in the drawer). */
+/**
+ * Board links per goal (for the auto_boards mapping editor in the drawer).
+ * The editor saves a goal's whole set, so a link missing here would be deleted
+ * by the next edit: a failed read throws, and the read pages past `max_rows`.
+ */
 export async function getGoalLinks(): Promise<Map<string, GoalLink[]>> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("goal_links")
-    .select("goal_id, board_id, done_column_id, done_option_ids")
-    .limit(GOAL_LINKS_LIMIT);
+  const { data, error } = await fetchAllRows(
+    (from, to) =>
+      supabase
+        .from("goal_links")
+        .select("goal_id, board_id, done_column_id, done_option_ids")
+        .order("goal_id")
+        .order("board_id")
+        .range(from, to),
+    { cap: GOAL_LINKS_LIMIT },
+  );
+  if (error) throw new Error(`Failed to load goal links: ${error.message}`);
   const map = new Map<string, GoalLink[]>();
   for (const r of data ?? []) {
     const list = map.get(r.goal_id) ?? [];
@@ -91,6 +105,20 @@ export async function getGoalLinks(): Promise<Map<string, GoalLink[]>> {
   return map;
 }
 
+/** Organizations whose goals the person may edit whoever owns them, as in
+ *  `can_edit_goal`. Presentation only: RLS decides. */
+export async function getAdminOrgIds(userId: string): Promise<string[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("org_members")
+    .select("org_id")
+    .eq("user_id", userId)
+    .in("role", ["owner", "admin"])
+    .is("deactivated_at", null);
+  if (error) throw new Error(`Failed to load roles: ${error.message}`);
+  return (data ?? []).map((r) => r.org_id);
+}
+
 /** The current user's owner map (keyed by userId), for the New Goal owner picker. */
 export async function getGoalOwners(): Promise<Map<string, RowOwner>> {
   const orgId = await getActiveOrgId();
@@ -100,7 +128,7 @@ export async function getGoalOwners(): Promise<Map<string, RowOwner>> {
 }
 
 const GOAL_COLUMNS =
-  "id, org_id, parent_goal_id, name, description, owner_id, workspace_id, progress_mode, status, start_value, current_value, target_value, unit, percent, start_date, due_date, position";
+  "id, org_id, parent_goal_id, name, description, owner_id, created_by, workspace_id, progress_mode, status, start_value, current_value, target_value, unit, percent, start_date, due_date, position";
 
 /**
  * Client-injected core: goals SELECT + goals_rollup() RPC → assembled tree.

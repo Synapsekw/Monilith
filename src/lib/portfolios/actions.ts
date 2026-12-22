@@ -166,7 +166,7 @@ export async function getPortfolioOverdueItems(input: {
 export async function removePortfolioBoard(input: {
   placementId: string;
   portfolioId: string;
-}): Promise<ActionResult<null>> {
+}): Promise<ActionResult<{ placement: Tables<"portfolio_boards"> }>> {
   const supabase = await createClient();
   const res = await removePortfolioBoardCore(supabase, input);
   if (res.ok) revalidatePortfolio(input.portfolioId);

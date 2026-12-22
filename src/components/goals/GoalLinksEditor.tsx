@@ -5,13 +5,14 @@ import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { DoneMappingFields } from "@/components/goals/DoneMappingFields";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { attempt } from "@/lib/actions/attempt";
 import { getStatusColumnsForBoard, setGoalLinks } from "@/lib/goals/actions";
 import {
   defaultDoneOptionIds,
   defaultGoalLink,
 } from "@/lib/goals/default-link";
 import type { GoalLink } from "@/lib/goals/queries";
-import type { GoalNode } from "@/lib/goals/types";
+import type { GoalBoard, GoalNode } from "@/lib/goals/types";
 import type { StatusColumn } from "@/lib/portfolios/queries";
 
 /**
@@ -26,7 +27,7 @@ export function GoalLinksEditor({
 }: {
   goal: GoalNode;
   links: GoalLink[];
-  boards: { id: string; name: string }[];
+  boards: GoalBoard[];
 }) {
   const [isPending, startTransition] = useTransition();
   const [addBoard, setAddBoard] = useState("");
@@ -41,19 +42,23 @@ export function GoalLinksEditor({
     boards.find((b) => b.id === id)?.name ?? "A board you cannot open";
   const counts = new Map(goal.boardCounts?.map((c) => [c.boardId, c]));
   const linked = new Set(links.map((l) => l.boardId));
-  const addable = boards.filter((b) => !linked.has(b.id));
+  const addable = boards.filter(
+    (b) => b.orgId === goal.orgId && !linked.has(b.id),
+  );
 
   function saveLinks(next: GoalLink[]) {
     setError(null);
     startTransition(async () => {
-      const res = await setGoalLinks({
-        goalId: goal.id,
-        links: next.map((l) => ({
-          boardId: l.boardId,
-          doneColumnId: l.doneColumnId,
-          doneOptionIds: l.doneOptionIds,
-        })),
-      });
+      const res = await attempt(
+        setGoalLinks({
+          goalId: goal.id,
+          links: next.map((l) => ({
+            boardId: l.boardId,
+            doneColumnId: l.doneColumnId,
+            doneOptionIds: l.doneOptionIds,
+          })),
+        }),
+      );
       if (!res.ok) setError(res.error);
     });
   }
@@ -70,7 +75,7 @@ export function GoalLinksEditor({
     if (columnsByBoard[boardId]) return; // cached — no refetch
     setLoadingBoardId(boardId);
     startTransition(async () => {
-      const res = await getStatusColumnsForBoard(boardId);
+      const res = await attempt(getStatusColumnsForBoard(boardId));
       setLoadingBoardId(null);
       if (!res.ok) {
         setError(res.error);
@@ -85,7 +90,7 @@ export function GoalLinksEditor({
     if (!boardId) return;
     setError(null);
     startTransition(async () => {
-      const res = await getStatusColumnsForBoard(boardId);
+      const res = await attempt(getStatusColumnsForBoard(boardId));
       if (!res.ok) {
         setError(res.error);
         return;

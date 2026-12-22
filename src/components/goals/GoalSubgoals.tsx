@@ -1,3 +1,4 @@
+import { percent } from "@/lib/planning/pace";
 import type { GoalNode, RowOwner } from "@/lib/goals/types";
 import { GoalStatusPill } from "./GoalStatusPill";
 import { NewGoalDialog } from "./NewGoalDialog";
@@ -51,9 +52,7 @@ export function GoalSubgoals({
                   {c.name}
                 </button>
                 <span className="text-muted-foreground text-xs tabular-nums">
-                  {c.progress === null
-                    ? null
-                    : `${Math.round(c.progress * 100)}%`}
+                  {percent(c.progress)}
                 </span>
                 <GoalStatusPill status={c.status} />
               </li>

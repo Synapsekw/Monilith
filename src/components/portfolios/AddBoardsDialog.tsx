@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { attempt } from "@/lib/actions/attempt";
 import { addBoardsToPortfolio } from "@/lib/portfolios/actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,10 +50,12 @@ export function AddBoardsDialog({
     }
     setError(null);
     startTransition(async () => {
-      const res = await addBoardsToPortfolio({
-        portfolioId,
-        boardIds: chosen,
-      });
+      const res = await attempt(
+        addBoardsToPortfolio({
+          portfolioId,
+          boardIds: chosen,
+        }),
+      );
       if (!res.ok) {
         setError(res.error);
         return;

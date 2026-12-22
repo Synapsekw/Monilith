@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { DoneMappingFields } from "@/components/goals/DoneMappingFields";
 import { Button } from "@/components/ui/button";
+import { attempt } from "@/lib/actions/attempt";
 import { defaultDoneOptionIds } from "@/lib/goals/default-link";
 import {
   getStatusColumnsForBoard,
@@ -29,7 +30,7 @@ export function BoardDoneRule({
     enabled: open,
     staleTime: 60_000,
     queryFn: async () => {
-      const res = await getStatusColumnsForBoard(row.boardId);
+      const res = await attempt(getStatusColumnsForBoard(row.boardId));
       if (!res.ok) throw new Error(res.error);
       return res.data.columns;
     },
@@ -38,12 +39,14 @@ export function BoardDoneRule({
   function save(doneColumnId: string | null, doneOptionIds: string[]) {
     setError(null);
     startTransition(async () => {
-      const res = await updatePortfolioPlacement({
-        placementId: row.id,
-        portfolioId,
-        doneColumnId,
-        doneOptionIds,
-      });
+      const res = await attempt(
+        updatePortfolioPlacement({
+          placementId: row.id,
+          portfolioId,
+          doneColumnId,
+          doneOptionIds,
+        }),
+      );
       if (!res.ok) setError(res.error);
     });
   }

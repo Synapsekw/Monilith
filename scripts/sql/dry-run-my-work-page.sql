@@ -308,6 +308,23 @@ begin
     if jsonb_array_length(public.get_my_work_page(p.org_id, v_today, v_end, p_limit => 100000) -> 'rows')
        <> least((v_all ->> 'total')::int, 100) then
       v_failed := v_failed || 'limit not clamped'::text; end if;
+    -- Each filter finds exactly the rows that have the value.
+    if v_total > 0 and (v_all ->> 'total')::int <= 100 then
+      select count(*) into v_sum from jsonb_array_elements(v_all -> 'rows') r
+        where r ->> 'board_id' = v_all -> 'rows' -> 0 ->> 'board_id';
+      if (public.get_my_work_page(p.org_id, v_today, v_end,
+            p_board => (v_all -> 'rows' -> 0 ->> 'board_id')::uuid) ->> 'total')::int <> v_sum then
+        v_failed := v_failed || 'board filter'::text; end if;
+      select count(*) into v_sum from jsonb_array_elements(v_all -> 'rows') r
+        where lower(coalesce(r ->> 'status_label', '')) = lower(coalesce(v_all -> 'rows' -> 0 ->> 'status_label', ''));
+      if (public.get_my_work_page(p.org_id, v_today, v_end,
+            p_status => upper(coalesce(v_all -> 'rows' -> 0 ->> 'status_label', ''))) ->> 'total')::int <> v_sum then
+        v_failed := v_failed || 'status filter'::text; end if;
+      if not exists (select 1 from jsonb_array_elements(public.get_my_work_page(p.org_id, v_today, v_end,
+            p_search => upper(left(v_all -> 'rows' -> 0 ->> 'name', 20))) -> 'rows') r
+          where r ->> 'item_id' = v_all -> 'rows' -> 0 ->> 'item_id') then
+        v_failed := v_failed || 'search misses a match'::text; end if;
+    end if;
     if (public.get_my_work_page(p.org_id, v_today, v_end, p_search => '%_%') ->> 'total')::int > 0 then
       v_failed := v_failed || 'search reads wildcards'::text; end if;
 

@@ -4,7 +4,12 @@ import { useState } from "react";
 import { PLAN_HEALTH } from "@/components/planning/health";
 import { PaceBar } from "@/components/planning/PaceBar";
 import { Button } from "@/components/ui/button";
-import { elapsedFraction, formatDay, paceText } from "@/lib/planning/pace";
+import {
+  elapsedFraction,
+  formatDay,
+  paceText,
+  percent,
+} from "@/lib/planning/pace";
 import { statusDisagrees } from "@/lib/goals/view";
 import type { GoalNode, GoalStatus } from "@/lib/goals/types";
 import { GoalStatusPill } from "./GoalStatusPill";
@@ -19,10 +24,12 @@ const word = (s: GoalStatus) => PLAN_HEALTH[s].label.toLowerCase();
 export function GoalPaceBlock({
   goal,
   today,
+  canEdit,
   onStatus,
 }: {
   goal: GoalNode;
   today: string;
+  canEdit: boolean;
   /** Resolves to whether the change was saved. */
   onStatus: (status: GoalStatus) => Promise<boolean>;
 }) {
@@ -45,7 +52,7 @@ export function GoalPaceBlock({
     <div className="bg-surface rounded-lg border p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-heading text-3xl font-semibold tracking-tight tabular-nums">
-          {progress === null ? "No progress" : `${Math.round(progress * 100)}%`}
+          {progress === null ? "No progress" : percent(progress)}
         </span>
         <GoalStatusPill status={status} />
       </div>
@@ -70,15 +77,17 @@ export function GoalPaceBlock({
           <p className="text-xs">
             Status is set to {word(status)}, but pace says {word(autoHealth)}.
           </p>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={pending}
-            onClick={() => change(autoHealth, status)}
-          >
-            Change to {word(autoHealth)}
-          </Button>
+          {canEdit ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={pending}
+              onClick={() => change(autoHealth, status)}
+            >
+              Change to {word(autoHealth)}
+            </Button>
+          ) : null}
         </div>
       ) : null}
       {/* Kept only while it is still true: another edit makes it stale. */}

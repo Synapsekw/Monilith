@@ -16,6 +16,7 @@ import { fireDoneBurst } from "@/components/ui/done-burst";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Kicker } from "@/components/ui/kicker";
 import { Skeleton } from "@/components/ui/skeleton";
+import { attempt } from "@/lib/actions/attempt";
 import type { ActionResult } from "@/lib/actions/result";
 import type { CellUndo } from "@/lib/focus/row-actions-core";
 import {
@@ -81,7 +82,6 @@ export function AllMyWork({
   const view = parseWorkView((k) => params.get(k));
   const client = useQueryClient();
   const queryKey = ["my-work", orgId, view];
-  const [seen, setSeen] = useState(initial);
   const q = useInfiniteQuery({
     queryKey,
     initialPageParam: 0,
@@ -111,39 +111,71 @@ export function AllMyWork({
       else next.delete(itemId);
       return next;
     });
-  /** Edits the database has accepted; the next fresh page already has them. */
+  /** Edits the database has accepted, still shown until a read has them. */
   const saved = useRef(new Set<string>());
+  const settle = (done: ReadonlySet<string>) => {
+    for (const id of done) saved.current.delete(id);
+    setEdits((m) => new Map([...m].filter(([id]) => !done.has(id))));
+  };
+  /**
+   * Read every loaded page again. A failed read keeps the saved edits on
+   * screen: dropping them would show a finished item as open.
+   */
+  const refresh = async () => {
+    const done = new Set(saved.current);
+    try {
+      await client.invalidateQueries(
+        { queryKey: ["my-work", orgId] },
+        { throwOnError: true },
+      );
+    } catch {
+      return;
+    }
+    settle(done);
+  };
 
+  /** The server page last taken over. Unset on mount, so the first one is
+   *  written too: the cache may hold an older list from an earlier visit. */
+  const taken = useRef<WorkPage | null | undefined>(undefined);
   useEffect(() => {
-    if (initial === seen) return;
-    let stale = false;
-    const settle = () => {
-      if (stale) return;
-      const done = saved.current;
-      saved.current = new Set();
-      setSeen(initial);
-      setEdits((m) => new Map([...m].filter(([id]) => !done.has(id))));
-    };
+    if (taken.current === initial) return;
+    const mounting = taken.current === undefined;
+    taken.current = initial;
     // Lists of other filters were read before the change.
     client.removeQueries({ queryKey: ["my-work", orgId], type: "inactive" });
     const loaded = client.getQueryData<Pages>(queryKey)?.pages.length ?? 0;
-    if (initial && loaded <= 1 && sameView(view, initialView)) {
+    if (
+      initial &&
+      sameView(view, initialView) &&
+      (mounting || (loaded <= 1 && !q.isFetching))
+    ) {
       client.setQueryData(queryKey, firstPage(initial));
-      settle();
-    } else {
-      void client
-        .invalidateQueries({ queryKey: ["my-work", orgId] })
-        .then(settle);
+      settle(new Set(saved.current));
+    } else if (!mounting) {
+      // More than one page, or a page on its way that would write the old
+      // first page back: read them all again.
+      const more = q.isFetchingNextPage;
+      void refresh().then(() => {
+        if (more) void q.fetchNextPage();
+      });
     }
-    return () => {
-      stale = true;
-    };
     // Runs for a new server render only; the view it compares is the current one.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial]);
 
   const [search, setSearch] = useState(view.q);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The search this component last put in the URL. Any other value came from
+   *  outside (Back, the sidebar link), and the box follows it. */
+  const [written, setWritten] = useState(view.q);
+  const [urlQ, setUrlQ] = useState(view.q);
+  if (urlQ !== view.q) {
+    setUrlQ(view.q);
+    if (view.q !== written) {
+      setWritten(view.q);
+      setSearch(view.q);
+    }
+  }
   const cancelSearch = () => {
     if (timer.current) clearTimeout(timer.current);
   };
@@ -151,15 +183,17 @@ export function AllMyWork({
   const change = (patch: Partial<WorkView>) => {
     cancelSearch();
     // A chip pressed right after typing keeps what was typed.
-    setUrlParams(workViewParams({ ...view, q: search.trim(), ...patch }));
+    const next = { ...view, q: search.trim(), ...patch };
+    setWritten(next.q);
+    setUrlParams(workViewParams(next));
   };
   const onSearch = (next: string) => {
     setSearch(next);
     cancelSearch();
-    timer.current = setTimeout(
-      () => setUrlParams({ q: next.trim() || null }),
-      SEARCH_DELAY_MS,
-    );
+    timer.current = setTimeout(() => {
+      setWritten(next.trim());
+      setUrlParams({ q: next.trim() || null });
+    }, SEARCH_DELAY_MS);
   };
   const clearFilters = () => {
     setSearch("");
@@ -183,32 +217,27 @@ export function AllMyWork({
     done: string,
     failed: string,
   ) {
+    const before = taken.current;
     edit(row.itemId, shown);
-    const res = await write().catch(() => ({
-      ok: false as const,
-      error: "The connection failed. Try again.",
-    }));
+    const res = await attempt(write());
     if (!res.ok) {
       edit(row.itemId, null);
       toast.error(`${failed} ${res.error}`);
       return;
     }
     saved.current.add(row.itemId);
+    // The fresh page usually lands after this. If it was first, ask again, or
+    // the row would wait for a read that is already over.
+    if (taken.current !== before) void refresh();
     const { undo } = res.data;
     toast.success(done, {
       action: {
         label: "Undo",
         onClick: () => {
-          void undoMyWorkChange(undo)
-            .catch(() => ({
-              ok: false as const,
-              error: "The connection failed. Try again.",
-            }))
-            .then((r) => {
-              if (r.ok) toast.success(`Undone: ${row.name}`);
-              else
-                toast.error(`"${row.name}" was not changed back. ${r.error}`);
-            });
+          void attempt(undoMyWorkChange(undo)).then((r) => {
+            if (r.ok) toast.success(`Undone: ${row.name}`);
+            else toast.error(`"${row.name}" was not changed back. ${r.error}`);
+          });
         },
       },
     });
@@ -324,7 +353,7 @@ export function AllMyWork({
               variant="outline"
               size="sm"
               disabled={q.isFetching}
-              onClick={() => void q.refetch()}
+              onClick={() => void refresh()}
             >
               {q.isFetching ? "Trying…" : "Try again"}
             </Button>
@@ -351,7 +380,7 @@ export function AllMyWork({
                   <button
                     type="button"
                     className="underline underline-offset-2"
-                    onClick={() => void q.refetch()}
+                    onClick={() => void refresh()}
                   >
                     Try again
                   </button>
@@ -376,7 +405,7 @@ export function AllMyWork({
                   Try another word or clear the filters.
                 </EmptyState>
               ) : null}
-              {groups.map((g) => {
+              {groups.map((g, i) => {
                 const mine = rows.filter((r) => r.groupKey === g.key);
                 if (mine.length === 0) return null;
                 const shown = mine.filter(
@@ -385,14 +414,14 @@ export function AllMyWork({
                 const total = g.total - (mine.length - shown.length);
                 if (total <= 0) return null;
                 const open = !closed.has(g.key);
-                const listId = `work-${g.key}`;
+                const listId = `my-work-group-${i}`;
                 return (
                   <section key={g.key} aria-label={g.label}>
                     <h3>
                       <button
                         type="button"
                         aria-expanded={open}
-                        aria-controls={listId}
+                        aria-controls={open ? listId : undefined}
                         onClick={() => toggle(g.key)}
                         className="focus-visible:ring-ring mb-1.5 flex w-full items-center gap-2 rounded-sm px-1 py-0.5 outline-none focus-visible:ring-2 pointer-coarse:min-h-11"
                       >

@@ -63,6 +63,7 @@ describe("summarize", () => {
     ]);
     expect(t.progress).toBe(0.5);
     expect(t.unmapped).toBe(1);
+    expect(t.allItems).toBe(100);
     expect(t.budget).toBe(100);
     expect(t.budgeted).toBe(1);
   });

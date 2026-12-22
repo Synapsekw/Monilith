@@ -298,6 +298,9 @@ export async function getPortfolioRowsCore(
 
   if (portfolioRes.error)
     throw new Error(`Failed to load portfolio: ${portfolioRes.error.message}`);
+  // Before the other two: the rollup raises for a portfolio that is not there,
+  // and a deleted one is "not found", not a failure.
+  if (!portfolioRes.data) return null;
   if (placementsRes.error)
     throw new Error(
       `Failed to load portfolio placements: ${placementsRes.error.message}`,
@@ -306,7 +309,6 @@ export async function getPortfolioRowsCore(
     throw new Error(
       `Failed to load portfolio rollup: ${rollupRes.error.message}`,
     );
-  if (!portfolioRes.data) return null;
 
   const placements = (placementsRes.data ?? []).map(toPlacement);
   const rollups: RollupRow[] = (rollupRes.data ?? []).map((r) => ({

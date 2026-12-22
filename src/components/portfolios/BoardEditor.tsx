@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { PLAN_HEALTH } from "@/components/planning/health";
 import { PlanningField } from "@/components/planning/fields";
+import { useSavedFields } from "@/components/planning/use-saved-fields";
 import { FieldStatus, useFieldStatus } from "@/components/ui/field-status";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
+import { attempt } from "@/lib/actions/attempt";
 import { updatePortfolioPlacement } from "@/lib/portfolios/actions";
 import { automaticHealth } from "@/lib/portfolios/view";
 import { memberLabel, UNKNOWN_MEMBER } from "@/lib/ui/member-label";
@@ -57,13 +59,13 @@ export function BoardEditor({
     null,
   );
   const status = useFieldStatus(error?.text);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  const { mounted, edited, left } = useSavedFields<"note" | "budget">(
+    (field, unreadable) => {
+      if (unreadable) refuse(field, "Enter a number.");
+      else if (field === "note") commitNote();
+      else commitBudget();
+    },
+  );
 
   const errorProps = (field: Field) =>
     error?.field === field
@@ -74,17 +76,24 @@ export function BoardEditor({
       <FieldStatus field={status} />
     ) : null;
 
+  /** The field was left with a value that is not sent. */
+  function refuse(field: Field, text: string) {
+    if (mounted.current) setError({ field, text });
+    else toast.error(`"${boardName(row)}" was not saved. ${text}`);
+  }
   async function save(field: Field, patch: Patch, putBack: () => void) {
     setError(null);
-    const res = await updatePortfolioPlacement({
-      placementId: row.id,
-      portfolioId,
-      ...patch,
-    });
+    const res = await attempt(
+      updatePortfolioPlacement({
+        placementId: row.id,
+        portfolioId,
+        ...patch,
+      }),
+    );
     if (res.ok) return;
     if (!mounted.current) {
       // The panel closed while saving; the field that could show this is gone.
-      toast.error(`"${boardName(row)}" was not saved. ${res.error}`);
+      refuse(field, res.error);
       return;
     }
     putBack();
@@ -108,7 +117,7 @@ export function BoardEditor({
   function commitBudget() {
     const next = budget.trim() === "" ? null : Number(budget);
     if (next !== null && !(next >= 0)) {
-      setError({ field: "budget", text: "Enter 0 or more." });
+      refuse("budget", "Enter 0 or more.");
       return;
     }
     if (next !== row.budget)
@@ -164,8 +173,11 @@ export function BoardEditor({
             placeholder="What should others know?"
             {...errorProps("note")}
             value={note}
-            onChange={(e) => setNote(e.target.value)}
-            onBlur={commitNote}
+            onChange={(e) => {
+              edited("note", e.target);
+              setNote(e.target.value);
+            }}
+            onBlur={(e) => left("note", e.target)}
           />
         </PlanningField>
         {errorText("note")}
@@ -224,8 +236,11 @@ export function BoardEditor({
               placeholder="None"
               {...errorProps("budget")}
               value={budget}
-              onChange={(e) => setBudget(e.target.value)}
-              onBlur={commitBudget}
+              onChange={(e) => {
+                edited("budget", e.target);
+                setBudget(e.target.value);
+              }}
+              onBlur={(e) => left("budget", e.target)}
             />
           </PlanningField>
         </div>

@@ -130,8 +130,9 @@ function sameJson(a: Json | null, b: Json | null): boolean {
 
 /**
  * Put a cell back to what it held before a write from My Work. Refused when
- * the cell no longer holds what that write left, so Undo never overwrites a
- * change someone made since. Access is the write path's own (RLS).
+ * the cell no longer holds what that write left, so Undo does not overwrite a
+ * change someone made since (the check and the write are two requests, so a
+ * change in the moment between them can still lose). Access is the write path's own (RLS).
  */
 export async function undoCellCore(
   supabase: SupabaseClient<Database>,

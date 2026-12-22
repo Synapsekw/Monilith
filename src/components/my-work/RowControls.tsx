@@ -35,9 +35,12 @@ export function DoneButton({
       type="button"
       aria-label={`Mark done: ${item.itemName}`}
       title="Mark done"
-      disabled={item.pending}
-      onClick={(e) => onDone(e.currentTarget)}
-      className="group/done focus-visible:ring-ring -m-1 grid size-7 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 disabled:pointer-events-none pointer-coarse:-m-3 pointer-coarse:size-11"
+      // Not `disabled`: that would drop the keyboard focus while saving.
+      aria-disabled={item.pending || undefined}
+      onClick={(e) => {
+        if (!item.pending) onDone(e.currentTarget);
+      }}
+      className="group/done focus-visible:ring-ring -m-1 grid size-7 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 aria-disabled:pointer-events-none pointer-coarse:-m-3 pointer-coarse:size-11"
     >
       <span className="border-border-bright group-hover/done:border-status-green group-hover/done:bg-status-green/15 ease-keystone grid size-[1.125rem] place-items-center rounded-full border transition-[border-color,background-color,transform] duration-200 group-active/done:scale-90">
         <Check
@@ -80,7 +83,10 @@ export function DueControl({
     { label: "In a week", iso: addDaysISO(today, 7) },
   ];
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open && !item.pending}
+      onOpenChange={(next) => setOpen(next && !item.pending)}
+    >
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -89,11 +95,11 @@ export function DueControl({
               ? `Change due date for ${item.itemName}, now ${formatDue(item.dueDate)}`
               : `Set a due date for ${item.itemName}`
           }
-          disabled={item.pending}
+          aria-disabled={item.pending || undefined}
           onPointerEnter={preloadCalendar}
           onFocus={preloadCalendar}
           className={cn(
-            "hover:bg-state-hover hover:border-border-hover focus-visible:ring-ring inline-flex h-7 shrink-0 items-center gap-1.5 rounded-sm border border-transparent px-1.5 text-xs tabular-nums transition-colors outline-none focus-visible:ring-2 disabled:pointer-events-none pointer-coarse:h-11 pointer-coarse:px-2.5",
+            "hover:bg-state-hover hover:border-border-hover focus-visible:ring-ring inline-flex h-7 shrink-0 items-center gap-1.5 rounded-sm border border-transparent px-1.5 text-xs tabular-nums transition-colors outline-none focus-visible:ring-2 aria-disabled:pointer-events-none pointer-coarse:h-11 pointer-coarse:px-2.5",
             overdue ? "text-destructive" : "text-muted-foreground",
           )}
         >

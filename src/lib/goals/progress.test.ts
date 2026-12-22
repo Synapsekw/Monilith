@@ -11,6 +11,7 @@ const base: Omit<GoalRow, "id" | "progressMode"> = {
   parentGoalId: null,
   name: "G",
   description: null,
+  createdBy: null,
   ownerId: "u1",
   workspaceId: null,
   status: "on_track",

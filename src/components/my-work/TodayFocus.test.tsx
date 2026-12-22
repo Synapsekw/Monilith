@@ -461,7 +461,7 @@ describe("TodayFocus row actions", () => {
       name: "Change due date for Task 1, now Nov 15",
     });
     expect(moved.className).not.toMatch(/text-destructive/);
-    expect(moved).toBeDisabled();
+    expect(moved).toHaveAttribute("aria-disabled", "true");
     expect(moved.closest("li")).toHaveAttribute("aria-busy", "true");
     // It keeps its place: only the database can say where it belongs now.
     expect(shownNames()).toEqual(["Task 1", "Task 2", "Task 3"]);

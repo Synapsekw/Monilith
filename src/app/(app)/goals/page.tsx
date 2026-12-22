@@ -3,6 +3,7 @@ import { getActiveOrgId } from "@/lib/org/active";
 import { isActiveOrgGuest } from "@/lib/org/guest";
 import { GuestUnavailable } from "@/components/shell/guest-unavailable";
 import {
+  getAdminOrgIds,
   getGoalLinks,
   getGoalOwners,
   getGoalsTree,
@@ -20,7 +21,7 @@ export default async function GoalsIndex() {
   // buttons the database refuses. Same cached role read as the shell.
   if (await isActiveOrgGuest(user.id))
     return <GuestUnavailable title="Goals" />;
-  const [tree, ownerMap, boards, linkMap, orgs, activeOrgId] =
+  const [tree, ownerMap, boards, linkMap, orgs, activeOrgId, adminOrgIds] =
     await Promise.all([
       getGoalsTree(),
       getGoalOwners(),
@@ -29,17 +30,19 @@ export default async function GoalsIndex() {
       // Both already read by the shell in this request (React cache).
       getUserOrgs(),
       getActiveOrgId(),
+      getAdminOrgIds(user.id),
     ]);
 
   return (
     <GoalsView
       tree={tree}
       members={[...ownerMap.values()]}
-      boards={boards.map((b) => ({ id: b.id, name: b.name }))}
+      boards={boards.map((b) => ({ id: b.id, name: b.name, orgId: b.orgId }))}
       links={Object.fromEntries(linkMap)}
       today={goalsToday()}
       currentUserId={user.id}
       activeOrgId={activeOrgId}
+      adminOrgIds={adminOrgIds}
       orgNames={Object.fromEntries(orgs.map((o) => [o.id, o.name]))}
     />
   );

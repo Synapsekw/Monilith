@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 const limits: number[] = [];
+const ranges: [number, number][] = [];
+const linkPages: { data: unknown[] | null; error: unknown }[] = [];
 function makeChain(rows: unknown[]) {
   const chain: Record<string, unknown> = {
     select: () => chain,
@@ -8,6 +10,10 @@ function makeChain(rows: unknown[]) {
     limit: (n: number) => {
       limits.push(n);
       return chain;
+    },
+    range: (from: number, to: number) => {
+      ranges.push([from, to]);
+      return Promise.resolve(linkPages.shift() ?? { data: [], error: null });
     },
     then: (onF: (r: { data: unknown[]; error: null }) => unknown) =>
       Promise.resolve({ data: rows, error: null }).then(onF),
@@ -38,10 +44,27 @@ import { getActiveOrgId } from "@/lib/org/active";
 import type { RowOwner } from "@/lib/goals/types";
 
 describe("goals reads are bounded", () => {
-  it("getGoalLinks applies the links cap", async () => {
-    limits.length = 0;
-    await getGoalLinks();
-    expect(limits).toContain(GOAL_LINKS_LIMIT);
+  const link = {
+    goal_id: "g1",
+    board_id: "b",
+    done_column_id: null,
+    done_option_ids: [],
+  };
+
+  it("getGoalLinks reads past the 1,000 rows the API returns at most", async () => {
+    ranges.length = 0;
+    linkPages.push({ data: Array(1000).fill(link), error: null });
+    linkPages.push({ data: [link], error: null });
+    const links = await getGoalLinks();
+    expect(links.get("g1")).toHaveLength(1001);
+    expect(ranges[0]).toEqual([0, 999]);
+    expect(Math.max(...ranges.map((r) => r[1]))).toBeLessThan(GOAL_LINKS_LIMIT);
+  });
+
+  // The editor replaces the whole set, so "no links" must never mean "not read".
+  it("getGoalLinks throws when the read fails", async () => {
+    linkPages.push({ data: null, error: { message: "links failed" } });
+    await expect(getGoalLinks()).rejects.toThrow(/links failed/);
   });
 
   it("getGoalsTree applies the goals cap", async () => {

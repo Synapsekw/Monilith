@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { attempt } from "@/lib/actions/attempt";
 import { createPortfolio } from "@/lib/portfolios/actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -59,11 +60,13 @@ export function NewPortfolioDialog({
     }
     setError(null);
     startTransition(async () => {
-      const res = await createPortfolio({
-        name,
-        description,
-        boardIds: chosen,
-      });
+      const res = await attempt(
+        createPortfolio({
+          name,
+          description,
+          boardIds: chosen,
+        }),
+      );
       if (!res.ok) {
         setError(res.error);
         return;

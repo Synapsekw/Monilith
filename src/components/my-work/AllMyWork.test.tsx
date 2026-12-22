@@ -64,7 +64,15 @@ function show(initial: WorkPage | null, url = "/my-work") {
     </QueryClientProvider>
   );
   const view = render(ui(initial));
-  return { update: (page: WorkPage | null) => view.rerender(ui(page)) };
+  let shown = view;
+  return {
+    update: (page: WorkPage | null) => shown.rerender(ui(page)),
+    /** Leave the page and come back, with the same query cache. */
+    remount: (page: WorkPage | null) => {
+      shown.unmount();
+      shown = render(ui(page));
+    },
+  };
 }
 const url = () => new URL(window.location.href).search;
 
@@ -221,7 +229,9 @@ describe("AllMyWork", () => {
     });
     update(workPage([...rows]));
     await userEvent.click(
-      screen.getByRole("button", { name: /Change due date for Pay invoice/ }),
+      await screen.findByRole("button", {
+        name: /Change due date for Pay invoice/,
+      }),
     );
     await userEvent.click(
       await screen.findByRole("button", { name: "Clear date" }),
@@ -232,7 +242,90 @@ describe("AllMyWork", () => {
     });
     expect(
       screen.getByRole("button", { name: "Set a due date for Pay invoice" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
+    // Saving does not drop the keyboard back to the top of the page.
+    expect(document.body).not.toHaveFocus();
+  });
+
+  describe("when a fresh server page arrives", () => {
+    const many = Array.from({ length: 100 }, (_, i) =>
+      workRow({ itemId: `r${i}`, groupKey: "none" }),
+    );
+    const page = (list: typeof many, total: number) =>
+      workPage(list, {
+        total,
+        openTotal: total,
+        groups: [{ key: "none", label: "No date", total }],
+      });
+    const extra = [workRow({ itemId: "r100" }), workRow({ itemId: "r101" })];
+
+    it("does not let a page already on its way bring a finished item back", async () => {
+      actions.markMyWorkDone.mockResolvedValue({ ok: true, data: { undo } });
+      let late: (v: unknown) => void = () => {};
+      actions.loadMyWork.mockReturnValueOnce(new Promise((r) => (late = r)));
+      const { update } = show(page(many, 102));
+      await userEvent.click(
+        screen.getByRole("button", { name: "Mark done: r0" }),
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Show 2 more" }),
+      );
+      const fresh = page([...many.slice(1), extra[0]!], 101);
+      actions.loadMyWork.mockImplementation(async ({ offset }) => ({
+        ok: true,
+        data: offset === 0 ? fresh : page([extra[1]!], 101),
+      }));
+      update(fresh);
+      await act(async () => late({ ok: true, data: page(extra, 102) }));
+      expect(await screen.findByText("Showing 101 of 101")).toBeVisible();
+      expect(screen.queryByText("r0")).not.toBeInTheDocument();
+      expect(screen.getByText("r100")).toBeInTheDocument();
+      expect(screen.getByText("r101")).toBeInTheDocument();
+    });
+
+    it("keeps a finished item away when that read fails", async () => {
+      actions.markMyWorkDone.mockResolvedValue({ ok: true, data: { undo } });
+      actions.loadMyWork.mockResolvedValueOnce({
+        ok: true,
+        data: page(extra, 102),
+      });
+      const { update } = show(page(many, 102));
+      await userEvent.click(
+        screen.getByRole("button", { name: "Show 2 more" }),
+      );
+      await screen.findByText("r101");
+      await userEvent.click(
+        screen.getByRole("button", { name: "Mark done: r0" }),
+      );
+      actions.loadMyWork.mockResolvedValue({ ok: false, error: "boom" });
+      update(page(many.slice(1), 101));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "could not be updated",
+      );
+      expect(screen.queryByText("r0")).not.toBeInTheDocument();
+    });
+
+    it("prefers it to an older list kept from an earlier visit", async () => {
+      const { update, remount } = show(workPage(rows));
+      remount(workPage(rows.slice(1)));
+      await waitFor(() =>
+        expect(screen.queryByText("Pay invoice")).not.toBeInTheDocument(),
+      );
+      update(workPage(rows));
+      expect(await screen.findByText("Pay invoice")).toBeInTheDocument();
+      expect(actions.loadMyWork).not.toHaveBeenCalled();
+    });
+  });
+
+  it("follows a search changed from outside, and does not bring it back", async () => {
+    actions.loadMyWork.mockResolvedValue({ ok: true, data: workPage(rows) });
+    show(workPage(rows), "/my-work?q=copy");
+    const box = screen.getByLabelText("Search my work");
+    expect(box).toHaveValue("copy");
+    act(() => window.history.pushState(null, "", "/my-work"));
+    await waitFor(() => expect(box).toHaveValue(""));
+    await userEvent.click(screen.getByRole("button", { name: /^Later/ }));
+    expect(url()).toBe("?due=later");
   });
 
   it("says a failed list failed, and tries again", async () => {

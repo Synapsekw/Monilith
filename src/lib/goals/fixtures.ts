@@ -9,6 +9,7 @@ export function goalNode(over: Partial<GoalNode> = {}): GoalNode {
     name: "Goal",
     description: null,
     ownerId: "u1",
+    createdBy: "u1",
     workspaceId: null,
     progressMode: "manual_percent",
     status: "on_track",

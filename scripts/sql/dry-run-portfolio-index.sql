@@ -373,7 +373,7 @@ declare
   v_after jsonb; v_before jsonb; v_packed jsonb; v_boards jsonb;
   v_sum bigint; v_items bigint; v_p1 jsonb; v_p2 jsonb; v_overlap int;
   v_t0 timestamptz; v_ms_rollup numeric; v_ms_packed numeric; v_ms_list numeric;
-  v_outsider uuid; v_state text; v_perm jsonb := '{}'; v_acl jsonb; f record;
+  v_outsider uuid; v_who record; v_partial int := 0; v_guests int := 0; v_state text; v_perm jsonb := '{}'; v_acl jsonb; f record;
 begin
   for p in select * from _dry_pf loop
     perform set_config('request.jwt.claims',
@@ -453,6 +453,62 @@ begin
       end if;
     end if;
 
+    -- Colleagues who cannot open one of its boards: no name, no numbers, and
+    -- the list agrees with what their own card counts.
+    for v_who in
+      select o.user_id from public.org_members o
+      where o.org_id = p.org_id and o.deactivated_at is null
+        and o.role::text <> 'guest' limit 6
+    loop
+      perform set_config('request.jwt.claims',
+        json_build_object('sub', v_who.user_id::text, 'role', 'authenticated')::text, true);
+      select e -> 'boards' into v_boards
+        from jsonb_array_elements(public.portfolios_rollup_packed(current_date)) e
+        where e ->> 'portfolio_id' = p.portfolio_id::text;
+      if exists (select 1 from jsonb_array_elements(v_boards) b
+                 where not public.can_read_board((b ->> 'board_id')::uuid)) then
+        v_partial := v_partial + 1;
+      end if;
+      if exists (select 1 from jsonb_array_elements(v_boards) b
+                 where not public.can_read_board((b ->> 'board_id')::uuid)
+                   and (b ->> 'name' is not null
+                        or coalesce((b ->> 'total_items')::bigint, 0) > 0
+                        or coalesce((b ->> 'overdue_items')::bigint, 0) > 0)) then
+        v_failed := v_failed || format('hidden board shown %s', p.portfolio_id);
+      end if;
+      if (public.portfolio_overdue_items(p.portfolio_id, current_date) ->> 'total')::bigint
+         <> (select coalesce(sum(r.overdue_items), 0)
+             from public.portfolio_rollup(p.portfolio_id, current_date) r)
+         or exists (select 1 from jsonb_array_elements(public.portfolio_overdue_items(
+                      p.portfolio_id, current_date, 100, 0) -> 'rows') i
+                    where not public.can_read_board((i ->> 'board_id')::uuid)) then
+        v_failed := v_failed || format('list as colleague %s', p.portfolio_id);
+      end if;
+    end loop;
+
+    -- Guests get no planning screens.
+    for v_who in
+      select o.user_id from public.org_members o
+      where o.org_id = p.org_id and o.deactivated_at is null
+        and o.role::text = 'guest' limit 3
+    loop
+      v_guests := v_guests + 1;
+      perform set_config('request.jwt.claims',
+        json_build_object('sub', v_who.user_id::text, 'role', 'authenticated')::text, true);
+      if exists (
+        select 1 from jsonb_array_elements(public.portfolios_rollup_packed(current_date)) e
+        where e ->> 'portfolio_id' = p.portfolio_id::text) then
+        v_failed := v_failed || format('packed as guest %s', p.portfolio_id);
+      end if;
+      v_state := 'returned rows';
+      begin
+        perform public.portfolio_overdue_items(p.portfolio_id, current_date);
+      exception when others then v_state := sqlstate; end;
+      if v_state <> 'P0002' then
+        v_failed := v_failed || format('list as guest: %s', v_state);
+      end if;
+    end loop;
+
     v_report := v_report || jsonb_build_object(
       'sample', p.sample, 'boards', jsonb_array_length(v_after),
       'items', v_items, 'overdue', v_sum,
@@ -486,6 +542,7 @@ begin
 
   raise exception 'PORTFOLIO_INDEX %', jsonb_build_object(
     'ok', cardinality(v_failed) = 0, 'failed', to_jsonb(v_failed),
+    'partial_readers', v_partial, 'guests', v_guests,
     'portfolios', v_report, 'permissions', v_perm, 'acl', v_acl)::text;
 end;
 $report$;

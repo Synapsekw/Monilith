@@ -310,7 +310,12 @@ describe("getPortfolioRows", () => {
           }),
         }),
       }),
-      rpc: () => Promise.resolve({ data: [], error: null }),
+      // What the function really answers for a portfolio that is not there.
+      rpc: () =>
+        Promise.resolve({
+          data: null,
+          error: { code: "P0002", message: "portfolio not found" },
+        }),
     };
     vi.mocked(createClient).mockResolvedValue(client as never);
     expect(await getPortfolioRows("missing")).toBeNull();

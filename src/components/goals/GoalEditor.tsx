@@ -1,17 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState, type ChangeEvent, type FocusEvent } from "react";
 import { toast } from "sonner";
 import { PlanningField } from "@/components/planning/fields";
+import { useSavedFields } from "@/components/planning/use-saved-fields";
 import { FieldStatus, useFieldStatus } from "@/components/ui/field-status";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
+import { attempt } from "@/lib/actions/attempt";
 import { updateGoal } from "@/lib/goals/actions";
 import { GOAL_STATUS_LABEL } from "@/lib/goals/view";
 import { memberLabel, UNKNOWN_MEMBER } from "@/lib/ui/member-label";
 import type { GoalLink } from "@/lib/goals/queries";
-import type { GoalNode, GoalStatus, RowOwner } from "@/lib/goals/types";
+import type {
+  GoalBoard,
+  GoalNode,
+  GoalStatus,
+  RowOwner,
+} from "@/lib/goals/types";
 import type { Tables } from "@/types/database.types";
 import { DeleteGoalDialog } from "./DeleteGoalDialog";
 import { GoalLinksEditor } from "./GoalLinksEditor";
@@ -51,6 +58,7 @@ export function GoalEditor({
   links,
   today,
   currentUserId,
+  canEdit,
   otherOrgName,
   onClose,
   onOpenGoal,
@@ -58,10 +66,11 @@ export function GoalEditor({
 }: {
   goal: GoalNode;
   members: RowOwner[];
-  boards: { id: string; name: string }[];
+  boards: GoalBoard[];
   links: GoalLink[];
   today: string;
   currentUserId: string;
+  canEdit: boolean;
   /** Set when the goal belongs to an organisation that is not the active one. */
   otherOrgName: string | null;
   onClose: () => void;
@@ -73,16 +82,19 @@ export function GoalEditor({
     null,
   );
   const status = useFieldStatus(error?.text);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  const { mounted, edited, left } = useSavedFields<keyof Draft>(commit);
 
-  const set = (field: keyof Draft) => (e: { target: { value: string } }) =>
-    setDraft((d) => ({ ...d, [field]: e.target.value }));
+  /** What every text, number and date input shares. */
+  const input = (field: keyof Draft) => ({
+    ...errorProps(field),
+    value: draft[field],
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      edited(field, e.target);
+      setDraft((d) => ({ ...d, [field]: e.target.value }));
+    },
+    onBlur: (e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      left(field, e.target),
+  });
   const errorProps = (field: Field) =>
     error?.field === field
       ? status.controlProps
@@ -94,14 +106,14 @@ export function GoalEditor({
 
   async function save(field: Field, patch: Patch): Promise<boolean> {
     setError(null);
-    const res = await updateGoal({ goalId: goal.id, ...patch });
+    const res = await attempt(updateGoal({ goalId: goal.id, ...patch }));
     if (res.ok) {
       onGoalPatched?.(res.data.goal); // reconcile locally — no page refetch
       return true;
     }
     if (!mounted.current) {
       // The panel closed while saving; the field that could show this is gone.
-      toast.error(`"${goal.name}" was not saved. ${res.error}`);
+      refuse(field, res.error);
       return false;
     }
     // Put back only what this save tried to change.
@@ -116,10 +128,34 @@ export function GoalEditor({
     return false;
   }
 
+  /** The field was left with a value that is not sent. */
+  function refuse(field: Field, text: string) {
+    if (mounted.current) setError({ field, text });
+    else toast.error(`"${goal.name}" was not saved. ${text}`);
+  }
+  function commit(field: keyof Draft, unreadable: boolean) {
+    if (unreadable) return refuse(field, "Enter a number.");
+    switch (field) {
+      case "name":
+        return commitName();
+      case "startDate":
+      case "dueDate":
+        return commitDates(field);
+      case "percent":
+        return commitPercent();
+      case "startValue":
+      case "targetValue":
+        return commitRange(field);
+      case "currentValue":
+        return commitCurrent();
+      default:
+        return commitText(field);
+    }
+  }
   function commitName() {
     const name = draft.name.trim();
     if (!name) {
-      setError({ field: "name", text: "Give the goal a name." });
+      refuse("name", "Give the goal a name.");
       return;
     }
     if (name !== goal.name) void save("name", { name });
@@ -127,7 +163,7 @@ export function GoalEditor({
   function commitDates(field: "startDate" | "dueDate") {
     const { startDate, dueDate } = draft;
     if (startDate && dueDate && dueDate < startDate) {
-      setError({ field, text: "The due date is before the start date." });
+      refuse(field, "The due date is before the start date.");
       return;
     }
     if (
@@ -146,7 +182,7 @@ export function GoalEditor({
   function commitPercent() {
     const percent = num(draft.percent);
     if (percent !== null && (percent < 0 || percent > 100)) {
-      setError({ field: "percent", text: "Enter a number from 0 to 100." });
+      refuse("percent", "Enter a number from 0 to 100.");
       return;
     }
     if (percent !== goal.percent) void save("percent", { percent });
@@ -155,10 +191,7 @@ export function GoalEditor({
     const startValue = num(draft.startValue);
     const targetValue = num(draft.targetValue);
     if (targetValue !== null && (startValue ?? 0) === targetValue) {
-      setError({
-        field,
-        text: "The target must differ from the starting number.",
-      });
+      refuse(field, "The target must differ from the starting number.");
       return;
     }
     if (startValue !== goal.startValue || targetValue !== goal.targetValue)
@@ -182,220 +215,205 @@ export function GoalEditor({
       <GoalPaceBlock
         goal={goal}
         today={today}
+        canEdit={canEdit}
         onStatus={(s) => save("status", { status: s })}
       />
 
-      <div className="flex flex-col gap-1.5">
-        <PlanningField id="edit-name" label="Name">
-          <Input
-            id="edit-name"
-            className="pointer-coarse:h-11"
-            maxLength={200}
-            {...errorProps("name")}
-            value={draft.name}
-            onChange={set("name")}
-            onBlur={commitName}
-          />
-        </PlanningField>
-        {errorText("name")}
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <div className="grid grid-cols-2 gap-3">
-          <PlanningField id="edit-status" label="Status">
-            <Select
-              id="edit-status"
-              {...errorProps("status")}
-              value={goal.status}
-              onChange={(e) =>
-                void save("status", { status: e.target.value as GoalStatus })
-              }
-            >
-              {(Object.keys(GOAL_STATUS_LABEL) as GoalStatus[]).map((s) => (
-                <option key={s} value={s}>
-                  {GOAL_STATUS_LABEL[s]}
-                </option>
-              ))}
-            </Select>
-          </PlanningField>
-          <PlanningField id="edit-owner" label="Owner">
-            <Select
-              id="edit-owner"
-              {...errorProps("ownerId")}
-              // The list holds the active organisation's people. Handing a goal
-              // to someone outside its own organisation would give them edit
-              // rights across that boundary.
-              disabled={otherOrgName !== null}
-              value={goal.ownerId}
-              onChange={(e) =>
-                void save("ownerId", { ownerId: e.target.value })
-              }
-            >
-              {ownerListed ? null : (
-                <option value={goal.ownerId}>
-                  {goal.owner ? memberLabel(goal.owner) : UNKNOWN_MEMBER}
-                </option>
-              )}
-              {otherOrgName === null
-                ? members.map((m) => (
-                    <option key={m.userId} value={m.userId}>
-                      {memberLabel(m)}
-                    </option>
-                  ))
-                : null}
-            </Select>
-          </PlanningField>
-        </div>
-        {errorText("status", "ownerId")}
-        {otherOrgName ? (
-          <p className="text-muted-foreground text-xs">
-            This goal belongs to {otherOrgName}. Switch to it to change the
-            owner or add sub-goals.
-          </p>
-        ) : null}
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <div className="grid grid-cols-2 gap-3">
-          <PlanningField id="edit-start" label="Start date">
-            <Input
-              id="edit-start"
-              type="date"
-              className="pointer-coarse:h-11"
-              {...errorProps("startDate")}
-              value={draft.startDate}
-              onChange={set("startDate")}
-              onBlur={() => commitDates("startDate")}
-            />
-          </PlanningField>
-          <PlanningField id="edit-due" label="Due date">
-            <Input
-              id="edit-due"
-              type="date"
-              className="pointer-coarse:h-11"
-              {...errorProps("dueDate")}
-              value={draft.dueDate}
-              onChange={set("dueDate")}
-              onBlur={() => commitDates("dueDate")}
-            />
-          </PlanningField>
-        </div>
-        {errorText("startDate", "dueDate")}
-      </div>
-
-      {goal.progressMode === "manual_percent" ? (
+      {canEdit ? null : (
+        <p className="text-muted-foreground text-xs">
+          Only its owner, its creator or an organization admin can change this
+          goal.
+        </p>
+      )}
+      <fieldset disabled={!canEdit} className="contents">
+        <legend className="sr-only">Goal details</legend>
         <div className="flex flex-col gap-1.5">
-          <PlanningField id="edit-percent" label="Percent complete">
+          <PlanningField id="edit-name" label="Name">
             <Input
-              id="edit-percent"
-              type="number"
-              min={0}
-              max={100}
+              id="edit-name"
               className="pointer-coarse:h-11"
-              {...errorProps("percent")}
-              value={draft.percent}
-              onChange={set("percent")}
-              onBlur={commitPercent}
+              maxLength={200}
+              {...input("name")}
             />
           </PlanningField>
-          {errorText("percent")}
+          {errorText("name")}
         </div>
-      ) : null}
 
-      {goal.progressMode === "manual_number" ? (
         <div className="flex flex-col gap-1.5">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <PlanningField id="edit-from" label="Started at">
+          <div className="grid grid-cols-2 gap-3">
+            <PlanningField id="edit-status" label="Status">
+              <Select
+                id="edit-status"
+                {...errorProps("status")}
+                value={goal.status}
+                onChange={(e) =>
+                  void save("status", { status: e.target.value as GoalStatus })
+                }
+              >
+                {(Object.keys(GOAL_STATUS_LABEL) as GoalStatus[]).map((s) => (
+                  <option key={s} value={s}>
+                    {GOAL_STATUS_LABEL[s]}
+                  </option>
+                ))}
+              </Select>
+            </PlanningField>
+            <PlanningField id="edit-owner" label="Owner">
+              <Select
+                id="edit-owner"
+                {...errorProps("ownerId")}
+                // The list holds the active organisation's people. Handing a goal
+                // to someone outside its own organisation would give them edit
+                // rights across that boundary.
+                disabled={otherOrgName !== null}
+                value={goal.ownerId}
+                onChange={(e) =>
+                  void save("ownerId", { ownerId: e.target.value })
+                }
+              >
+                {ownerListed ? null : (
+                  <option value={goal.ownerId}>
+                    {goal.owner ? memberLabel(goal.owner) : UNKNOWN_MEMBER}
+                  </option>
+                )}
+                {otherOrgName === null
+                  ? members.map((m) => (
+                      <option key={m.userId} value={m.userId}>
+                        {memberLabel(m)}
+                      </option>
+                    ))
+                  : null}
+              </Select>
+            </PlanningField>
+          </div>
+          {errorText("status", "ownerId")}
+          {otherOrgName ? (
+            <p className="text-muted-foreground text-xs">
+              This goal belongs to {otherOrgName}. Switch to it to change the
+              owner or add sub-goals.
+            </p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <div className="grid grid-cols-2 gap-3">
+            <PlanningField id="edit-start" label="Start date">
               <Input
-                id="edit-from"
-                type="number"
-                step="any"
+                id="edit-start"
+                type="date"
                 className="pointer-coarse:h-11"
-                placeholder="0"
-                {...errorProps("startValue")}
-                value={draft.startValue}
-                onChange={set("startValue")}
-                onBlur={() => commitRange("startValue")}
+                {...input("startDate")}
               />
             </PlanningField>
-            <PlanningField id="edit-current" label="Now">
+            <PlanningField id="edit-due" label="Due date">
               <Input
-                id="edit-current"
-                type="number"
-                step="any"
+                id="edit-due"
+                type="date"
                 className="pointer-coarse:h-11"
-                {...errorProps("currentValue")}
-                value={draft.currentValue}
-                onChange={set("currentValue")}
-                onBlur={commitCurrent}
-              />
-            </PlanningField>
-            <PlanningField id="edit-target" label="Target">
-              <Input
-                id="edit-target"
-                type="number"
-                step="any"
-                className="pointer-coarse:h-11"
-                {...errorProps("targetValue")}
-                value={draft.targetValue}
-                onChange={set("targetValue")}
-                onBlur={() => commitRange("targetValue")}
-              />
-            </PlanningField>
-            <PlanningField id="edit-unit" label="Unit">
-              <Input
-                id="edit-unit"
-                maxLength={40}
-                className="pointer-coarse:h-11"
-                {...errorProps("unit")}
-                value={draft.unit}
-                onChange={set("unit")}
-                onBlur={() => commitText("unit")}
+                {...input("dueDate")}
               />
             </PlanningField>
           </div>
-          {errorText("startValue", "currentValue", "targetValue", "unit")}
+          {errorText("startDate", "dueDate")}
         </div>
-      ) : null}
 
-      {goal.progressMode === "auto_boards" ? (
-        <GoalLinksEditor goal={goal} links={links} boards={boards} />
-      ) : null}
+        {goal.progressMode === "manual_percent" ? (
+          <div className="flex flex-col gap-1.5">
+            <PlanningField id="edit-percent" label="Percent complete">
+              <Input
+                id="edit-percent"
+                type="number"
+                min={0}
+                max={100}
+                className="pointer-coarse:h-11"
+                {...input("percent")}
+              />
+            </PlanningField>
+            {errorText("percent")}
+          </div>
+        ) : null}
 
-      <div className="flex flex-col gap-1.5">
-        <PlanningField
-          id="edit-description"
-          label="What does success look like?"
-        >
-          <Textarea
+        {goal.progressMode === "manual_number" ? (
+          <div className="flex flex-col gap-1.5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <PlanningField id="edit-from" label="Started at">
+                <Input
+                  id="edit-from"
+                  type="number"
+                  step="any"
+                  className="pointer-coarse:h-11"
+                  placeholder="0"
+                  {...input("startValue")}
+                />
+              </PlanningField>
+              <PlanningField id="edit-current" label="Now">
+                <Input
+                  id="edit-current"
+                  type="number"
+                  step="any"
+                  className="pointer-coarse:h-11"
+                  {...input("currentValue")}
+                />
+              </PlanningField>
+              <PlanningField id="edit-target" label="Target">
+                <Input
+                  id="edit-target"
+                  type="number"
+                  step="any"
+                  className="pointer-coarse:h-11"
+                  {...input("targetValue")}
+                />
+              </PlanningField>
+              <PlanningField id="edit-unit" label="Unit">
+                <Input
+                  id="edit-unit"
+                  maxLength={40}
+                  className="pointer-coarse:h-11"
+                  {...input("unit")}
+                />
+              </PlanningField>
+            </div>
+            {errorText("startValue", "currentValue", "targetValue", "unit")}
+          </div>
+        ) : null}
+
+        {goal.progressMode === "auto_boards" ? (
+          <GoalLinksEditor goal={goal} links={links} boards={boards} />
+        ) : null}
+
+        <div className="flex flex-col gap-1.5">
+          <PlanningField
             id="edit-description"
-            maxLength={2000}
-            placeholder="Describe the result, so everyone measures the same thing."
-            {...errorProps("description")}
-            value={draft.description}
-            onChange={set("description")}
-            onBlur={() => commitText("description")}
-          />
-        </PlanningField>
-        {errorText("description")}
-      </div>
+            label="What does success look like?"
+          >
+            <Textarea
+              id="edit-description"
+              maxLength={2000}
+              placeholder="Describe the result, so everyone measures the same thing."
+              {...input("description")}
+            />
+          </PlanningField>
+          {errorText("description")}
+        </div>
+      </fieldset>
 
       <GoalSubgoals
         goal={goal}
         members={members}
-        boards={boards}
+        boards={boards.filter((b) => b.orgId === goal.orgId)}
         today={today}
         currentUserId={currentUserId}
         canAdd={otherOrgName === null}
         onOpenGoal={onOpenGoal}
       />
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-        <p className="text-muted-foreground text-xs">
-          Changes save when you leave a field.
-        </p>
-        <DeleteGoalDialog goal={goal} onDeleted={onClose} />
-      </div>
+      {canEdit ? (
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+          <p className="text-muted-foreground text-xs">
+            Changes save when you leave a field.
+          </p>
+          <DeleteGoalDialog goal={goal} onDeleted={onClose} />
+        </div>
+      ) : null}
     </div>
   );
 }

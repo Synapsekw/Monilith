@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GoalDetailDrawer } from "@/components/goals/GoalDetailDrawer";
@@ -56,7 +56,7 @@ const goal: GoalNode = goalNode({
 const members: RowOwner[] = [
   { userId: "u1", fullName: "Dani", email: "d@x.io", avatarUrl: null },
 ];
-const boards = [{ id: BOARD_ID, name: "Engineering" }];
+const boards = [{ id: BOARD_ID, name: "Engineering", orgId: "o1" }];
 const links: Record<string, GoalLink[]> = {
   g1: [{ boardId: BOARD_ID, doneColumnId: COL_ID, doneOptionIds: [OPT_DONE] }],
 };
@@ -101,6 +101,7 @@ function renderDrawer(
       currentUserId="u1"
       activeOrgId="o1"
       orgNames={{ o1: "Acme", o2: "Globex" }}
+      adminOrgIds={[]}
       onGoalPatched={onGoalPatched}
     />,
   );
@@ -273,6 +274,78 @@ describe("GoalDetailDrawer fields", () => {
     );
   });
 
+  it("saves the field being edited, once, when Back closes the panel", async () => {
+    renderDrawer(undefined, dated);
+    await user.type(screen.getByLabelText("Name"), " two");
+    act(() => window.history.replaceState(null, "", "/goals"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(updateGoal).toHaveBeenCalledTimes(1);
+    expect(updateGoal).toHaveBeenCalledWith({ goalId: "g1", name: "Goal two" });
+  });
+
+  it("does not save a field again that was already left", async () => {
+    renderDrawer(undefined, dated);
+    await user.type(screen.getByLabelText("Name"), " two");
+    await user.tab();
+    act(() => window.history.replaceState(null, "", "/goals"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(updateGoal).toHaveBeenCalledTimes(1);
+  });
+
+  it("says so when the connection fails", async () => {
+    updateGoal.mockRejectedValueOnce(new TypeError("fetch failed"));
+    renderDrawer(undefined, dated);
+    await user.type(screen.getByLabelText("Name"), " two");
+    await user.tab();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The connection failed",
+    );
+    updateGoal.mockRejectedValueOnce(new TypeError("fetch failed"));
+    const follow = screen.getByRole("button", { name: "Change to at risk" });
+    await user.click(follow);
+    await waitFor(() => expect(follow).toBeEnabled());
+  });
+
+  it("does not save unreadable text as an empty number", async () => {
+    renderDrawer(undefined, dated);
+    const field = screen.getByLabelText("Percent complete");
+    // What a browser reports for "1-2".
+    Object.defineProperty(field, "validity", { value: { badInput: true } });
+    await user.clear(field);
+    await user.tab();
+    expect(field).toHaveAccessibleDescription(/Enter a number/);
+    expect(updateGoal).not.toHaveBeenCalled();
+  });
+
+  it("gives the focus back to what opened it", async () => {
+    render(<button>Opener</button>);
+    screen.getByRole("button", { name: "Opener" }).focus();
+    renderDrawer(undefined, dated);
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Opener" })).toHaveFocus(),
+    );
+  });
+
+  it("does not offer edits to someone the server would refuse", () => {
+    renderDrawer(undefined, { ...dated, ownerId: "u2", createdBy: "u3" });
+    expect(screen.getByLabelText("Name")).toBeDisabled();
+    expect(screen.getByText(/Only its owner, its creator/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Delete goal" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Change to/ })).toBeNull();
+  });
+
+  it("offers only boards of the goal's own organisation", () => {
+    boards.push({ id: "b2", name: "Elsewhere", orgId: "o2" });
+    boards.push({ id: "b3", name: "Support", orgId: "o1" });
+    renderDrawer();
+    boards.length = 1;
+    const options = within(screen.getByLabelText("Add a board"))
+      .getAllByRole("option")
+      .map((o) => o.textContent);
+    expect(options).toEqual(["Add a board…", "Support"]);
+  });
+
   it("follows pace in one click and can undo it", async () => {
     const { rerender } = renderDrawer(undefined, dated);
     await user.click(screen.getByRole("button", { name: "Change to at risk" }));
@@ -290,6 +363,7 @@ describe("GoalDetailDrawer fields", () => {
         currentUserId="u1"
         activeOrgId="o1"
         orgNames={{}}
+        adminOrgIds={[]}
       />,
     );
     await user.click(await screen.findByRole("button", { name: "Undo" }));

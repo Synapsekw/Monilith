@@ -43,7 +43,7 @@ describe("work view in the URL", () => {
         status: "Stuck",
         group: "owner",
       }),
-    ).toEqual({ ...DEFAULT_VIEW, status: "Stuck" });
+    ).toEqual({ ...DEFAULT_VIEW, q: "x".repeat(200), status: "Stuck" });
   });
 
   it("does not count grouping as a filter", () => {

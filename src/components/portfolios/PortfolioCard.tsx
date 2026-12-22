@@ -3,7 +3,7 @@ import { BarChart3 } from "lucide-react";
 import { HealthMixBar } from "@/components/planning/HealthMixBar";
 import { PaceBar } from "@/components/planning/PaceBar";
 import { PersonAvatar } from "@/components/planning/PersonAvatar";
-import { paceText, plural } from "@/lib/planning/pace";
+import { paceText, plural, percent } from "@/lib/planning/pace";
 import {
   summarize,
   worstBoard,
@@ -11,7 +11,7 @@ import {
 } from "@/lib/portfolios/view";
 import type { RowOwner } from "@/lib/portfolios/types";
 import { PortfolioMenu } from "./PortfolioMenu";
-import { boardName, boardTrouble, endWords, percent } from "./words";
+import { boardName, boardTrouble, endWords } from "./words";
 
 const MAX_FACES = 4;
 
@@ -79,7 +79,7 @@ export function PortfolioCard({
               {t.progress === null ? "No progress" : percent(t.progress)}
             </span>
             <span className="text-muted-foreground text-xs">
-              {plural(rows.length, "board")}, {plural(t.totalItems, "item")}
+              {plural(rows.length, "board")}, {plural(t.allItems, "item")}
             </span>
           </div>
           <div>

@@ -414,7 +414,10 @@ describe("removePortfolioBoard", () => {
     });
     expect(from).toHaveBeenCalledWith("portfolio_boards");
     expect(onDelete).toHaveBeenCalledWith(PLACEMENT_ID);
-    expect(res).toEqual({ ok: true, data: null });
+    expect(res).toEqual({
+      ok: true,
+      data: { placement: { id: PLACEMENT_ID } },
+    });
   });
 
   it("surfaces a delete error as a typed failure", async () => {

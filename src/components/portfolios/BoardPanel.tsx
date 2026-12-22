@@ -6,6 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import { PaceBar } from "@/components/planning/PaceBar";
 import { PersonAvatar } from "@/components/planning/PersonAvatar";
+import { usePanelFocus } from "@/components/planning/use-panel-focus";
 import { Button } from "@/components/ui/button";
 import { Kicker } from "@/components/ui/kicker";
 import {
@@ -15,17 +16,19 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { formatDay, plural } from "@/lib/planning/pace";
+import { attempt } from "@/lib/actions/attempt";
+import { formatDay, plural, percent } from "@/lib/planning/pace";
 import {
   removePortfolioBoard,
   restorePortfolioBoard,
 } from "@/lib/portfolios/actions";
 import { boardProgress } from "@/lib/portfolios/view";
 import type { PortfolioRow, RowOwner } from "@/lib/portfolios/types";
+import type { Tables } from "@/types/database.types";
 import { BoardEditor } from "./BoardEditor";
 import { HealthPill } from "./HealthPill";
 import { PriorityPill } from "./PriorityPill";
-import { boardName, boardPace, money, percent } from "./words";
+import { boardName, boardPace, money } from "./words";
 
 /** The panel for `?board=<placement id>`. */
 export function BoardPanel({
@@ -43,23 +46,12 @@ export function BoardPanel({
   canEdit: boolean;
   onClose: () => void;
 }) {
-  function close() {
-    // Fields save on blur, and removing a focused field from the page does not
-    // blur it: leave it first, or its last edit is lost.
-    if (document.activeElement instanceof HTMLElement)
-      document.activeElement.blur();
-    onClose();
-  }
+  const focus = usePanelFocus();
   return (
-    <Sheet open={row !== null} onOpenChange={(o) => !o && close()}>
+    <Sheet open={row !== null} onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         data-scroll-container
-        // Focus the panel, not its first field: on a phone that would open the
-        // keyboard over a board someone only wanted to read.
-        onOpenAutoFocus={(e) => {
-          e.preventDefault();
-          (e.currentTarget as HTMLElement).focus();
-        }}
+        {...focus}
         className="w-full gap-5 overflow-y-auto outline-none max-sm:p-4 sm:max-w-lg"
       >
         {row ? (
@@ -200,19 +192,22 @@ function RemoveButton({
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  async function undo() {
-    const res = await restorePortfolioBoard({
-      portfolioId,
-      boardId: row.boardId,
-      position: row.position,
-      ownerUserId: row.ownerUserId,
-      priority: row.priority,
-      budget: row.budget,
-      healthOverride: row.healthOverride,
-      statusNote: row.statusNote,
-      doneColumnId: row.doneColumnId,
-      doneOptionIds: row.doneOptionIds,
-    });
+  /** From the row as it was deleted: an edit may have been saved on the way. */
+  async function undo(was: Tables<"portfolio_boards">) {
+    const res = await attempt(
+      restorePortfolioBoard({
+        portfolioId,
+        boardId: was.board_id,
+        position: was.position,
+        ownerUserId: was.owner_user_id,
+        priority: was.priority,
+        budget: was.budget,
+        healthOverride: was.health_override,
+        statusNote: was.status_note,
+        doneColumnId: was.done_column_id,
+        doneOptionIds: was.done_option_ids as string[],
+      }),
+    );
     if (res.ok) toast.success(`${boardName(row)} is back in the portfolio`);
     else toast.error(`${boardName(row)} was not put back. ${res.error}`);
   }
@@ -228,17 +223,22 @@ function RemoveButton({
         onClick={() => {
           setError(null);
           startTransition(async () => {
-            const res = await removePortfolioBoard({
-              placementId: row.id,
-              portfolioId,
-            });
+            const res = await attempt(
+              removePortfolioBoard({
+                placementId: row.id,
+                portfolioId,
+              }),
+            );
             if (!res.ok) {
               setError(res.error);
               return;
             }
             onRemoved();
             toast.success(`Removed ${boardName(row)} from the portfolio`, {
-              action: { label: "Undo", onClick: () => void undo() },
+              action: {
+                label: "Undo",
+                onClick: () => void undo(res.data.placement),
+              },
             });
           });
         }}

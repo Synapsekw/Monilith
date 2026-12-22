@@ -75,3 +75,11 @@ export function formatDay(iso: string, today: string): string {
     ...(iso.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
   });
 }
+
+/** A share as a whole percent. 199 of 200 is 99, not 100: only what is finished
+ *  reads as finished. */
+export const wholePercent = (p: number) =>
+  p < 1 ? Math.min(99, Math.round(p * 100)) : 100;
+
+export const percent = (p: number | null) =>
+  p === null ? "" : `${wholePercent(p)}%`;

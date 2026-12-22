@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { portfolioRow as row } from "@/lib/portfolios/fixtures";
@@ -293,8 +293,75 @@ describe("board panel", () => {
     });
   });
 
+  it("saves the last edit when Back closes the panel", async () => {
+    openBilling();
+    show();
+    const note = screen.getByLabelText("Status note");
+    await userEvent.clear(note);
+    await userEvent.type(note, "Signed");
+    act(() => window.history.replaceState(null, "", "/portfolios/p1"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(actions.updatePortfolioPlacement).toHaveBeenCalledTimes(1);
+    expect(actions.updatePortfolioPlacement).toHaveBeenCalledWith({
+      placementId: "billing",
+      portfolioId: "p1",
+      statusNote: "Signed",
+    });
+  });
+
+  it("says so when the connection fails", async () => {
+    actions.updatePortfolioPlacement.mockRejectedValue(new TypeError("fetch"));
+    openBilling();
+    show();
+    await userEvent.selectOptions(screen.getByLabelText("Priority"), "low");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The connection failed",
+    );
+    expect(screen.getByLabelText("Priority")).toHaveValue("high");
+  });
+
+  it("gives the focus back to the row that opened it", async () => {
+    show();
+    const row = screen.getByRole("button", { name: /Billing/ });
+    row.focus();
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("dialog");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(row).toHaveFocus());
+  });
+
+  it("gives the focus back to the menu after its dialog", async () => {
+    show();
+    const menu = screen.getByRole("button", { name: "Options for Launch" });
+    await userEvent.click(menu);
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: /Delete portfolio/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() => expect(menu).toHaveFocus());
+  });
+
   it("removes with an Undo that restores every field", async () => {
-    actions.removePortfolioBoard.mockResolvedValue({ ok: true, data: null });
+    // The row as it was deleted, with a note saved just before.
+    actions.removePortfolioBoard.mockResolvedValue({
+      ok: true,
+      data: {
+        placement: {
+          id: "billing",
+          board_id: "board-billing",
+          position: 3,
+          owner_user_id: "u1",
+          priority: "high",
+          budget: 500,
+          health_override: null,
+          status_note: "Signed",
+          done_column_id: "col1",
+          done_option_ids: ["done"],
+        },
+      },
+    });
     actions.restorePortfolioBoard.mockResolvedValue({ ok: true, data: null });
     openBilling();
     show();
@@ -313,7 +380,7 @@ describe("board panel", () => {
       priority: "high",
       budget: 500,
       healthOverride: null,
-      statusNote: "Waiting on legal",
+      statusNote: "Signed",
       doneColumnId: "col1",
       doneOptionIds: ["done"],
     });

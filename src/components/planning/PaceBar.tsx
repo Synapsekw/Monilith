@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { elapsedFraction } from "@/lib/planning/pace";
+import { elapsedFraction, wholePercent } from "@/lib/planning/pace";
 
 /**
  * Progress with a notch where the calendar says it should be today: the one
@@ -22,7 +22,7 @@ export function PaceBar({
   className?: string;
 }) {
   const elapsed = elapsedFraction(start, end, today);
-  const pct = progress === null ? null : Math.round(progress * 100);
+  const pct = progress === null ? null : wholePercent(progress);
   const showNotch = elapsed !== null && !(progress !== null && progress >= 1);
   const label = [
     pct === null ? "No progress recorded" : `${pct}% done`,

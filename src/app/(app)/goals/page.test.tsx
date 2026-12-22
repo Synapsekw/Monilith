@@ -18,6 +18,7 @@ vi.mock("@/lib/goals/queries", () => ({
   getGoalOwners: async () => new Map(),
   listReadableBoardsCached: async () => [],
   getGoalLinks: async () => new Map(),
+  getAdminOrgIds: async () => [],
   goalsToday: () => "2026-12-22",
 }));
 vi.mock("@/components/goals/GoalsView", () => ({ GoalsView: () => null }));

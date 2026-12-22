@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 
+import { boardsRefusal } from "@/lib/planning/board-org";
 import { typedRpc } from "@/lib/supabase/typed-rpc";
 import {
   createGoalSchema,
@@ -132,6 +133,20 @@ export async function setGoalLinksCore(
   const parsed = setGoalLinksSchema.safeParse(input);
   if (!parsed.success)
     return fail(parsed.error.issues[0]?.message ?? "Invalid");
+
+  const { data: goal, error: goalError } = await supabase
+    .from("goals")
+    .select("org_id")
+    .eq("id", parsed.data.goalId)
+    .maybeSingle();
+  if (goalError) return fail(goalError.message);
+  if (!goal) return fail(NOT_EDITABLE);
+  const refusal = await boardsRefusal(
+    supabase,
+    goal.org_id,
+    parsed.data.links.map((l) => l.boardId),
+  );
+  if (refusal) return fail(refusal);
 
   const { error } = await typedRpc(supabase, "set_goal_links", {
     p_goal_id: parsed.data.goalId,

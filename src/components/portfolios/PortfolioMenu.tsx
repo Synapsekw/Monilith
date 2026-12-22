@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -30,6 +30,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useFieldStatus } from "@/components/ui/field-status";
+import { attempt } from "@/lib/actions/attempt";
 import { useRestoreFocusAfterPending } from "@/lib/hooks/use-restore-focus-after-pending";
 import { plural } from "@/lib/planning/pace";
 import { deletePortfolio, updatePortfolio } from "@/lib/portfolios/actions";
@@ -50,11 +51,18 @@ export function PortfolioMenu({
   onDeleted?: () => void;
 }) {
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
+  // The dialogs have no trigger of their own to give the focus back to.
+  const trigger = useRef<HTMLButtonElement>(null);
+  const returnFocus = (e: Event) => {
+    e.preventDefault();
+    trigger.current?.focus();
+  };
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
+            ref={trigger}
             type="button"
             variant={variant}
             size="icon-sm"
@@ -83,7 +91,7 @@ export function PortfolioMenu({
         open={dialog === "edit"}
         onOpenChange={(o) => !o && setDialog(null)}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md" onCloseAutoFocus={returnFocus}>
           <DialogHeader>
             <DialogTitle>Edit portfolio</DialogTitle>
             <DialogDescription>
@@ -99,6 +107,7 @@ export function PortfolioMenu({
         portfolio={portfolio}
         boardCount={boardCount}
         onDeleted={onDeleted}
+        onCloseAutoFocus={returnFocus}
       />
     </>
   );
@@ -127,11 +136,13 @@ function EditForm({
         e.preventDefault();
         setError(null);
         startTransition(async () => {
-          const res = await updatePortfolio({
-            portfolioId: portfolio.id,
-            name,
-            description,
-          });
+          const res = await attempt(
+            updatePortfolio({
+              portfolioId: portfolio.id,
+              name,
+              description,
+            }),
+          );
           if (!res.ok) {
             setError(res.error);
             return;
@@ -164,12 +175,14 @@ function DeleteDialog({
   portfolio,
   boardCount,
   onDeleted,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   portfolio: Named;
   boardCount: number;
   onDeleted?: () => void;
+  onCloseAutoFocus: (e: Event) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -177,7 +190,7 @@ function DeleteDialog({
   function confirm() {
     setError(null);
     startTransition(async () => {
-      const res = await deletePortfolio({ portfolioId: portfolio.id });
+      const res = await attempt(deletePortfolio({ portfolioId: portfolio.id }));
       if (!res.ok) {
         setError(res.error);
         return;
@@ -197,7 +210,7 @@ function DeleteDialog({
         onOpenChange(o);
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete this portfolio?</AlertDialogTitle>
           <AlertDialogDescription>

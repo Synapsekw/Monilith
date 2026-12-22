@@ -61,6 +61,8 @@ export type PortfolioTotals = {
   progress: number | null;
   doneItems: number;
   totalItems: number;
+  /** Every item, also on boards that do not say what done means. */
+  allItems: number;
   /** Readable boards with items whose done rule is missing: not in `progress`. */
   unmapped: number;
   overdue: number;
@@ -77,6 +79,7 @@ export function summarize(rows: PortfolioRow[]): PortfolioTotals {
     progress: null,
     doneItems: 0,
     totalItems: 0,
+    allItems: 0,
     unmapped: 0,
     overdue: 0,
     mix: { done: 0, on_track: 0, at_risk: 0, off_track: 0 },
@@ -86,6 +89,7 @@ export function summarize(rows: PortfolioRow[]): PortfolioTotals {
     budgeted: 0,
   };
   for (const row of rows) {
+    t.allItems += row.totalItems;
     if (row.doneColumnId !== null) {
       t.doneItems += row.doneItems;
       t.totalItems += row.totalItems;

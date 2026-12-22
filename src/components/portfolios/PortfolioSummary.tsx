@@ -1,10 +1,10 @@
 import { KpiCard } from "@/components/folders/charts/KpiCard";
 import { HealthMixBar } from "@/components/planning/HealthMixBar";
 import { PaceBar } from "@/components/planning/PaceBar";
-import { formatDay, paceText, plural } from "@/lib/planning/pace";
+import { formatDay, paceText, plural, percent } from "@/lib/planning/pace";
 import { summarize } from "@/lib/portfolios/view";
 import type { PortfolioRow } from "@/lib/portfolios/types";
-import { money, percent } from "./words";
+import { money } from "./words";
 
 /** The four numbers on top of a portfolio. The overdue one opens its list. */
 export function PortfolioSummary({

@@ -24,7 +24,7 @@ import { formatDay } from "@/lib/planning/pace";
 import { setUrlParams } from "@/lib/planning/url-state";
 import { memberLabel, UNKNOWN_MEMBER } from "@/lib/ui/member-label";
 import type { GoalLink } from "@/lib/goals/queries";
-import type { GoalNode, RowOwner } from "@/lib/goals/types";
+import type { GoalBoard, GoalNode, RowOwner } from "@/lib/goals/types";
 import type { Tables } from "@/types/database.types";
 import { GoalDetailDrawer } from "./GoalDetailDrawer";
 import { GoalList } from "./GoalList";
@@ -58,15 +58,17 @@ export function GoalsView({
   currentUserId,
   activeOrgId,
   orgNames,
+  adminOrgIds,
 }: {
   tree: GoalNode[];
   members: RowOwner[];
-  boards: { id: string; name: string }[];
+  boards: GoalBoard[];
   links: Record<string, GoalLink[]>;
   today: string;
   currentUserId: string;
   activeOrgId: string;
   orgNames: Record<string, string>;
+  adminOrgIds: string[];
 }) {
   const [localTree, setLocalTree] = useState(tree);
   const [prevTree, setPrevTree] = useState(tree);
@@ -172,7 +174,8 @@ export function GoalsView({
   const newGoal = (
     <NewGoalDialog
       members={members}
-      boards={boards}
+      // A goal is created in the active organization and counts its boards only.
+      boards={boards.filter((b) => b.orgId === activeOrgId)}
       currentUserId={currentUserId}
       today={today}
       // Only worth saying when the page also shows goals from elsewhere.
@@ -311,6 +314,7 @@ export function GoalsView({
         currentUserId={currentUserId}
         activeOrgId={activeOrgId}
         orgNames={orgNames}
+        adminOrgIds={adminOrgIds}
         onGoalPatched={onGoalPatched}
       />
     </div>

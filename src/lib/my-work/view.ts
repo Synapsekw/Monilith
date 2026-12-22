@@ -50,7 +50,7 @@ export function parseWorkView(
   const { q, due, board, status, group } = workViewSchema.shape;
   const rawStatus = get("status") || null;
   return {
-    q: q.catch("").parse(get("q") ?? ""),
+    q: q.catch("").parse((get("q") ?? "").slice(0, 200)),
     due: due.catch("all").parse(get("due") ?? "all"),
     board: board.catch(null).parse(get("board") ?? null),
     status: status.catch(null).parse(rawStatus === NO_STATUS ? "" : rawStatus),

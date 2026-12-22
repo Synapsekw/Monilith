@@ -15,6 +15,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { attempt } from "@/lib/actions/attempt";
 import { deleteGoal } from "@/lib/goals/actions";
 import { countDescendants } from "@/lib/goals/view";
 import { plural } from "@/lib/planning/pace";
@@ -36,7 +37,7 @@ export function DeleteGoalDialog({
   function confirm() {
     setError(null);
     startTransition(async () => {
-      const res = await deleteGoal({ goalId: goal.id });
+      const res = await attempt(deleteGoal({ goalId: goal.id }));
       if (!res.ok) {
         setError(res.error);
         return;

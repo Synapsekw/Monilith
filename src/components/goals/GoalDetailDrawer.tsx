@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { usePanelFocus } from "@/components/planning/use-panel-focus";
 import { Kicker } from "@/components/ui/kicker";
 import {
   Sheet,
@@ -12,7 +13,7 @@ import {
 import { flattenGoals } from "@/lib/goals/view";
 import { setUrlParams } from "@/lib/planning/url-state";
 import type { GoalLink } from "@/lib/goals/queries";
-import type { GoalNode, RowOwner } from "@/lib/goals/types";
+import type { GoalBoard, GoalNode, RowOwner } from "@/lib/goals/types";
 import type { Tables } from "@/types/database.types";
 import { GoalEditor } from "./GoalEditor";
 
@@ -26,16 +27,19 @@ export function GoalDetailDrawer({
   currentUserId,
   activeOrgId,
   orgNames,
+  adminOrgIds,
   onGoalPatched,
 }: {
   tree: GoalNode[];
   members: RowOwner[];
-  boards: { id: string; name: string }[];
+  boards: GoalBoard[];
   links: Record<string, GoalLink[]>;
   today: string;
   currentUserId: string;
   activeOrgId: string;
   orgNames: Record<string, string>;
+  /** Organizations the person administers, and so may edit any goal of. */
+  adminOrgIds: string[];
   onGoalPatched?: (goal: Tables<"goals">) => void;
 }) {
   const goalId = useSearchParams().get("goal");
@@ -43,31 +47,15 @@ export function GoalDetailDrawer({
   const goal = goals.find((g) => g.id === goalId) ?? null;
   const parent = goals.find((g) => g.id === goal?.parentGoalId) ?? null;
 
-  /** Fields save on blur, and removing a focused field from the page does not
-   *  blur it: leave it first, or its last edit is lost. */
-  function leaveField() {
-    if (document.activeElement instanceof HTMLElement)
-      document.activeElement.blur();
-  }
-  function open(id: string) {
-    leaveField();
-    setUrlParams({ goal: id }, "push");
-  }
-  function close() {
-    leaveField();
-    setUrlParams({ goal: null }, "push");
-  }
+  const focus = usePanelFocus();
+  const open = (id: string) => setUrlParams({ goal: id }, "push");
+  const close = () => setUrlParams({ goal: null }, "push");
 
   return (
     <Sheet open={goal !== null} onOpenChange={(o) => !o && close()}>
       <SheetContent
         data-scroll-container
-        // Focus the panel, not its first field: on a phone that would open the
-        // keyboard over a goal someone only wanted to read.
-        onOpenAutoFocus={(e) => {
-          e.preventDefault();
-          (e.currentTarget as HTMLElement).focus();
-        }}
+        {...focus}
         className="w-full gap-5 overflow-y-auto outline-none max-sm:p-4 sm:max-w-lg"
       >
         {goal ? (
@@ -97,6 +85,11 @@ export function GoalDetailDrawer({
               links={links[goal.id] ?? []}
               today={today}
               currentUserId={currentUserId}
+              canEdit={
+                goal.ownerId === currentUserId ||
+                goal.createdBy === currentUserId ||
+                adminOrgIds.includes(goal.orgId)
+              }
               otherOrgName={
                 goal.orgId === activeOrgId
                   ? null
