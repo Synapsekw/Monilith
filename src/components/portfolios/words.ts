@@ -11,8 +11,9 @@ export const boardName = (row: PortfolioRow) =>
 export const money = (n: number) =>
   n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
+/** 199 of 200 is 99%, not 100%: only a finished board reads as finished. */
 export const percent = (p: number | null) =>
-  p === null ? "" : `${Math.round(p * 100)}%`;
+  p === null ? "" : `${p < 1 ? Math.min(99, Math.round(p * 100)) : 100}%`;
 
 /** "ends Jan 4" or "ended Dec 1"; empty without a date. */
 export function endWords(end: string | null, today: string): string {

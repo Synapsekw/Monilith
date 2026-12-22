@@ -127,7 +127,7 @@ export function PortfolioBoards({
                           end={r.timelineEnd}
                           today={today}
                         />
-                        <span className="w-9 text-right text-xs tabular-nums">
+                        <span className="w-9 shrink-0 text-right text-xs tabular-nums">
                           {percent(boardProgress(r))}
                         </span>
                       </div>

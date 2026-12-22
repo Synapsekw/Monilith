@@ -95,7 +95,7 @@ export function AddBoardsDialog({
         ) : (
           <form
             noValidate
-            className="flex flex-col gap-4"
+            className="flex min-w-0 flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault();
               submit();

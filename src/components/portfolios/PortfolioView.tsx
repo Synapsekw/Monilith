@@ -77,7 +77,12 @@ export function PortfolioView({
           </Link>
         }
         title={portfolio.name}
-        description={portfolio.description}
+        description={
+          portfolio.description ? (
+            // On a phone the buttons leave it a narrow column.
+            <span className="max-sm:line-clamp-3">{portfolio.description}</span>
+          ) : null
+        }
         actions={
           canEdit ? (
             <>
