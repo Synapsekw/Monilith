@@ -42,6 +42,8 @@ const PUBLIC_ROUTES = [
   "/updates",
   "/pricing",
   "/download",
+  // The service worker's fallback document: static, no user data (see the page).
+  "/offline",
   "/desktop-build.json",
   DESKTOP_RELEASE_PATH,
 ];
@@ -74,6 +76,51 @@ const PUBLIC_PREFIXES = [
   "/api/ai/models/refresh",
   "/api/digest/run",
 ];
+
+// Every top-level route that needs a session. A path outside this list matches
+// no route at all, so a logged-out visitor gets the 404 page instead of a login
+// form for a page that does not exist. Not a security boundary (pages and
+// handlers authenticate themselves), but `proxy.test.ts` walks `src/app` and
+// fails when a new route is missing here.
+const GATED_SEGMENTS = new Set([
+  "admin",
+  "api",
+  "ask",
+  "boards",
+  "change-password",
+  "dashboards",
+  "folders",
+  "goals",
+  "home",
+  "my-work",
+  "oauth",
+  "onboarding",
+  "pending-approval",
+  "portfolios",
+  "reports",
+  "settings",
+  "time",
+  "workload",
+  // Has public prefixes above; anything else under it stays gated.
+  ".well-known",
+]);
+
+/** Decoded first, as the router does, so an escaped spelling stays gated. */
+function matchesNoRoute(pathname: string): boolean {
+  let path: string;
+  try {
+    path = decodeURIComponent(pathname);
+  } catch {
+    return false;
+  }
+  const first = path.split("/").find(Boolean);
+  return (
+    first !== undefined &&
+    !GATED_SEGMENTS.has(first.toLowerCase()) &&
+    // Under a public page (`/landing/x`): unchanged, still gated.
+    !PUBLIC_ROUTES.includes(`/${first}`)
+  );
+}
 
 export async function proxy(request: NextRequest) {
   // Stamp the resolved path on the FORWARDED REQUEST (never on the
@@ -194,7 +241,13 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith(prefix),
   );
 
-  if (!isAuthenticated && !isAuthRoute && !isPublicRoute && !isPublicPrefix) {
+  if (
+    !isAuthenticated &&
+    !isAuthRoute &&
+    !isPublicRoute &&
+    !isPublicPrefix &&
+    !matchesNoRoute(pathname)
+  ) {
     // Carry where they were going so /login can send them back after sign-in.
     return NextResponse.redirect(
       new URL(

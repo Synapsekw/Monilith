@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { nunito } from "@/lib/fonts";
+import { PublicHeader } from "@/components/brand/public-header";
+import { ACCESS_NOTE } from "@/lib/billing/access-copy";
 import { PricingTable } from "@/components/billing/pricing-table";
 import { PricingComparison } from "@/components/billing/pricing-comparison";
 import { PricingFaq } from "@/components/billing/pricing-faq";
@@ -25,32 +24,23 @@ export const metadata: Metadata = {
  */
 export default function PricingPage() {
   return (
-    <div className="dark bg-background text-foreground min-h-dvh">
-      <div className="mx-auto max-w-[1100px] px-6 py-20 sm:px-8">
-        <Link
-          href="/landing"
-          className="text-muted-foreground hover:text-foreground mb-12 inline-flex items-center gap-1.5 text-sm transition-colors"
-        >
-          <ArrowLeft className="size-4" />
-          Back to home
-        </Link>
-
+    <div className="dark prism-entry bg-background text-foreground min-h-dvh">
+      <PublicHeader current="/pricing" />
+      <main className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
         <header className="mx-auto mb-12 max-w-[640px] text-center">
-          <h1
-            className={`${nunito.className} text-4xl font-extrabold tracking-tight sm:text-5xl`}
-          >
+          <h1 className="font-heading text-4xl font-bold tracking-[-0.035em] text-balance sm:text-5xl">
             Pay for the seats you use
           </h1>
           <p className="text-muted-foreground mt-4 text-base leading-relaxed sm:text-lg">
-            No seat minimum, no bucket jumps. Every plan starts with a 14-day
-            free trial of Pulse.
+            No seat minimum, no bucket jumps. {ACCESS_NOTE}, and you don&apos;t
+            need a card to sign up.
           </p>
         </header>
 
         <PricingTable />
         <PricingComparison />
         <PricingFaq />
-      </div>
+      </main>
     </div>
   );
 }

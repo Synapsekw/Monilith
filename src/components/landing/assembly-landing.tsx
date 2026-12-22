@@ -2,6 +2,7 @@
  * original quality. Native images also let the screen viewer reuse the same URL. */
 /* eslint-disable @next/next/no-img-element */
 import { ArrowDown, ArrowUp, ArrowUpRight } from "lucide-react";
+import { ACCESS_CTA, ACCESS_NOTE } from "@/lib/billing/access-copy";
 import { AssemblyBrand } from "./assembly-brand";
 import { AssemblyEffects } from "./assembly-effects";
 import "./assembly-fonts.css";
@@ -37,7 +38,7 @@ export function AssemblyLanding({ signedIn = false }: { signedIn?: boolean }) {
               className="button small outline"
               href={signedIn ? "/" : "/signup"}
             >
-              {signedIn ? "Enter app" : "Start your trial"}{" "}
+              {signedIn ? "Enter app" : ACCESS_CTA}{" "}
               <span className="arrow" aria-hidden="true">
                 <ArrowUpRight className="landing-arrow" aria-hidden="true" />
               </span>
@@ -85,7 +86,7 @@ export function AssemblyLanding({ signedIn = false }: { signedIn?: boolean }) {
                 </p>
                 <div className="actions">
                   <a className="button" href={signedIn ? "/" : "/signup"}>
-                    {signedIn ? "Enter app" : "Start your trial"}{" "}
+                    {signedIn ? "Enter app" : ACCESS_CTA}{" "}
                     <span className="arrow" aria-hidden="true">
                       <ArrowUpRight
                         className="landing-arrow"
@@ -100,8 +101,8 @@ export function AssemblyLanding({ signedIn = false }: { signedIn?: boolean }) {
                     </span>
                   </a>
                 </div>
-                <p className="trial-note">
-                  14-day Pulse trial · No seat minimum
+                <p className="access-note">
+                  No seat minimum · No card needed to sign up
                 </p>
               </div>
             </div>
@@ -434,7 +435,7 @@ export function AssemblyLanding({ signedIn = false }: { signedIn?: boolean }) {
                   <span data-billing-note="">Billed annually</span>
                 </p>
                 <a className="button outline" href={signedIn ? "/" : "/signup"}>
-                  {signedIn ? "Enter app" : "Start your trial"}{" "}
+                  {signedIn ? "Enter app" : ACCESS_CTA}{" "}
                   <span className="arrow" aria-hidden="true">
                     <ArrowUpRight
                       className="landing-arrow"
@@ -465,7 +466,7 @@ export function AssemblyLanding({ signedIn = false }: { signedIn?: boolean }) {
                   <span data-billing-note="">Billed annually</span>
                 </p>
                 <a className="button" href={signedIn ? "/" : "/signup"}>
-                  {signedIn ? "Enter app" : "Start your trial"}{" "}
+                  {signedIn ? "Enter app" : ACCESS_CTA}{" "}
                   <span className="arrow" aria-hidden="true">
                     <ArrowUpRight
                       className="landing-arrow"
@@ -513,8 +514,7 @@ export function AssemblyLanding({ signedIn = false }: { signedIn?: boolean }) {
               </article>
             </div>
             <p className="pricing-note">
-              Every new workspace starts with a 14-day trial of Pulse. Card
-              required. Switch plans or cancel during the trial.
+              {ACCESS_NOTE}. You don&apos;t need a card to sign up.
               <br />
               Prices in USD. No seat minimum.{" "}
               <a className="text-link" href="/pricing">
@@ -563,11 +563,11 @@ export function AssemblyLanding({ signedIn = false }: { signedIn?: boolean }) {
                 </p>
               </details>
               <details>
-                <summary>How does the trial work?</summary>
+                <summary>How do we get started?</summary>
                 <p>
-                  New workspaces start with a 14-day trial of Pulse. A card is
-                  required. You can switch plans or cancel during the trial, and
-                  there is no minimum number of seats.
+                  Create an account and name your organization. {ACCESS_NOTE}.
+                  You don&apos;t need a card to sign up, and there is no minimum
+                  number of seats.
                 </p>
               </details>
               <details>
@@ -596,7 +596,7 @@ export function AssemblyLanding({ signedIn = false }: { signedIn?: boolean }) {
             </p>
             <div className="actions reveal">
               <a className="button" href={signedIn ? "/" : "/signup"}>
-                {signedIn ? "Enter app" : "Start your trial"}{" "}
+                {signedIn ? "Enter app" : ACCESS_CTA}{" "}
                 <span className="arrow" aria-hidden="true">
                   <ArrowUpRight className="landing-arrow" aria-hidden="true" />
                 </span>
@@ -606,8 +606,8 @@ export function AssemblyLanding({ signedIn = false }: { signedIn?: boolean }) {
                 <ArrowUp className="landing-arrow" aria-hidden="true" />
               </a>
             </div>
-            <p className="trial-note">
-              14-day Pulse trial · Card required · No seat minimum
+            <p className="access-note">
+              No seat minimum · No card needed to sign up
             </p>
           </div>
         </section>
@@ -652,7 +652,7 @@ export function AssemblyLanding({ signedIn = false }: { signedIn?: boolean }) {
               <div>
                 <span className="mono">Next steps</span>
                 <a href={signedIn ? "/" : "/signup"}>
-                  {signedIn ? "Enter app" : "Start your trial"}{" "}
+                  {signedIn ? "Enter app" : ACCESS_CTA}{" "}
                   <ArrowUpRight className="landing-arrow" aria-hidden="true" />
                 </a>
                 <a href="/download">

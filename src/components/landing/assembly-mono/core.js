@@ -106,7 +106,7 @@ function preparedReply(message, links = {}) {
   if (/\b(price|pricing|cost|plan|trial|subscription)\b/.test(text))
     return {
       reply:
-        "You can compare Monolith’s current plans and trial terms on the pricing page. Choose the plan around the way your team works and the AI capabilities you need.",
+        "You can compare Monolith’s current plans on the pricing page. Choose the plan around the way your team works and the AI capabilities you need.",
       links: link("Explore plans", "pricing"),
     };
   if (/\b(agent|agents|ai|mcp|claude|gpt|automation)\b/.test(text))
@@ -118,7 +118,7 @@ function preparedReply(message, links = {}) {
   if (/\b(start|sign.?up|account|join)\b/.test(text))
     return {
       reply:
-        "Start by creating your Monolith workspace. The signup page will guide you through the current setup and trial terms.",
+        "Start by creating your Monolith workspace. The signup page will guide you through the setup. Each new account is approved before it opens.",
       links: link("Create your workspace", "signup"),
     };
   if (

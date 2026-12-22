@@ -192,6 +192,53 @@ describe("proxy()", () => {
     );
   });
 
+  it.each(["/no-such-page", "/pricng", "/no-such-page/deeper"])(
+    "lets an anonymous visitor reach the 404 page on %s",
+    async (path) => {
+      getClaims.mockResolvedValue({ data: null, error: null });
+      const res = await proxy(req(path));
+      expect(res.headers.get("location")).toBeNull();
+    },
+  );
+
+  it("knows every top-level route, so a new one is gated from day one", async () => {
+    getClaims.mockResolvedValue({ data: null, error: null });
+    const top = new Set<string>();
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        if (!e.isDirectory()) continue;
+        if (e.name.startsWith("(")) walk(join(dir, e.name));
+        else top.add(e.name);
+      }
+    };
+    walk("src/app");
+    const open = new Set([
+      "login",
+      "signup",
+      "auth",
+      "forgot-password",
+      "landing",
+      "updates",
+      "pricing",
+      "download",
+      "offline",
+      "desktop-build.json",
+      "desktop-release.json",
+      ".well-known",
+    ]);
+    for (const name of top) {
+      if (open.has(name)) continue;
+      const res = await proxy(req(`/${name}/x`));
+      expect(res.headers.get("location"), name).toContain("/login?next=");
+    }
+  });
+
+  it("lets an anonymous visitor reach the static /offline page", async () => {
+    getClaims.mockResolvedValue({ data: null, error: null });
+    const res = await proxy(req("/offline"));
+    expect(res.headers.get("location")).toBeNull();
+  });
+
   it("preserves the query string in next", async () => {
     getClaims.mockResolvedValue({ data: null, error: null });
 

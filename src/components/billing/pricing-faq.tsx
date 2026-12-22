@@ -25,11 +25,10 @@ const FAQ: { q: string; a: string }[] = [
       "size.",
   },
   {
-    q: "How does the free trial work?",
+    q: "How do we get started?",
     a:
-      "Every new organization gets 14 days of Pulse. We ask for a card up front " +
-      "so the subscription converts without interrupting your team, and you can " +
-      "switch to Core or cancel at any point during the trial.",
+      "Create an account and name your organization. We approve each new account " +
+      "before it opens. You don't need a card to sign up.",
   },
   {
     q: "What happens to our data if we cancel?",

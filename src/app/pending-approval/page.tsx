@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Brand } from "@/components/brand/brand";
+import { PublicLogo } from "@/components/brand/public-header";
 import { PendingApprovalGate } from "./gate";
 
 export const metadata = { title: "Waiting for approval" };
@@ -11,7 +11,7 @@ export const metadata = { title: "Waiting for approval" };
 export default function PendingApprovalPage() {
   return (
     <main className="prism-entry bg-background flex min-h-svh flex-col items-center justify-center gap-6 px-4 py-10">
-      <Brand />
+      <PublicLogo className="[&_svg]:h-7" />
       <div className="w-full max-w-sm">
         <Suspense>
           <PendingApprovalGate />

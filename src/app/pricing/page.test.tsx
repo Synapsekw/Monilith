@@ -47,4 +47,15 @@ describe("/pricing", () => {
     const table = container.querySelector("table");
     expect(table?.parentElement?.className).toContain("overflow-x-auto");
   });
+
+  it("promises only what signing up does today", () => {
+    const { container } = render(<PricingPage />);
+    expect(container.textContent).not.toMatch(/trial|card up front/i);
+    expect(
+      screen.getAllByRole("link", { name: "Request access" }).length,
+    ).toBeGreaterThan(1);
+    expect(
+      screen.getAllByText(/approve each new account/i).length,
+    ).toBeGreaterThan(0);
+  });
 });

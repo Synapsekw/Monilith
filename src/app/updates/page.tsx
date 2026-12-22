@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { PublicHeader } from "@/components/brand/public-header";
 import { ChangelogTimeline } from "@/components/changelog/changelog-timeline";
 import { CHANGELOG } from "@/lib/changelog/entries";
 
@@ -14,16 +13,9 @@ export const metadata: Metadata = {
 // resolve to the always-dark hero aesthetic regardless of the visitor's theme.
 export default function UpdatesPage() {
   return (
-    <div className="dark bg-background text-foreground min-h-dvh">
-      <div className="mx-auto max-w-2xl px-6 py-20">
-        <Link
-          href="/landing"
-          className="text-muted-foreground hover:text-foreground mb-12 inline-flex items-center gap-1.5 text-sm transition-colors"
-        >
-          <ArrowLeft className="size-4" />
-          Back to home
-        </Link>
-
+    <div className="dark prism-entry bg-background text-foreground min-h-dvh">
+      <PublicHeader current="/updates" />
+      <main className="mx-auto max-w-2xl px-5 py-14 sm:py-20">
         <header className="mb-12">
           {/* Deliberately not <PageHeader>: this is the public marketing
               hero, not app-shell chrome — text-3xl is the intended scale, a
@@ -39,7 +31,7 @@ export default function UpdatesPage() {
         </header>
 
         <ChangelogTimeline entries={CHANGELOG} />
-      </div>
+      </main>
     </div>
   );
 }

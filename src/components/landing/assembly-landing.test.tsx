@@ -13,6 +13,8 @@ describe("Assembly landing", () => {
     expect(html).toContain("500 pooled AI credits per seat");
     expect(html).toContain("/landing/assembly/board-blue.jpg");
     expect(html).not.toContain("<iframe");
+    // Sign-up waits for approval and nothing is billed yet: no trial promise.
+    expect(html).not.toMatch(/trial\b(?!-)|card required/i);
     expect(html).not.toContain("LOCAL DESIGN CONCEPT");
   });
 
@@ -22,7 +24,7 @@ describe("Assembly landing", () => {
     const watch = screen.getByRole("link", { name: "Watch it take shape" });
     expect(watch.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     for (const link of screen.getAllByRole("link", {
-      name: "Start your trial",
+      name: "Request access",
     })) {
       expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     }
@@ -31,7 +33,7 @@ describe("Assembly landing", () => {
   it("keeps signup and login in this deployment", () => {
     render(<AssemblyLanding />);
     for (const link of screen.getAllByRole("link", {
-      name: /start your trial/i,
+      name: /request access/i,
     })) {
       expect(link).toHaveAttribute("href", "/signup");
     }
