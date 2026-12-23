@@ -1,7 +1,8 @@
 # One overdue rule for folders, reports and portfolios
 
 **Status:** the counting rule was approved by the owner on 2026-12-22 and its release on 2026-12-23.
-The migration below is live only after a separate yes, because the live site reads the DEV database.
+The migration below was applied to DEV on 2026-12-23 with
+the owner's approval.
 
 ## Rule
 
