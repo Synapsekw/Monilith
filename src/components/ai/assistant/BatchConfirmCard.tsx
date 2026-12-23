@@ -35,7 +35,7 @@ function CallDetails({ call }: { call: StagedCall }) {
       <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 w-fit cursor-pointer rounded-sm px-1.5 py-0.5 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11">
         Details
       </summary>
-      <dl className="bg-surface-sunken mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 rounded-sm border px-2.5 py-1.5 text-xs">
+      <dl className="bg-surface-sunken mt-1 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-0.5 rounded-sm border px-2.5 py-1.5 text-xs">
         <dt className="text-kicker font-mono">tool</dt>
         <dd className="text-foreground font-mono break-all">{call.tool}</dd>
         {entries.map(([key, value]) => (
@@ -92,7 +92,7 @@ export function BatchConfirmCard({
       aria-label="Changes waiting for your confirmation"
       // `chrome-reset`: an opaque card that also renders in the board dock,
       // inside its chrome scope (inert on the content card).
-      className="chrome-reset bg-surface hover:border-border-hover rounded-lg border p-3 text-sm transition-colors"
+      className="chrome-reset bg-surface hover:border-border-hover min-w-0 rounded-lg border p-3 text-sm [overflow-wrap:anywhere] transition-colors"
     >
       <Kicker>
         {calls.length} {calls.length === 1 ? "change" : "changes"}
@@ -105,14 +105,14 @@ export function BatchConfirmCard({
             <li key={call.id}>
               <label
                 htmlFor={id}
-                className={`hover:bg-state-hover flex cursor-pointer items-start gap-2.5 rounded-sm px-1.5 py-1.5 transition-colors pointer-coarse:min-h-11 ${
+                className={`hover:bg-state-hover flex cursor-pointer items-start gap-2.5 rounded-sm px-1.5 py-1.5 transition-colors pointer-coarse:min-h-11 pointer-coarse:items-center ${
                   call.destructive ? "text-destructive" : "text-foreground"
                 } ${locked ? "cursor-default" : ""}`}
               >
                 <input
                   id={id}
                   type="checkbox"
-                  className="accent-primary focus-visible:ring-ring/50 mt-0.5 size-4 shrink-0 cursor-pointer rounded-sm focus-visible:ring-2 disabled:cursor-default disabled:opacity-50"
+                  className="accent-primary focus-visible:ring-ring/50 mt-0.5 size-4 shrink-0 cursor-pointer rounded-sm focus-visible:ring-2 disabled:cursor-default disabled:opacity-50 pointer-coarse:mt-0 pointer-coarse:size-5"
                   checked={selected.has(call.id)}
                   disabled={locked}
                   onChange={() => toggle(call.id)}
@@ -140,7 +140,7 @@ export function BatchConfirmCard({
           {resultNote}
         </p>
       ) : (
-        <div className="mt-3 flex items-center justify-end gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
           <Button
             size="sm"
             variant="ghost"

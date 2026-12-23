@@ -187,9 +187,12 @@ export function ModelPicker({
             }
             aria-expanded={open}
             disabled={disabled}
-            className="border-border hover:border-border-hover w-full justify-between font-normal transition-colors"
+            className="border-border hover:border-border-hover w-full justify-between font-normal transition-colors pointer-coarse:h-auto pointer-coarse:min-h-11 pointer-coarse:py-2"
           >
-            <span id={valueId} className="truncate">
+            <span
+              id={valueId}
+              className="truncate text-left pointer-coarse:[overflow-wrap:anywhere] pointer-coarse:whitespace-normal"
+            >
               {selected ? (
                 <>
                   {selected.label}
@@ -213,9 +216,12 @@ export function ModelPicker({
           className="w-[var(--radix-popover-trigger-width)] p-0"
           align="start"
         >
-          <Command>
-            <CommandInput placeholder="Search models…" />
-            <CommandList>
+          <Command className="max-h-[var(--radix-popover-content-available-height)] pointer-coarse:[&_[data-slot=input-group]]:min-h-11">
+            <CommandInput
+              className="pointer-coarse:min-h-11 pointer-coarse:text-base"
+              placeholder="Search models…"
+            />
+            <CommandList className="min-h-0">
               <CommandEmpty>No model matches.</CommandEmpty>
               {allowInherit && (
                 <CommandGroup>
@@ -243,6 +249,7 @@ export function ModelPicker({
                 >
                   {models.map((m) => (
                     <CommandItem
+                      className="flex-wrap"
                       key={`${m.provider}/${m.modelId}`}
                       // Searchable by human label AND by catalog key: admins
                       // paste the id they saw in an agent or the ledger.
@@ -261,7 +268,9 @@ export function ModelPicker({
                             : "opacity-0",
                         )}
                       />
-                      <span className="truncate">{m.label}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
+                        {m.label}
+                      </span>
                       <Kicker className="ml-auto shrink-0 pl-2">
                         {m.tier}
                         {!m.supportsTools && " · no tools"}

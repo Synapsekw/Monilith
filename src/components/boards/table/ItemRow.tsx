@@ -9,6 +9,7 @@ import {
   CreatedByCell,
 } from "@/components/boards/cells/created";
 import type { Column, Item } from "@/lib/boards/queries";
+import type { ColumnOption } from "@/lib/validations/boards";
 import {
   isDueColumn,
   isOverdue,
@@ -167,13 +168,19 @@ export const ItemRow = memo(function ItemRow({
   // Work tracking rule's status column (resolved once per table render and threaded
   // via `controls`), instead of a filter+sort of every column and a scan of
   // every cell value on the board — per date cell, per render.
-  const workStatus = workStatusOf(
-    controls.workRule.statusColumn
-      ? (cellMap.get(cellKey(item.id, controls.workRule.statusColumn.id)) ??
-          null)
-      : null,
-    controls.workRule,
-  );
+  const statusColumn = controls.workRule.statusColumn;
+  const statusValue = statusColumn
+    ? (cellMap.get(cellKey(item.id, statusColumn.id)) ?? null)
+    : null;
+  const workStatus = workStatusOf(statusValue, controls.workRule);
+  // The same status as words, for the line under the name on phones.
+  const statusOptionId = (statusValue as { optionId?: string | null } | null)
+    ?.optionId;
+  const statusOption = statusOptionId
+    ? (
+        statusColumn?.settings as { options?: ColumnOption[] } | null
+      )?.options?.find((o) => o.id === statusOptionId)
+    : undefined;
   // Temp-row rule (@/lib/boards/optimistic-id): until the server hands back a
   // real id, no id-keyed write may fire. Reorder and delete both are — the
   // server rejects them, the cache rolls back and the user gets a toast for a
@@ -215,7 +222,7 @@ export const ItemRow = memo(function ItemRow({
       aria-label={`Reorder ${item.name}`}
       {...attributes}
       {...listeners}
-      className="text-muted-foreground hover:text-foreground grid h-6 w-4 shrink-0 cursor-grab touch-none place-items-center rounded opacity-0 transition-opacity group-hover/name:opacity-100 active:cursor-grabbing pointer-coarse:size-11 pointer-coarse:opacity-100"
+      className="text-muted-foreground hover:text-foreground grid h-6 w-4 shrink-0 cursor-grab touch-none place-items-center rounded opacity-0 transition-opacity group-hover/name:opacity-100 active:cursor-grabbing max-sm:hidden pointer-coarse:size-11 pointer-coarse:opacity-100"
     >
       <GripVertical className="size-3.5" />
     </button>
@@ -250,25 +257,27 @@ export const ItemRow = memo(function ItemRow({
       />
     ) : null;
 
+  function addSubitem() {
+    // Expand FIRST, not in `onSuccess`: the optimistic temp subitem
+    // lands at `onMutate`, so `childCount` flips 0→1 immediately. A
+    // parent still collapsed at that moment swaps its own cells for
+    // RollupValueCells over a value-less temp row — its values visibly
+    // blank out and come back one round-trip later.
+    if (!isExpanded) onToggleExpand(item.id);
+    controls.addSubitem(item.id, "New subitem", {
+      // Enter rename mode on the real row once the server answers.
+      onSuccess: (id) => onSubitemAdded?.(id),
+    });
+  }
+
   const trailing = !canEdit ? null : (
     <>
       {childCount === 0 && (
         <button
           type="button"
           aria-label={`Add subitem to ${item.name}`}
-          onClick={() => {
-            // Expand FIRST, not in `onSuccess`: the optimistic temp subitem
-            // lands at `onMutate`, so `childCount` flips 0→1 immediately. A
-            // parent still collapsed at that moment swaps its own cells for
-            // RollupValueCells over a value-less temp row — its values visibly
-            // blank out and come back one round-trip later.
-            if (!isExpanded) onToggleExpand(item.id);
-            controls.addSubitem(item.id, "New subitem", {
-              // Enter rename mode on the real row once the server answers.
-              onSuccess: (id) => onSubitemAdded?.(id),
-            });
-          }}
-          className="text-muted-foreground hover:text-foreground grid size-6 shrink-0 place-items-center rounded-md opacity-0 transition-opacity group-hover/name:opacity-100 group-data-[peek=true]/name:opacity-100 focus-visible:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100"
+          onClick={addSubitem}
+          className="text-muted-foreground hover:text-foreground grid size-6 shrink-0 place-items-center rounded-md opacity-0 transition-opacity group-hover/name:opacity-100 group-data-[peek=true]/name:opacity-100 focus-visible:opacity-100 max-sm:hidden pointer-coarse:size-11 pointer-coarse:opacity-100"
         >
           <Plus className="size-3.5" />
         </button>
@@ -277,6 +286,7 @@ export const ItemRow = memo(function ItemRow({
         label={item.name}
         hasChildren={childCount > 0}
         disabled={pending}
+        onAddSubitem={childCount === 0 ? addSubitem : undefined}
         onDelete={() => controls.deleteItem(item.id)}
       />
     </>
@@ -307,6 +317,8 @@ export const ItemRow = memo(function ItemRow({
         selected={selected}
         intelMatch={intelMatch}
         peekDisabled={isDragging}
+        statusLabel={statusOption?.label}
+        statusColor={statusOption?.color}
         leading={
           <>
             {dragHandle}

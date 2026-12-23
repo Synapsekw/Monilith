@@ -6,7 +6,11 @@ import {
   dueDateOf,
   guessCompletedOption,
   guessDueColumn,
+  guessOwnerColumn,
+  guessStartColumn,
   guessStatusColumn,
+  guessSupportColumn,
+  isOwnerGuessAmbiguous,
   isDoneOption,
   isOverdueOn,
   looksBaselineName,
@@ -17,7 +21,13 @@ import {
   WORK_GUESS_SQL,
 } from "./work-guess";
 
-type Col = { id: string; name: string; kind: string; position: number };
+type Col = {
+  id: string;
+  name: string;
+  kind: string;
+  position: number;
+  created_at?: string;
+};
 
 const date = (id: string, name: string, position: number): Col => ({
   id,
@@ -167,13 +177,15 @@ describe("guessDueColumn", () => {
     expect(guessDueColumn([date("a", "Start", 3)])?.id).toBe("a");
   });
 
-  it("breaks ties by position, then id", () => {
-    const cols = [
-      date("c", "Due 2", 4),
-      date("b", "Due", 2),
-      date("a", "End", 2),
+  it("breaks ties by age, then id, and never by position", () => {
+    const cols: Col[] = [
+      { ...date("a", "End", 1), created_at: "2026-03-02T00:00:00+00:00" },
+      { ...date("b", "Due", 9), created_at: "2026-03-01T00:00:00+00:00" },
     ];
-    expect(guessDueColumn(cols)?.id).toBe("a");
+    expect(guessDueColumn(cols)?.id).toBe("b");
+    expect(guessDueColumn([date("b", "Due", 1), date("a", "End", 9)])?.id).toBe(
+      "a",
+    );
   });
 
   it("ignores columns that are not date columns", () => {
@@ -258,6 +270,109 @@ describe("resolveWorkRule (the three choices item_facts makes per board)", () =>
     });
     expect(rule.statusColumn).toBeNull();
     expect(rule.dueColumn).toBeNull();
+  });
+});
+
+describe("owner, support and start columns", () => {
+  const col = (
+    id: string,
+    name: string,
+    kind: "people" | "date",
+    position = 0,
+    created_at?: string,
+  ): Col => ({ id, name, kind, position, created_at });
+  const plan: Col[] = [
+    col("sup", "Support", "people", 1),
+    col("own", "Owner", "people", 2),
+    col("start", "Start", "date", 3),
+    col("due", "Due", "date", 4),
+    col("orig", "Original due", "date", 5),
+  ];
+
+  it("reads Owner, Support, Start and Due by name", () => {
+    const rule = resolveWorkRule(plan);
+    expect(rule.ownerColumn?.id).toBe("own");
+    expect(rule.supportColumn?.id).toBe("sup");
+    expect(rule.startColumn?.id).toBe("start");
+    expect(rule.dueColumn?.id).toBe("due");
+  });
+
+  it("reordering the columns changes no role", () => {
+    const reversed = plan.map((c) => ({ ...c, position: 10 - c.position }));
+    const ids = (cols: Col[]) => {
+      const r = resolveWorkRule(cols);
+      return [r.ownerColumn, r.supportColumn, r.startColumn, r.dueColumn].map(
+        (c) => c?.id,
+      );
+    };
+    expect(ids(reversed)).toEqual(ids(plan));
+
+    const unnamed = [
+      col("z", "Alice", "people", 1, "2026-01-01T00:00:00+00:00"),
+      col("a", "Bob", "people", 2, "2026-01-02T00:00:00+00:00"),
+    ];
+    expect(guessOwnerColumn(unnamed)?.id).toBe("z");
+    expect(
+      guessOwnerColumn(unnamed.map((c) => ({ ...c, position: -c.position })))
+        ?.id,
+    ).toBe("z");
+  });
+
+  it("an unnamed people column is the owner, a support-like one never is", () => {
+    expect(guessOwnerColumn([col("p", "Person", "people")])?.id).toBe("p");
+    expect(guessOwnerColumn([plan[0]])).toBeUndefined();
+  });
+
+  it("support and start need a matching name", () => {
+    const cols = [
+      col("p", "Person", "people"),
+      col("q", "Reviewer", "people"),
+      col("d", "Created", "date"),
+    ];
+    expect(guessSupportColumn(cols)).toBeUndefined();
+    expect(guessStartColumn(cols)).toBeUndefined();
+  });
+
+  it("a lone Start column is the due column, not also the start", () => {
+    const rule = resolveWorkRule([plan[2]]);
+    expect(rule.dueColumn?.id).toBe("start");
+    expect(rule.startColumn).toBeNull();
+  });
+
+  it("takes configured columns and never gives one column two roles", () => {
+    const rule = resolveWorkRule(plan, {
+      work_owner_column_id: "sup",
+      work_start_column_id: "orig",
+    });
+    expect(rule.ownerColumn?.id).toBe("sup");
+    expect(rule.supportColumn).toBeNull();
+    expect(rule.startColumn?.id).toBe("orig");
+    expect(
+      resolveWorkRule(plan, { work_support_column_id: "own" }).ownerColumn,
+    ).toBeNull();
+  });
+
+  it("a stale or wrong-kind configured column gives no column", () => {
+    const rule = resolveWorkRule(plan, {
+      work_owner_column_id: "due",
+      work_support_column_id: "gone",
+      work_start_column_id: "own",
+    });
+    expect(rule.ownerColumn).toBeNull();
+    expect(rule.supportColumn).toBeNull();
+    expect(rule.startColumn).toBeNull();
+  });
+
+  it("flags an owner guess between equally good names", () => {
+    const person = (id: string, name: string) => col(id, name, "people");
+    expect(isOwnerGuessAmbiguous(plan)).toBe(false);
+    expect(
+      isOwnerGuessAmbiguous([person("a", "Alice"), person("b", "Bob")]),
+    ).toBe(true);
+    expect(
+      isOwnerGuessAmbiguous([person("a", "Owner"), person("b", "Reviewer")]),
+    ).toBe(false);
+    expect(isOwnerGuessAmbiguous([person("a", "Alice")])).toBe(false);
   });
 });
 
@@ -434,7 +549,7 @@ describe("parity with public.item_facts", () => {
           coalesce(c.name ~* '${S.dueName}' and c.name !~* '${S.baselineName}', false) desc,
           coalesce(c.name ~* '${S.startName}', false) asc,
           coalesce(c.name ~* '${S.baselineName}', false) asc,
-          c.position asc, c.id asc
+          c.created_at asc, c.id asc
         limit 1`),
     );
   });
@@ -475,5 +590,30 @@ describe("parity with public.item_facts", () => {
       `-- parity: due ${board} => "${name}"`,
     );
     expect(cond).toContain(`r.due_column_id is distinct from ${picked?.id}`);
+  });
+});
+
+describe("two start-like columns", () => {
+  const d = (id: string, name: string, created_at: string) => ({
+    id,
+    name,
+    kind: "date",
+    position: 0,
+    settings: {},
+    created_at,
+  });
+
+  it("matches the view: the guess skips only a CONFIGURED due column", () => {
+    const columns = [
+      d("start", "Start", "2026-01-01T00:00:00Z"),
+      d("kick", "Kickoff", "2026-01-02T00:00:00Z"),
+    ];
+    // Automatic due and automatic start both land on Start, so there is no
+    // start. Workload reads it the same way.
+    const auto = resolveWorkRule(columns, null);
+    expect(auto.dueColumn?.id).toBe("start");
+    expect(auto.startColumn).toBeNull();
+    const chosen = resolveWorkRule(columns, { work_due_column_id: "start" });
+    expect(chosen.startColumn?.id).toBe("kick");
   });
 });

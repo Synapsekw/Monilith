@@ -245,6 +245,7 @@ export function BoardsNav({
         <NavSection
           storageKey="boards"
           title="Boards"
+          titleHref="/boards"
           action={
             isGuest ? undefined : (
               <>

@@ -13,6 +13,12 @@
 // while "Calendar", "Weekend", "Backend", "Pending" and "Vendor" do not.
 // Letters are Postgres `[:alpha:]` / JS `\p{L}`.
 //
+// ROLES (2026-12-22, decision-47): the owner, support and start columns follow
+// the same pattern. Their SQL home is the `public.board_work_columns` view,
+// pinned by `work-roles.sql.test.ts`. Ties between columns go to the OLDEST one
+// (created_at, then id), never to position: reordering a board's columns must
+// not change who is accountable or when something is due.
+//
 // Known limits (accepted, both sides agree):
 //  * "Cancellation requested", "Pending cancel", "Uncancelled" read as done
 //    (anything containing cancel);
@@ -45,6 +51,16 @@ export const WORK_GUESS_SQL = {
   startName: word("start|begin|kickoff|created"),
   /** Date column names that look like a baseline, not the live due date. */
   baselineName: word("original|baseline|planned|initial|previous|old"),
+  /** People column names that mean accountable. */
+  ownerName: word(
+    "owner|owners|assignee|assignees|assigned|responsible|lead|rep",
+  ),
+  /** People column names that mean helping, not accountable. */
+  supportName: word(
+    "support|supporting|supporter|supporters|contributor|contributors|helper|helpers",
+  ),
+  /** Date column names that hold the planned start ("Created" is not one). */
+  beginName: word("start|begin|kickoff"),
   /** Status labels that mean finished: Done, Completed, Cancelled, Canceled. */
   doneLabel: "(done|complete|cancel)",
   /** Negated forms that are NOT finished: Incomplete, In complete, Not done, Undone, Uncompleted. */
@@ -58,6 +74,13 @@ const jsWord = (alternatives: string) =>
 const DUE_NAME = jsWord("due|deadline|end|finish|target");
 const START_NAME = jsWord("start|begin|kickoff|created");
 const BASELINE_NAME = jsWord("original|baseline|planned|initial|previous|old");
+const OWNER_NAME = jsWord(
+  "owner|owners|assignee|assignees|assigned|responsible|lead|rep",
+);
+const SUPPORT_NAME = jsWord(
+  "support|supporting|supporter|supporters|contributor|contributors|helper|helpers",
+);
+const BEGIN_NAME = jsWord("start|begin|kickoff");
 const DONE_LABEL = /(done|complete|cancel)/iu;
 const NOT_DONE_LABEL =
   /(?<!\p{L})(not[\s-]*|un[\s-]*|in[\s-]*)(done|complete)/iu;
@@ -96,16 +119,26 @@ export function looksBaselineName(name: string): boolean {
   return BASELINE_NAME.test(name);
 }
 
-type GuessColumn = {
+export type GuessColumn = {
   id: string;
   name: string;
   kind: string;
   position: number;
+  /** ISO timestamp as PostgREST returns it. Missing = ties go to the id. */
+  created_at?: string;
 };
 
 function byPositionThenId(a: GuessColumn, b: GuessColumn): number {
   if (a.position !== b.position) return a.position - b.position;
   // uuid order in Postgres equals lowercase-hex string order.
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+/** Oldest first, then id. Moving a column never changes this order. */
+function byAgeThenId(a: GuessColumn, b: GuessColumn): number {
+  const ca = a.created_at ?? "";
+  const cb = b.created_at ?? "";
+  if (ca !== cb) return ca < cb ? -1 : 1;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
@@ -122,7 +155,7 @@ export function guessStatusColumn<T extends GuessColumn>(
  *  1. due-like and not baseline-like first ("Due", "End date", "due_date");
  *  2. start-like last ("Start", "Kickoff");
  *  3. baseline-like after the rest ("Original due", "Planned finish");
- *  4. position, then id.
+ *  4. created_at, then id.
  * Resulting tiers: live due names, then neutral names, then baseline names,
  * then start names. A board with only "Start" or only "Original due" still
  * gets that column.
@@ -143,8 +176,73 @@ export function guessDueColumn<T extends GuessColumn>(
       for (let i = 0; i < ka.length; i++) {
         if (ka[i] !== kb[i]) return ka[i] - kb[i];
       }
-      return byPositionThenId(a, b);
+      return byAgeThenId(a, b);
     })[0];
+}
+
+/**
+ * People columns that could be the owner under the guess, best first:
+ * owner-like names, then the rest, oldest first within each. A support-like
+ * name is never a candidate, and neither is `excludeId` (the configured
+ * support column).
+ */
+function ownerCandidates<T extends GuessColumn>(
+  columns: readonly T[],
+  excludeId?: string | null,
+): T[] {
+  const rank = (c: GuessColumn) => (OWNER_NAME.test(c.name) ? 0 : 1);
+  return columns
+    .filter(
+      (c) =>
+        c.kind === "people" && c.id !== excludeId && !SUPPORT_NAME.test(c.name),
+    )
+    .sort((a, b) => rank(a) - rank(b) || byAgeThenId(a, b));
+}
+
+/** The board's owner column under the guess. */
+export function guessOwnerColumn<T extends GuessColumn>(
+  columns: readonly T[],
+  excludeId?: string | null,
+): T | undefined {
+  return ownerCandidates(columns, excludeId)[0];
+}
+
+/**
+ * Whether the owner guess had to pick between equally good names ("Alice" and
+ * "Bob", or "Lead" and "Owner"), so the board owner should choose.
+ */
+export function isOwnerGuessAmbiguous(
+  columns: readonly GuessColumn[],
+  excludeId?: string | null,
+): boolean {
+  const [first, second] = ownerCandidates(columns, excludeId);
+  if (!first || !second) return false;
+  return OWNER_NAME.test(first.name) === OWNER_NAME.test(second.name);
+}
+
+/** The support column under the guess: only a support-like name, else none. */
+export function guessSupportColumn<T extends GuessColumn>(
+  columns: readonly T[],
+  excludeId?: string | null,
+): T | undefined {
+  return columns
+    .filter(
+      (c) =>
+        c.kind === "people" && c.id !== excludeId && SUPPORT_NAME.test(c.name),
+    )
+    .sort(byAgeThenId)[0];
+}
+
+/** The start column under the guess: only a start-like name, else none. */
+export function guessStartColumn<T extends GuessColumn>(
+  columns: readonly T[],
+  excludeId?: string | null,
+): T | undefined {
+  return columns
+    .filter(
+      (c) => c.kind === "date" && c.id !== excludeId && BEGIN_NAME.test(c.name),
+    )
+    .sort(byAgeThenId)[0];
 }
 
 /** A board's Work tracking settings (`boards.work_*`); all null = guess. */
@@ -152,6 +250,9 @@ export type WorkTrackingSettings = {
   work_status_column_id: string | null;
   work_done_option_ids: string[] | null;
   work_due_column_id: string | null;
+  work_owner_column_id: string | null;
+  work_support_column_id: string | null;
+  work_start_column_id: string | null;
 };
 
 /**
@@ -165,6 +266,12 @@ export type WorkRule<T> = {
   doneOptionIds: readonly string[] | null;
   /** The one column that holds the due date, or null (nothing is ever overdue). */
   dueColumn: T | null;
+  /** The people column that says who is accountable, or null. */
+  ownerColumn: T | null;
+  /** The people column that says who helps, or null. */
+  supportColumn: T | null;
+  /** The date column that holds the planned start, or null. */
+  startColumn: T | null;
 };
 
 /**
@@ -175,6 +282,9 @@ export type WorkRule<T> = {
  *  * done options: the configured ids, which apply only while a status column
  *    is configured too, else the label guess;
  *  * due column: the configured one (same stale rule), else the guess.
+ * And of the three `public.board_work_columns` makes: owner, support and
+ * start, each the configured one, else its guess. Support is never the owner
+ * column and start is never the due column.
  */
 export function resolveWorkRule<T extends GuessColumn>(
   columns: readonly T[],
@@ -183,17 +293,37 @@ export function resolveWorkRule<T extends GuessColumn>(
   const statusId = settings?.work_status_column_id ?? null;
   const dueId = settings?.work_due_column_id ?? null;
   const doneIds = settings?.work_done_option_ids ?? null;
+  const ownerId = settings?.work_owner_column_id ?? null;
+  const supportId = settings?.work_support_column_id ?? null;
+  const startId = settings?.work_start_column_id ?? null;
+  const pick = (id: string, kind: string): T | null =>
+    columns.find((c) => c.id === id && c.kind === kind) ?? null;
+
+  const dueColumn =
+    dueId === null ? (guessDueColumn(columns) ?? null) : pick(dueId, "date");
+  const ownerColumn =
+    ownerId === null
+      ? (guessOwnerColumn(columns, supportId) ?? null)
+      : pick(ownerId, "people");
+  const startColumn =
+    startId === null
+      ? // Only a configured due column is skipped, as in the view; a guess that
+        // lands on the due column gives no start (below).
+        (guessStartColumn(columns, dueId) ?? null)
+      : pick(startId, "date");
   return {
     statusColumn:
       statusId === null
         ? (guessStatusColumn(columns) ?? null)
-        : (columns.find((c) => c.id === statusId && c.kind === "status") ??
-          null),
+        : pick(statusId, "status"),
     doneOptionIds: statusId !== null && doneIds !== null ? doneIds : null,
-    dueColumn:
-      dueId === null
-        ? (guessDueColumn(columns) ?? null)
-        : (columns.find((c) => c.id === dueId && c.kind === "date") ?? null),
+    dueColumn,
+    ownerColumn,
+    supportColumn:
+      supportId === null
+        ? (guessSupportColumn(columns, ownerColumn?.id) ?? null)
+        : pick(supportId, "people"),
+    startColumn: startColumn?.id === dueColumn?.id ? null : startColumn,
   };
 }
 

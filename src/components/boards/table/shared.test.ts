@@ -39,7 +39,14 @@ const dependentsByItem: CellControls["dependentsByItem"] = new Map();
 
 // One stable object, as BoardTableInner's memo provides: the rule keeps its
 // identity across cell edits.
-const NO_RULE = { statusColumn: null, doneOptionIds: null, dueColumn: null };
+const NO_RULE = {
+  statusColumn: null,
+  doneOptionIds: null,
+  dueColumn: null,
+  ownerColumn: null,
+  supportColumn: null,
+  startColumn: null,
+};
 
 function makeControls(cache: BoardCache): CellControls {
   return {
@@ -291,6 +298,15 @@ describe("column widths: live → saved → auto-fit → 180", () => {
   it("falls back to 180 before hydration, when nothing has been fitted", () => {
     expect(resolveColumnWidth(column("a", null), {}, {})).toBe(180);
     expect(resolveColumnWidth(column("a", null), {})).toBe(180);
+  });
+
+  it("makes room for the grip, menu and separator even with a narrow saved desktop width", () => {
+    const saved = column("a", 80);
+    expect(resolveColumnWidth(saved, {}, {}, true)).toBeGreaterThanOrEqual(176);
+    expect(gridTemplate([saved], {}, 320, {}, true)).toContain(
+      `320px ${resolveColumnWidth(saved, {}, {}, true)}px`,
+    );
+    expect(resolveColumnWidth(saved, {}, {})).toBe(80);
   });
 
   it("builds the grid template from the same resolution", () => {

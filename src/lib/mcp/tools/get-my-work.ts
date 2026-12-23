@@ -78,7 +78,7 @@ export async function getMyWorkHandler(
 export const getMyWorkDescriptor: ToolDescriptor = {
   name: "get_my_work",
   title: "Get my work",
-  description: `Every open item assigned to the connected user in one organization, earliest due first, grouped by due date (overdue, today, this week, later, no date). Done items are left out. Returns at most ${MY_WORK_TOOL_LIMIT} items. For "what should I do first", use get_focus_today instead.`,
+  description: `Every open item assigned to the connected user in one organization, grouped by due date (overdue, today, this week, later, no date), earliest first. Items they only support, without owning them, come last in one Supporting group. Done items are left out. Returns at most ${MY_WORK_TOOL_LIMIT} items. For "what should I do first", use get_focus_today instead.`,
   inputSchema: { orgId: z.string().uuid().nullish() },
   capability: null,
   scope: "none",

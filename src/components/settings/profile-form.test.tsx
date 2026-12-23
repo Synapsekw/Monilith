@@ -25,6 +25,7 @@ describe("ProfileForm", () => {
         currentAvatarUrl={null}
       />,
     );
+    expect(screen.getByText(/PNG, JPEG, or WebP/i)).toHaveTextContent("5 MB");
     expect(screen.getByLabelText(/display name/i)).toHaveValue("Ada Lovelace");
     expect(screen.getByRole("button", { name: /save/i })).toBeDisabled();
   });

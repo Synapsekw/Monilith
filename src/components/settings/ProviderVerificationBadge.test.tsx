@@ -120,6 +120,9 @@ describe("ProviderVerificationBadge", () => {
     expect(badge).toHaveTextContent("last verified 7 days ago");
     // The provider's own reason is reachable to assistive tech.
     expect(badge).toHaveTextContent("mistral model list returned HTTP 401");
+    expect(
+      screen.getByText("mistral model list returned HTTP 401"),
+    ).not.toHaveClass("sr-only");
     // The icon is decorative — the words carry the meaning.
     expect(badge.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });

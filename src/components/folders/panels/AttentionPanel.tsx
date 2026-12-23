@@ -23,7 +23,7 @@ const REASON_COLOR: Record<AttentionReason, StatusColor> = {
 
 function ItemRow({ a, withBoard }: { a: AttentionRow; withBoard: boolean }) {
   return (
-    <li className="flex items-center gap-3 py-2 text-xs">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-xs">
       <StatusPill
         color={REASON_COLOR[a.reason]}
         variant="soft"
@@ -33,7 +33,7 @@ function ItemRow({ a, withBoard }: { a: AttentionRow; withBoard: boolean }) {
       </StatusPill>
       <Link
         href={`/boards/${a.boardId}?item=${a.itemId}`}
-        className="hover:text-foreground min-w-0 flex-1 truncate font-medium"
+        className="hover:text-foreground min-w-0 flex-[1_1_7rem] truncate font-medium pointer-coarse:min-h-11 pointer-coarse:content-center"
       >
         {a.itemName}
       </Link>
@@ -75,7 +75,7 @@ function CutNotice({ g }: { g: AttentionGroup }) {
       Showing {shown} of at least {atLeast}.{" "}
       <Link
         href={`/boards/${g.boardId}`}
-        className="hover:text-foreground underline"
+        className="hover:text-foreground underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
       >
         Open the board for all.
       </Link>
@@ -161,7 +161,7 @@ function RemoteItems({
           : "Nothing on this board needs attention right now. "}
         <Link
           href={`/boards/${boardId}`}
-          className="hover:text-foreground underline"
+          className="hover:text-foreground underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
         >
           Open the board
         </Link>
@@ -185,7 +185,7 @@ function RemoteItems({
               items; this board may have more.{" "}
               <Link
                 href={`/boards/${boardId}`}
-                className="hover:text-foreground underline"
+                className="hover:text-foreground underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
               >
                 Open the board for all.
               </Link>
@@ -238,7 +238,7 @@ function Group({ g, remote }: { g: AttentionGroup; remote?: AttentionRemote }) {
             open && "rotate-90",
           )}
         />
-        <span className="min-w-0 flex-1 truncate font-medium">
+        <span className="min-w-0 flex-[1_1_7rem] truncate font-medium pointer-coarse:min-h-11 pointer-coarse:content-center">
           {g.boardName}
         </span>
         <span className="text-muted-foreground font-mono tabular-nums">
@@ -254,7 +254,7 @@ function Group({ g, remote }: { g: AttentionGroup; remote?: AttentionRemote }) {
               None of this board&apos;s items are in the top of the list.{" "}
               <Link
                 href={`/boards/${g.boardId}`}
-                className="hover:text-foreground underline"
+                className="hover:text-foreground underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
               >
                 Open the board
               </Link>

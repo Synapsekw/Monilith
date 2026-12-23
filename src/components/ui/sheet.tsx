@@ -43,7 +43,7 @@ function SheetContent({
         data-slot="sheet-content"
         data-side={side}
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed inset-y-0 z-50 flex h-full w-full max-w-xl flex-col gap-4 p-6 shadow-lg transition ease-keystone duration-200",
+          "bg-surface data-[state=open]:animate-in data-[state=closed]:animate-out fixed top-[var(--visible-top,0px)] z-50 flex h-[var(--visible-height,100dvh)] w-full max-w-xl overflow-y-auto overscroll-contain flex-col gap-4 p-6 shadow-lg transition ease-keystone duration-200",
           side === "right" &&
             "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right right-0 border-l",
           side === "left" &&
@@ -53,7 +53,7 @@ function SheetContent({
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="absolute top-4 right-4 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none">
+        <SheetPrimitive.Close className="absolute top-4 right-4 grid place-items-center rounded-sm opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus:outline-none pointer-coarse:top-1.5 pointer-coarse:right-1.5 pointer-coarse:size-11">
           <XIcon className="size-4" />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>
@@ -66,7 +66,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-header"
-      className={cn("flex flex-col gap-1.5", className)}
+      className={cn("flex flex-col gap-1.5 pr-8", className)}
       {...props}
     />
   )

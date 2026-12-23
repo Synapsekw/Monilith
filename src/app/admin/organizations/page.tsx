@@ -31,11 +31,11 @@ export default async function AdminOrganizations({
           defaultValue={q}
           placeholder="Search organizations…"
           aria-label="Search organizations"
-          className="bg-surface focus-visible:ring-ring flex-1 rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
+          className="bg-surface focus-visible:ring-ring min-w-0 flex-1 rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11"
         />
         <button
           type="submit"
-          className="bg-primary/15 text-primary rounded-md border px-4 py-2 text-sm font-medium"
+          className="bg-primary/15 text-primary rounded-md border px-4 py-2 text-sm font-medium pointer-coarse:min-h-11"
         >
           Search
         </button>
@@ -44,8 +44,13 @@ export default async function AdminOrganizations({
       {rows.length === 0 ? (
         <p className="text-muted-foreground text-sm">No organizations found.</p>
       ) : (
-        <div className="bg-surface overflow-hidden rounded-lg border">
-          <div className="grid grid-cols-[2fr_1.4fr_1fr_0.8fr_90px] gap-3 border-b px-4 py-2.5">
+        <div
+          className="bg-surface overflow-x-auto rounded-lg border"
+          role="region"
+          aria-label="Organizations"
+          tabIndex={0}
+        >
+          <div className="grid min-w-[39rem] grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_6rem_5rem_5rem] gap-3 border-b px-4 py-2.5">
             <Kicker>Name</Kicker>
             <Kicker>Slug</Kicker>
             <Kicker>Created</Kicker>
@@ -55,17 +60,19 @@ export default async function AdminOrganizations({
           {rows.map((o) => (
             <div
               key={o.id}
-              className="grid grid-cols-[2fr_1.4fr_1fr_0.8fr_90px] items-center gap-3 border-b px-4 py-3 text-sm last:border-b-0"
+              className="grid min-w-[39rem] grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_6rem_5rem_5rem] items-center gap-3 border-b px-4 py-3 text-sm last:border-b-0"
             >
-              <span className="text-foreground truncate">{o.name}</span>
-              <span className="text-muted-foreground truncate">{o.slug}</span>
+              <span className="text-foreground wrap-anywhere">{o.name}</span>
+              <span className="text-muted-foreground wrap-anywhere">
+                {o.slug}
+              </span>
               <span className="text-muted-foreground">
                 {new Date(o.created_at).toLocaleDateString()}
               </span>
               <span>{o.member_count}</span>
               <Link
                 href={`/admin/organizations/${o.id}`}
-                className="text-primary text-right text-xs font-medium"
+                className="text-primary inline-flex items-center justify-end text-xs font-medium pointer-coarse:min-h-11"
               >
                 Manage →
               </Link>

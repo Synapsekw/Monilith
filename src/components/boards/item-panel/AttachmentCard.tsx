@@ -73,7 +73,7 @@ export function AttachmentCard({
         )}
 
         {!uploading && (
-          <RevealOnHover className="bg-background/70 absolute inset-0 flex items-center justify-center gap-2">
+          <RevealOnHover className="bg-background/70 absolute inset-0 flex items-center justify-center gap-2 pointer-coarse:inset-y-auto pointer-coarse:bottom-0 pointer-coarse:gap-1">
             {canPreview && (
               <Button
                 variant="ghost"

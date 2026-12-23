@@ -62,7 +62,19 @@ const { executeAction } = vi.hoisted(() => ({
 }));
 vi.mock("./execute", () => ({ executeAction }));
 
+const { claimProposal } = vi.hoisted(() => ({
+  claimProposal: vi.fn(
+    async (): Promise<{ ok: true } | { ok: false; error: string }> => ({
+      ok: true,
+    }),
+  ),
+}));
+vi.mock("@/lib/ai/proposal-claim", () => ({ claimProposal }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
+
 import { proposeActions, executeActions } from "./actions";
+
+const PROPOSAL = "44444444-4444-4444-8444-444444444444";
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -77,11 +89,43 @@ describe("proposeActions", () => {
     expect(res).toEqual({
       ok: true,
       data: {
-        actions: [expect.objectContaining({ kind: "create_group" })],
+        proposals: [
+          {
+            proposalId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+            action: expect.objectContaining({ kind: "create_group" }),
+          },
+        ],
         clarification: undefined,
         history: GROWN_TRANSCRIPT,
       },
     });
+  });
+
+  it("gives independently approvable changes distinct one-use IDs", async () => {
+    const { proposeLoop } = await import("./propose");
+    const first = {
+      kind: "create_group" as const,
+      boardId: "b1",
+      name: "Review",
+      summary: "Add Review",
+      warnings: [],
+    };
+    const second = { ...first, name: "Done", summary: "Add Done" };
+    vi.mocked(proposeLoop).mockResolvedValueOnce({
+      model: "test-model",
+      actions: [first, second],
+      messages: [],
+      usage: { inputTokens: 1, outputTokens: 1 },
+    });
+    const res = await proposeActions({
+      instruction: "Create Review and Done groups",
+    });
+    if (!res.ok) throw new Error(res.error);
+    const [review, done] = res.data.proposals;
+    expect(review.action).toEqual(first);
+    expect(done.action).toEqual(second);
+    expect(done.proposalId).not.toEqual(review.proposalId);
+    expect(done.proposalId).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it("rejects a too-short instruction before any spend", async () => {
@@ -132,6 +176,7 @@ describe("proposeActions", () => {
 describe("executeActions", () => {
   it("re-validates and rejects a tampered action", async () => {
     const res = await executeActions({
+      proposalId: PROPOSAL,
       actions: [{ kind: "wipe_db" } as never],
     });
     expect(res.ok).toBe(false);
@@ -140,6 +185,7 @@ describe("executeActions", () => {
 
   it("runs each valid action", async () => {
     const res = await executeActions({
+      proposalId: PROPOSAL,
       actions: [
         {
           kind: "create_group",
@@ -158,6 +204,7 @@ describe("executeActions", () => {
 
   it("returns the board effects alongside the persisted results", async () => {
     const res = await executeActions({
+      proposalId: PROPOSAL,
       actions: [
         {
           kind: "create_group",
@@ -181,6 +228,7 @@ describe("executeActions", () => {
       effect: null,
     } as never);
     const res = await executeActions({
+      proposalId: PROPOSAL,
       actions: [
         {
           kind: "create_group",
@@ -201,6 +249,7 @@ describe("executeActions", () => {
     const { getAiEntitlement } = await import("@/lib/ai/entitlement");
     vi.mocked(getAiEntitlement).mockResolvedValueOnce({ mode: "off" } as never);
     const res = await executeActions({
+      proposalId: PROPOSAL,
       actions: [
         {
           kind: "create_group",
@@ -212,6 +261,29 @@ describe("executeActions", () => {
       ],
     });
     expect(res.ok).toBe(false);
+    expect(executeAction).not.toHaveBeenCalled();
+  });
+
+  it("runs nothing when the proposal was already claimed", async () => {
+    claimProposal.mockResolvedValueOnce({ ok: false, error: "handled" });
+    const res = await executeActions({
+      proposalId: PROPOSAL,
+      actions: [
+        {
+          kind: "create_group",
+          boardId: "b1",
+          name: "Backlog",
+          summary: "s",
+          warnings: [],
+        },
+      ],
+    });
+    expect(res).toEqual({ ok: false, error: "handled" });
+    expect(claimProposal).toHaveBeenCalledWith(expect.anything(), {
+      proposalId: PROPOSAL,
+      orgId: "org1",
+      decision: "applied",
+    });
     expect(executeAction).not.toHaveBeenCalled();
   });
 });

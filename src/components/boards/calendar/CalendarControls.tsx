@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CacheColumn } from "@/lib/boards/cache";
+import { Select } from "@/components/ui/select";
 
 export type CalendarMode = "month" | "week" | "agenda";
 
@@ -34,7 +35,7 @@ export function CalendarControls({
   onDateColumnChange: (id: string) => void;
 }) {
   return (
-    <div className="flex items-center gap-3 border-b px-6 py-2">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2">
       <div className="flex items-center gap-1">
         <button
           type="button"
@@ -63,7 +64,7 @@ export function CalendarControls({
 
       <span className="text-sm font-semibold tracking-tight">{label}</span>
 
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
         <div
           role="tablist"
           aria-label="Calendar view mode"
@@ -95,19 +96,18 @@ export function CalendarControls({
           <CalendarDays className="size-3.5" aria-hidden />
           Date by
         </label>
-        <select
+        <Select
           id="cal-date-column"
           aria-label="Date column"
           value={activeDateColumnId}
           onChange={(e) => onDateColumnChange(e.target.value)}
-          className="bg-surface focus-visible:ring-ring rounded-md border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none"
         >
           {dateColumns.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
     </div>
   );

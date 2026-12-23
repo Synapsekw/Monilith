@@ -21,8 +21,9 @@ export function columnOptions(column: CacheColumn): ColumnOption[] {
   return settings?.options ?? [];
 }
 
-export const selectClass =
-  "bg-background mt-1 w-full rounded-md border px-2 py-1.5 text-sm";
+/** Text inputs in the builder, matching <Select> beside them. */
+export const fieldClass =
+  "border-input bg-surface mt-1 w-full min-w-0 max-w-full rounded-lg border px-2.5 py-1.5 text-sm pointer-coarse:min-h-11";
 
 export const ANY = "__any__";
 export const CONDITION_KINDS = ["status", "text", "numbers", "date"];

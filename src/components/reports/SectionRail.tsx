@@ -46,21 +46,17 @@ export function SectionRail({
       {config.blocks.map((b, i) => (
         <li
           key={i}
-          className="group hover:bg-state-hover flex items-center gap-2.5 rounded-md px-1.5 py-1.5 transition-colors"
+          className="group hover:bg-state-hover flex items-center gap-2.5 rounded-md px-1.5 py-1.5 transition-colors pointer-coarse:gap-1"
         >
-          <input
-            id={`section-toggle-${i}`}
-            type="checkbox"
-            checked={b.enabled}
-            onChange={() => onChange(toggleBlock(config, i))}
-            aria-label={`Toggle ${LABELS[b.type]}`}
-            className="accent-primary size-3.5 shrink-0"
-          />
-          <label
-            htmlFor={`section-toggle-${i}`}
-            className="min-w-0 flex-1 cursor-pointer truncate text-sm"
-          >
-            {LABELS[b.type]}
+          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-sm pointer-coarse:min-h-11">
+            <input
+              type="checkbox"
+              checked={b.enabled}
+              onChange={() => onChange(toggleBlock(config, i))}
+              aria-label={`Toggle ${LABELS[b.type]}`}
+              className="accent-primary size-3.5 shrink-0"
+            />
+            <span className="min-w-0 wrap-anywhere">{LABELS[b.type]}</span>
           </label>
           <Button
             type="button"

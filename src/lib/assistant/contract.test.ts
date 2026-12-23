@@ -7,6 +7,12 @@ import type { StagedCall } from "./staged";
 import { buildAssistantTools } from "./tools";
 import { ASSISTANT_COMMENT_MAX_CHARS } from "./unsupported";
 
+// Who may change what is covered by write-access.test.ts and tools.test.ts.
+// Here the account may change everything, so every write reaches staging.
+vi.mock("./write-access", () => ({
+  checkWriteAccess: vi.fn(async () => ({ refusal: null, boardId: null })),
+}));
+
 // Cross-task contract: what the tool set stages (Task 3) must survive the
 // JSON round-trip through `ai_messages.tool_trace` (route), parse back through
 // `parseToolTrace` (reload + Apply) and still validate against the
@@ -20,12 +26,7 @@ function stageAll() {
   const staged: StagedCall[] = [];
   const tools = buildAssistantTools({
     ctx: { getClient: vi.fn(), actorId: "u-1" } as never,
-    // Board lookups fail in a unit test; staging must survive that.
-    client: {
-      from: () => {
-        throw new Error("no db in unit tests");
-      },
-    } as never,
+    client: {} as never,
     orgId: ORG,
     stage: (c) => (staged.push(c), true),
   });
@@ -82,6 +83,17 @@ describe("staged call contract: stage → store → reload → apply-validate", 
         .success,
     ).toBe(true);
   });
+
+  it.each(["manage_goal", "manage_portfolio"])(
+    "stages a %s create pinned to the active org",
+    async (tool) => {
+      const { staged, tools } = stageAll();
+      expect(
+        await executeAgentTool(tools, tool, { action: "create", name: "FY27" }),
+      ).toMatchObject({ staged: true });
+      expect(staged[0]!.input).toMatchObject({ action: "create", orgId: ORG });
+    },
+  );
 
   it("stages a comment for confirmation and never posts it during the turn", async () => {
     const d = findDescriptor("add_comment")!;

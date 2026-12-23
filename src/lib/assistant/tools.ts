@@ -7,12 +7,12 @@ import type {
   ToolDescriptor,
   ToolInvokeContext,
 } from "@/lib/mcp/tools/descriptor";
-import { resolveTargetBoardId } from "./target-board";
 import { summariseProposal } from "./proposal-summary";
 import { assistantDescriptors, effectOf } from "./catalog";
 import { takesOrgId } from "./org-pin";
 import { unsupportedReason } from "./unsupported";
 import { MAX_STAGED_CALLS, stagedCallSchema, type StagedCall } from "./staged";
+import { checkWriteAccess, type AccessCache } from "./write-access";
 
 const OPAQUE_FAILURE = "Tool failed.";
 export const ORG_MISMATCH_ERROR =
@@ -21,6 +21,10 @@ export const ORG_MISMATCH_ERROR =
  *  database too); refused here so the owner is never offered a card for it. */
 export const MONO_NO_BOARDS_ERROR =
   "A Mono cannot create boards. Ask your owner to create the board, then add you to it.";
+/** Apply runs as the Mono, so the Mono would own the goal or portfolio and its
+ *  owner, unless an admin, could not edit what they had just confirmed. */
+export const MONO_NO_PLANNING_ERROR =
+  "A Mono cannot create goals or portfolios. Ask your owner to create it, or to ask the assistant outside this thread.";
 export const STAGE_INVALID_ERROR =
   "This change could not be lined up. Nothing was staged.";
 
@@ -52,12 +56,14 @@ function pinToOrg(
 
 /**
  * The assistant's tool set. A read runs now, under the user's own client, so
- * RLS decides what it can see. A write is never run here: it is described,
- * handed to `stage`, and reported to the model as waiting for confirmation.
+ * RLS decides what it can see. A write is never run here: it is checked against
+ * what the acting account may change, described, handed to `stage`, and
+ * reported to the model as waiting for confirmation.
  */
 export function buildAssistantTools(args: {
   ctx: ToolInvokeContext;
-  /** The user's client. Used only to find which board a staged call addresses. */
+  /** The acting account's client. Used to find which board a staged call
+   *  addresses and whether that account may change it. */
   client: SupabaseClient<Database>;
   /** The active org. Every org-scoped call is pinned to it. */
   orgId: string;
@@ -74,6 +80,7 @@ export function buildAssistantTools(args: {
   actingAsMono?: boolean;
 }): ToolSet {
   const descriptors = args.descriptors ?? assistantDescriptors();
+  const accessCache: AccessCache = new Map();
   return Object.fromEntries(
     descriptors.map((d) => [
       d.name,
@@ -89,6 +96,12 @@ export function buildAssistantTools(args: {
             input.action === "create"
           )
             return failure(MONO_NO_BOARDS_ERROR);
+          if (
+            args.actingAsMono &&
+            (d.name === "manage_goal" || d.name === "manage_portfolio") &&
+            input.action === "create"
+          )
+            return failure(MONO_NO_PLANNING_ERROR);
           const reason = unsupportedReason(d.name, input);
           if (reason) return failure(reason);
           const effect = effectOf(d, input);
@@ -101,17 +114,16 @@ export function buildAssistantTools(args: {
               return failure(e instanceof Error ? e.message : OPAQUE_FAILURE);
             }
           }
-          let boardId: string | null = null;
-          try {
-            // `?? null`: an action named after a prototype key ("constructor")
-            // makes the scope lookup fall through and return undefined.
-            boardId =
-              (await resolveTargetBoardId(args.client, d, input)) ?? null;
-          } catch {
-            // Apply re-checks everything under RLS; a failed lookup here only
-            // costs the board refresh after Apply.
-            boardId = null;
-          }
+          // Nobody is offered a change they cannot make. Apply asks again.
+          const { refusal, boardId } = await checkWriteAccess({
+            client: args.client,
+            actorId: args.ctx.actorId,
+            orgId: args.orgId,
+            descriptor: d,
+            input,
+            cache: accessCache,
+          });
+          if (refusal) return failure(refusal);
           // The label describes the SAME pinned input that is stored below and
           // later applied. A describer that fails costs only the nicer label.
           let summary: string | null = null;

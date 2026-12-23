@@ -62,6 +62,7 @@ used the latest.
    - Today, My Work, `query_items`, `count_items`: subitems are items in their own right (they
      can be assigned and due), unchanged;
    - reports: **leaf items** (an item with subitems is a header), unchanged;
+     _(2026-12-23: overdue in a report is now top-level only, see the amendment)_
    - the board itself: every row it renders, subitems included.
    So a folder's Overdue can be lower than `count_items` for the same boards by exactly the
    overdue subitems. That is intended, and the dry-run script reports both.
@@ -105,3 +106,14 @@ used the latest.
   that would be a new, named setting on the board, not a return to "latest date wins".
 - Per-user "today" on shared artefacts (a digest email read in another zone): the digest would
   need the recipient's zone, which it does not have today.
+
+## Amendment, 2026-12-23 (owner approved)
+
+- **Overdue in folders, reports and portfolios counts top-level items only.** My Work counts
+  everything assigned to the person. A report's item total, completion, group summaries and charts
+  still count leaf items, so the overdue tile names its scope.
+- **Portfolios read the board's due column too**, from `public.item_facts`, instead of the latest date
+  over all date columns (`20261223055416_portfolio_overdue_uses_the_due_column`). The timeline still
+  spans every date. The done mapping stays per placement, as point 2 says: where it differs from the
+  board's Work tracking, a portfolio and a folder still show different overdue totals.
+- "Today" is still the viewer's date in folders and UTC in reports and portfolios.

@@ -56,8 +56,8 @@ const CHIP_GAP = 4;
 /** MemberAvatar `size-6`, and the `gap-1.5` before the name. */
 const AVATAR = 24;
 const AVATAR_GAP = 6;
-/** Stacked avatars overlap by `-ml-2`: each extra disc adds 24 − 8. */
-const AVATAR_STACK_STEP = 16;
+/** Several avatars sit side by side with `ml-1`: each extra disc adds 24 + 4. */
+const AVATAR_STACK_STEP = 28;
 /** PeopleCell shows at most four discs (three avatars + "+N"). */
 const MAX_STACKED_AVATARS = 4;
 /** The "Agent" chip after a Mono's name, with its gap. */
@@ -69,12 +69,12 @@ const AGENT_CHIP = 44;
 const HEADER_CHROME = 48;
 /**
  * Coarse pointer: ColumnHeader lays the grip and menu in flow, 44px each
- * (`pointer-coarse:size-11`), with the cell's `pointer-coarse:px-2` (16) and
- * two `pointer-coarse:gap-1` (8): 44 + 44 + 16 + 8 = 112.
+ * (`pointer-coarse:size-11`), 24px per side for the shared resize bands and
+ * two `pointer-coarse:gap-1` (8): 44 + 44 + 48 + 8 = 144.
  */
-const HEADER_CHROME_COARSE = 112;
-/** Coarse floor: the 112 of controls plus ~40px for a truncated label. */
-export const COLUMN_FIT_COARSE_MIN = 152;
+const HEADER_CHROME_COARSE = 144;
+/** Coarse floor: the 144 of controls plus ~40px for a truncated label. */
+export const COLUMN_FIT_COARSE_MIN = 184;
 /** The kicker's `tracking-[0.12em]` at 10px, per character. */
 const HEADER_TRACKING = 1.2;
 /** Longer than this cannot fit in COLUMN_FIT_MAX at any font here: skip measuring. */

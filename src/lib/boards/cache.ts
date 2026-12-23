@@ -273,8 +273,20 @@ export function clearColumnWidths(cache: BoardCache): BoardCache {
 
 /** Remove a column and its cell values (mirrors the DB cascade). Immutable. */
 export function removeColumn(cache: BoardCache, columnId: string): BoardCache {
+  // The foreign keys null a setting whose column is deleted; mirror that, or a
+  // stale id would leave the open board without that role until a reload.
+  const keep = (id: string | null) => (id === columnId ? null : id);
+  const { board } = cache;
   return {
     ...cache,
+    board: {
+      ...board,
+      work_status_column_id: keep(board.work_status_column_id),
+      work_due_column_id: keep(board.work_due_column_id),
+      work_owner_column_id: keep(board.work_owner_column_id),
+      work_support_column_id: keep(board.work_support_column_id),
+      work_start_column_id: keep(board.work_start_column_id),
+    },
     columns: cache.columns.filter((c) => c.id !== columnId),
     cellValues: cache.cellValues.filter((c) => c.column_id !== columnId),
   };

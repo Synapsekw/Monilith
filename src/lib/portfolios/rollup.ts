@@ -92,7 +92,8 @@ export function mergeRows(
         doneColumnId: p.doneColumnId,
       });
       const autoHealth = computeAutoHealth({
-        progressPct: pct,
+        // Not the rounded `pct`: 399 of 400 is not finished.
+        progressPct: pct === null ? null : (doneItems / totalItems) * 100,
         timelineStart,
         timelineEnd,
         overdueItems,
@@ -101,6 +102,7 @@ export function mergeRows(
       return {
         ...p,
         name: r?.name ?? "(no access)",
+        readable: r !== undefined,
         totalItems,
         doneItems,
         progressPct: pct,

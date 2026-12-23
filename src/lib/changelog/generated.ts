@@ -4,6 +4,104 @@ import type { ChangelogEntry } from "./types";
 // Do not edit by hand. CI (develop) fails if this file drifts from git history.
 export const GENERATED: ChangelogEntry[] = [
   {
+    date: "2026-12-23",
+    kind: "improved",
+    title: "Reports show linked items",
+    description:
+      "Columns that link to another board now print the linked item names, in the report and in the PDF.",
+  },
+  {
+    date: "2026-12-23",
+    kind: "improved",
+    title: "Overdue means the same in reports",
+    description:
+      "Reports count top-level items as overdue, the same as folders and portfolios.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "Goals show pace at a glance",
+    description:
+      "See how far each goal is against the time used, filter to what needs attention, and view every goal on a timeline.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "Portfolios lead with what needs you",
+    description:
+      "Each portfolio has a card with its progress, health and overdue items, and its own page has an overview, a board list and a timeline.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "All your work in one list",
+    description:
+      "My Work lists every open item you are on. Search, filter and group it, and change a status or due date in the row, with Undo.",
+  },
+  {
+    date: "2026-12-23",
+    kind: "improved",
+    title: "Touch controls across Monolith",
+    description:
+      "Move calendar items, edit labels and save automations on iPad. Rotating the screen keeps your dashboard layout intact.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "Add Monolith to your iPad Home Screen",
+    description:
+      "Find Safari setup steps on the download page or in Settings under Desktop & iPad.",
+  },
+  {
+    date: "2026-12-23",
+    kind: "fixed",
+    title: "Safer assistant changes",
+    description:
+      "The assistant no longer offers changes you don't have access to make, and pressing Apply twice makes a change only once.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "new",
+    title: "A page for all your boards",
+    description:
+      "Boards in the sidebar opens a card for each board with its progress, overdue items and people.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "See where an item stands",
+    description:
+      "Status, owner, due date and priority now sit at the top of an item, whichever tab you are on.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "Calmer boards on every screen",
+    description:
+      "Title, views and tools share one row, calendar entries take the colour of their status, empty Kanban columns fold away, and phones show full group names and statuses.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "Search reaches every page",
+    description:
+      "Press ⌘K to open any page, board or folder, with your recent ones on top.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "Clear owners and planning dates",
+    description:
+      "Each board has one Owner, Support, Start and Due column, whatever the column order. Workload plans hours for owners, from start to due. Change the columns under Work tracking in the board menu.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "Supporting work in My Work",
+    description:
+      "Items you help with but don't own now sit in their own Supporting group, so the due groups in My Work hold only what you are accountable for.",
+  },
+  {
     date: "2026-12-22",
     kind: "fixed",
     title: "Board selection toolbar",

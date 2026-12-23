@@ -94,10 +94,14 @@ export function Composer({
             aria-label={
               speakerName ? `Message ${speakerName}` : "Your question"
             }
-            className="max-h-40 min-h-9 resize-none border-0 bg-transparent px-1.5 py-1.5 shadow-none focus-visible:border-0 focus-visible:ring-0"
+            className="max-h-40 min-h-9 min-w-0 flex-1 resize-none border-0 bg-transparent px-1.5 py-1.5 shadow-none focus-visible:border-0 focus-visible:ring-0 pointer-coarse:min-h-11"
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+              if (
+                (e.metaKey || e.ctrlKey) &&
+                e.key === "Enter" &&
+                !e.nativeEvent.isComposing
+              ) {
                 e.preventDefault();
                 send();
               }
@@ -128,7 +132,7 @@ export function Composer({
               <button
                 type="button"
                 onClick={onRetry}
-                className="underline underline-offset-2"
+                className="underline underline-offset-2 pointer-coarse:min-h-11"
               >
                 Retry
               </button>

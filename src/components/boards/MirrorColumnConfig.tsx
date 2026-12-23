@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
 
 export type MirrorRelationOption = {
   id: string;
@@ -90,13 +90,12 @@ export function MirrorColumnConfig({
           Source relation
         </span>
         <div className="relative">
-          <select
+          <Select
             aria-label="Source relation"
             value={sourceRelationId}
             onChange={(e) => void handleRelationChange(e.target.value)}
             className={cn(
-              "border-border bg-background text-foreground h-9 w-full appearance-none rounded-md border pr-8 pl-3 text-sm",
-              "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
+              "w-full",
               sourceRelationId === "" && "text-muted-foreground",
             )}
           >
@@ -106,11 +105,7 @@ export function MirrorColumnConfig({
                 {c.name}
               </option>
             ))}
-          </select>
-          <ChevronDown
-            aria-hidden
-            className="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2"
-          />
+          </Select>
         </div>
       </label>
 
@@ -119,15 +114,13 @@ export function MirrorColumnConfig({
           Column to mirror
         </span>
         <div className="relative">
-          <select
+          <Select
             aria-label="Column to mirror"
             value={targetColumnId}
             onChange={(e) => setTargetColumnId(e.target.value)}
             disabled={sourceRelationId === "" || loading}
             className={cn(
-              "border-border bg-background text-foreground h-9 w-full appearance-none rounded-md border pr-8 pl-3 text-sm",
-              "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
-              "disabled:cursor-not-allowed disabled:opacity-50",
+              "w-full",
               targetColumnId === "" && "text-muted-foreground",
             )}
           >
@@ -139,11 +132,7 @@ export function MirrorColumnConfig({
                 {c.name}
               </option>
             ))}
-          </select>
-          <ChevronDown
-            aria-hidden
-            className="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2"
-          />
+          </Select>
         </div>
       </label>
 

@@ -47,7 +47,7 @@ export default async function ReportBuilderPage({
   ]);
 
   return (
-    <div style={{ height: "100dvh" }}>
+    <div className="h-full min-w-0">
       <ReportBuilder
         reportId={report.id}
         initialName={report.name}

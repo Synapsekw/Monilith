@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
-import { Skeleton } from "./skeleton";
+import { Skeleton, SkeletonRows } from "./skeleton";
 
 describe("Skeleton", () => {
   it("renders an animated muted block and merges className", () => {
@@ -32,5 +32,17 @@ describe("Skeleton", () => {
     const el = container.firstChild as HTMLElement;
     expect(el).toHaveClass("bg-chrome-fill");
     expect(el.className).not.toMatch(/\bbg-muted\b/);
+  });
+});
+
+describe("SkeletonRows", () => {
+  it("announces what is loading and draws the asked number of rows", () => {
+    const { container } = render(
+      <SkeletonRows label="Loading people" rows={4} rowClassName="h-8" />,
+    );
+    expect(
+      container.querySelector('[role="status"][aria-busy="true"]'),
+    ).toHaveAttribute("aria-label", "Loading people");
+    expect(container.querySelectorAll(".h-8")).toHaveLength(4);
   });
 });

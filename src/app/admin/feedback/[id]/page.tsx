@@ -20,7 +20,7 @@ export default async function AdminFeedbackDetailPage({
     <div className="mx-auto max-w-2xl space-y-5">
       <Link
         href="/admin/feedback"
-        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm transition-colors"
+        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm transition-colors pointer-coarse:min-h-11"
       >
         <ChevronLeft className="size-3.5" />
         Back to feedback

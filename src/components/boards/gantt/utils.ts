@@ -9,8 +9,10 @@ import { effectivePriority } from "@/lib/boards/priority";
 // too); re-exported so existing component imports keep working.
 export { DEFAULT_LABEL_W, LABEL_W_MIN, LABEL_W_MAX } from "@/lib/boards/gantt";
 // One height for EVERY row kind (item, sub-item, section band): the arrow
-// overlay and the rows-area height both compute from index * ROW_H.
+// overlay and the rows-area height both compute from index × the active row height.
 export const ROW_H = 32;
+export const TOUCH_ROW_H = 48;
+export const TOUCH_TARGET = 44;
 export const BAR_H = 20; // px bar height
 export const MILESTONE = 13; // px milestone diamond (pre-rotation); centered in its day column
 export const MIN_BAR_W = 6; // px floor so a bar stays visible/clickable at coarse zoom

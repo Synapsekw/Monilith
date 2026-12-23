@@ -203,7 +203,7 @@ describe("KanbanBoard", () => {
   it("gives the Group-by select a coarse-pointer touch target (>=44px)", () => {
     renderKanban();
     const select = screen.getByLabelText("Group by");
-    expect(select.className).toContain("pointer-coarse:min-h-11");
+    expect(select.className).toContain("pointer-coarse:h-11");
   });
 
   it("gives each add-card input a coarse-pointer touch target (>=44px)", () => {
@@ -230,6 +230,37 @@ describe("KanbanBoard", () => {
     expect(screen.getByText("No status")).toBeInTheDocument();
     expect(screen.getByText("Working")).toBeInTheDocument();
     expect(screen.getByText("Done")).toBeInTheDocument();
+  });
+
+  it("folds an empty lane and opens it on click", () => {
+    renderKanban();
+    expect(screen.queryByLabelText("Add item to Done")).not.toBeInTheDocument();
+    const open = screen.getByRole("button", { name: "Open Done, empty" });
+    // The border must not take two pixels out of the 44px touch target.
+    expect(open.parentElement).toHaveClass(
+      "w-11",
+      "pointer-coarse:box-content",
+    );
+    fireEvent.click(open);
+    // Focus follows the control that was just replaced.
+    expect(screen.getByLabelText("Add item to Done")).toHaveFocus();
+    // The folded lane is still a lane: it keeps its name and takes drops.
+    expect(screen.getByRole("region", { name: "Done" })).toBeInTheDocument();
+  });
+
+  it("keeps every lane open on a board with no cards", () => {
+    const empty = payloadFixture() as unknown as { items: unknown[] };
+    empty.items = [];
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <KanbanBoard
+          payload={empty as never}
+          selectedViewId="v2"
+          members={[]}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.getAllByPlaceholderText("Add item")).toHaveLength(3);
   });
 
   it("places each card under its status column", () => {
@@ -368,7 +399,7 @@ describe("KanbanCard fields", () => {
     );
     base.cellValues.push(
       { item_id: "i1", column_id: "stakeholder", value: { optionId: "s1" } },
-      { item_id: "i1", column_id: "due", value: { date: "2026-06-10" } },
+      { item_id: "i1", column_id: "due", value: { date: "2020-06-10" } },
       { item_id: "i1", column_id: "progress", value: { percent: 40 } },
     );
 
@@ -383,7 +414,10 @@ describe("KanbanCard fields", () => {
     expect(screen.getByText("Acme")).toBeInTheDocument();
     expect(screen.getByText("40%")).toBeInTheDocument();
     // Date is formatted (month short) — assert the year/day survive formatting.
-    expect(screen.getByText(/2026/)).toBeInTheDocument();
+    expect(screen.getByText(/2020/)).toBeInTheDocument();
+    // A bare date or number says nothing without its column name.
+    expect(screen.getByText("Due")).toBeInTheDocument();
+    expect(screen.getByText("Progress")).toBeInTheDocument();
   });
 });
 
@@ -518,6 +552,28 @@ describe("KanbanBoard Group-by (B3: instant regroup, background persist)", () =>
 });
 
 describe("KanbanBoard quick-add (optimistic)", () => {
+  it("adds a card by tapping once, keeping the lane and ignoring blank names", () => {
+    renderKanban();
+    const input = screen.getByLabelText("Add item to Working");
+    const submit = screen.getByRole("button", {
+      name: "Create item in Working",
+    });
+    expect(submit).toBeDisabled();
+    fireEvent.change(input, { target: { value: "  Touch card  " } });
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+    expect(addItem).toHaveBeenCalledTimes(1);
+    expect(addItem).toHaveBeenCalledWith(
+      {
+        groupId: "g1",
+        name: "Touch card",
+        cell: { columnId: "status", value: { optionId: "o1" } },
+      },
+      expect.anything(),
+    );
+    expect(input).toHaveValue("");
+  });
+
   function quickAdd(label: string, text: string) {
     renderKanban();
     const input = screen.getByLabelText(`Add item to ${label}`);

@@ -1,8 +1,9 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { PAGE_CLASS } from "@/components/ui/page-shell";
 
 /**
  * Loading state for the `/reports` index. Mirrors ReportsIndex's centered
- * column (`mx-auto max-w-3xl gap-6 p-6`): kicker + heading + count line, a
+ * column (`PAGE_CLASS`): kicker + heading + count line, a
  * bordered list of two-line report rows with a leading `size-4` icon and a
  * trailing scope chip, then the separated Templates section. Static Server
  * Component — no hooks, no data fetch.
@@ -13,7 +14,7 @@ export function ReportsIndexSkeleton() {
       role="status"
       aria-busy="true"
       aria-label="Loading reports"
-      className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6"
+      className={PAGE_CLASS}
     >
       <div data-testid="skeleton-header" className="flex flex-col gap-1">
         <Skeleton className="h-3 w-16" />

@@ -66,7 +66,7 @@ export type FolderSection = {
  * slot span. A `size-6` here would nest a 24px box inside a 24px box.
  */
 const GRIP_CLASS =
-  "text-muted-foreground focus-visible:ring-ring flex h-full w-full cursor-grab touch-none items-center justify-center rounded opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing";
+  "text-muted-foreground focus-visible:ring-ring flex h-full w-full cursor-grab touch-none items-center justify-center rounded opacity-0 transition-opacity group-hover/row:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing";
 
 /** Droppable ids are namespaced so a folder can never collide with a board id. */
 const FOLDER_DROP_PREFIX = "folder:";

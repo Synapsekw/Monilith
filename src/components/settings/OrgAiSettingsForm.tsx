@@ -18,6 +18,7 @@ import {
   type ModelOption,
   type ModelValue,
 } from "@/components/settings/ModelPicker";
+import { AiKeyConfirmation } from "./AiKeyConfirmation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -196,6 +197,7 @@ export function OrgAiSettingsForm({
   }
 
   function saveKey() {
+    if (!selectedProvider || keyPending || key.trim().length < 10) return;
     setKeyError(null);
     startKey(async () => {
       const res = await setOrgByoKey({ provider, key: key.trim() });
@@ -210,12 +212,14 @@ export function OrgAiSettingsForm({
   }
 
   function removeKey() {
+    if (keyPending) return;
     setKeyError(null);
     startKey(async () => {
       const res = await removeOrgByoKey();
       if (res.ok) {
         setByoProvider(null);
         setByoKeyLast4(null);
+        if (!selectedProvider) setProvider(providers[0]?.id ?? "");
       } else {
         setKeyError(res.error);
       }
@@ -401,15 +405,20 @@ export function OrgAiSettingsForm({
                 {byoKeyLast4}
               </p>
             </div>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-destructive hover:bg-destructive/10 shrink-0"
-              onClick={removeKey}
-              disabled={keyPending}
+            <AiKeyConfirmation
+              provider={byoProvider ? labelOf(byoProvider) : "saved"}
+              operation="remove-org"
+              onConfirm={removeKey}
             >
-              Remove
-            </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-destructive hover:bg-destructive/10 shrink-0"
+                disabled={keyPending}
+              >
+                Remove
+              </Button>
+            </AiKeyConfirmation>
           </div>
         ) : providers.length === 0 ? (
           <p className="text-muted-foreground text-sm">
@@ -427,7 +436,10 @@ export function OrgAiSettingsForm({
                     size="sm"
                     variant={p.id === provider ? "default" : "outline"}
                     disabled={keyPending}
+                    aria-pressed={p.id === provider}
                     onClick={() => {
+                      if (p.id === provider) return;
+                      setKey("");
                       setProvider(p.id);
                       setKeyError(null);
                     }}
@@ -455,18 +467,25 @@ export function OrgAiSettingsForm({
                 }}
               />
               <p id={KEY_HINT_ID} className="text-muted-foreground text-xs">
-                Stored encrypted. Used to run AI features for the whole
-                organization.
+                Monolith validates this key with {labelOf(provider)} and stores
+                it encrypted for your organization.
               </p>
             </div>
 
-            <Button
-              onClick={saveKey}
-              disabled={keyPending || key.trim().length < 10}
-              size="sm"
+            <AiKeyConfirmation
+              provider={labelOf(provider)}
+              operation="save-org"
+              onConfirm={saveKey}
             >
-              {keyPending ? "Verifying…" : "Validate & save"}
-            </Button>
+              <Button
+                disabled={
+                  !selectedProvider || keyPending || key.trim().length < 10
+                }
+                size="sm"
+              >
+                {keyPending ? "Verifying…" : "Validate & save"}
+              </Button>
+            </AiKeyConfirmation>
           </div>
         )}
 

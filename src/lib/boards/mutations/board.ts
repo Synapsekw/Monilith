@@ -73,6 +73,9 @@ export function useBoardRowMutations(ctx: BoardMutationCtx) {
       work_status_column_id: saved.statusColumnId,
       work_done_option_ids: saved.doneOptionIds,
       work_due_column_id: saved.dueColumnId,
+      work_owner_column_id: saved.ownerColumnId,
+      work_support_column_id: saved.supportColumnId,
+      work_start_column_id: saved.startColumnId,
     });
   }
 

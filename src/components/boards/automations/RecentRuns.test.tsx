@@ -15,7 +15,9 @@ function wrap(ui: ReactNode) {
   return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
 }
 
-beforeEach(() => getAutomationRuns.mockReset());
+beforeEach(() => {
+  getAutomationRuns.mockReset();
+});
 
 describe("RecentRuns", () => {
   it("does not fetch until expanded, then lists runs", async () => {
@@ -42,6 +44,16 @@ describe("RecentRuns", () => {
     await userEvent.click(screen.getByRole("button", { name: /recent runs/i }));
     await waitFor(() => expect(getAutomationRuns).toHaveBeenCalledWith("a1"));
     expect(await screen.findByText(/notified/i)).toBeInTheDocument();
+  });
+
+  it("holds the space with placeholder rows while runs load", async () => {
+    getAutomationRuns.mockReturnValue(new Promise(() => {}));
+    wrap(<RecentRuns automationId="a9" />);
+    await userEvent.click(screen.getByRole("button", { name: /recent runs/i }));
+    expect(
+      await screen.findByRole("status", { name: "Loading recent runs" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
   });
 
   it("shows empty state when no runs", async () => {

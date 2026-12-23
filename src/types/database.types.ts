@@ -257,6 +257,13 @@ export type Database = {
             foreignKeyName: "ai_conversations_board_org_fkey";
             columns: ["board_id", "org_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id", "org_id"];
+          },
+          {
+            foreignKeyName: "ai_conversations_board_org_fkey";
+            columns: ["board_id", "org_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id", "org_id"];
           },
@@ -417,6 +424,38 @@ export type Database = {
           },
         ];
       };
+      ai_proposal_claims: {
+        Row: {
+          created_at: string;
+          decision: string;
+          org_id: string;
+          proposal_id: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          decision: string;
+          org_id: string;
+          proposal_id: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          decision?: string;
+          org_id?: string;
+          proposal_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_proposal_claims_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       ai_providers: {
         Row: {
           adapter_kind: string;
@@ -569,8 +608,36 @@ export type Database = {
             foreignKeyName: "attachments_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "attachments_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "attachments_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["owner_column_id"];
+          },
+          {
+            foreignKeyName: "attachments_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["start_column_id"];
+          },
+          {
+            foreignKeyName: "attachments_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["support_column_id"];
           },
           {
             foreignKeyName: "attachments_column_id_fkey";
@@ -685,6 +752,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "automations";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "automation_ai_jobs_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
           },
           {
             foreignKeyName: "automation_ai_jobs_board_id_fkey";
@@ -818,6 +892,13 @@ export type Database = {
             foreignKeyName: "automation_runs_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "automation_runs_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
           },
@@ -930,6 +1011,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "automations_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
           {
             foreignKeyName: "automations_board_id_fkey";
             columns: ["board_id"];
@@ -1114,6 +1202,13 @@ export type Database = {
             foreignKeyName: "board_agent_runs_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "board_agent_runs_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
           },
@@ -1168,6 +1263,13 @@ export type Database = {
             foreignKeyName: "board_agents_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: true;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "board_agents_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: true;
             referencedRelation: "boards";
             referencedColumns: ["id"];
           },
@@ -1203,6 +1305,13 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "board_folder_boards_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
           {
             foreignKeyName: "board_folder_boards_board_id_fkey";
             columns: ["board_id"];
@@ -1294,6 +1403,13 @@ export type Database = {
             foreignKeyName: "board_intelligence_runs_board_org_fkey";
             columns: ["board_id", "org_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id", "org_id"];
+          },
+          {
+            foreignKeyName: "board_intelligence_runs_board_org_fkey";
+            columns: ["board_id", "org_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id", "org_id"];
           },
@@ -1336,6 +1452,13 @@ export type Database = {
             foreignKeyName: "board_members_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "board_members_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
           },
@@ -1371,6 +1494,13 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "board_view_prefs_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
           {
             foreignKeyName: "board_view_prefs_board_id_fkey";
             columns: ["board_id"];
@@ -1426,6 +1556,13 @@ export type Database = {
             foreignKeyName: "board_views_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "board_views_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
           },
@@ -1459,6 +1596,13 @@ export type Database = {
             foreignKeyName: "board_visits_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "board_visits_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
           },
@@ -1479,7 +1623,10 @@ export type Database = {
           updated_at: string;
           work_done_option_ids: string[] | null;
           work_due_column_id: string | null;
+          work_owner_column_id: string | null;
+          work_start_column_id: string | null;
           work_status_column_id: string | null;
+          work_support_column_id: string | null;
           workspace_id: string;
         };
         Insert: {
@@ -1496,7 +1643,10 @@ export type Database = {
           updated_at?: string;
           work_done_option_ids?: string[] | null;
           work_due_column_id?: string | null;
+          work_owner_column_id?: string | null;
+          work_start_column_id?: string | null;
           work_status_column_id?: string | null;
+          work_support_column_id?: string | null;
           workspace_id: string;
         };
         Update: {
@@ -1513,7 +1663,10 @@ export type Database = {
           updated_at?: string;
           work_done_option_ids?: string[] | null;
           work_due_column_id?: string | null;
+          work_owner_column_id?: string | null;
+          work_start_column_id?: string | null;
           work_status_column_id?: string | null;
+          work_support_column_id?: string | null;
           workspace_id?: string;
         };
         Relationships: [
@@ -1523,6 +1676,27 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "organizations";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "boards_work_due_column_id_fkey";
+            columns: ["work_due_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["owner_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_due_column_id_fkey";
+            columns: ["work_due_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["start_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_due_column_id_fkey";
+            columns: ["work_due_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["support_column_id"];
           },
           {
             foreignKeyName: "boards_work_due_column_id_fkey";
@@ -1546,6 +1720,111 @@ export type Database = {
             referencedColumns: ["status_column_id"];
           },
           {
+            foreignKeyName: "boards_work_owner_column_id_fkey";
+            columns: ["work_owner_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["owner_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_owner_column_id_fkey";
+            columns: ["work_owner_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["start_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_owner_column_id_fkey";
+            columns: ["work_owner_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["support_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_owner_column_id_fkey";
+            columns: ["work_owner_column_id"];
+            isOneToOne: false;
+            referencedRelation: "columns";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "boards_work_owner_column_id_fkey";
+            columns: ["work_owner_column_id"];
+            isOneToOne: false;
+            referencedRelation: "item_facts";
+            referencedColumns: ["due_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_owner_column_id_fkey";
+            columns: ["work_owner_column_id"];
+            isOneToOne: false;
+            referencedRelation: "item_facts";
+            referencedColumns: ["status_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_start_column_id_fkey";
+            columns: ["work_start_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["owner_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_start_column_id_fkey";
+            columns: ["work_start_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["start_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_start_column_id_fkey";
+            columns: ["work_start_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["support_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_start_column_id_fkey";
+            columns: ["work_start_column_id"];
+            isOneToOne: false;
+            referencedRelation: "columns";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "boards_work_start_column_id_fkey";
+            columns: ["work_start_column_id"];
+            isOneToOne: false;
+            referencedRelation: "item_facts";
+            referencedColumns: ["due_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_start_column_id_fkey";
+            columns: ["work_start_column_id"];
+            isOneToOne: false;
+            referencedRelation: "item_facts";
+            referencedColumns: ["status_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_status_column_id_fkey";
+            columns: ["work_status_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["owner_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_status_column_id_fkey";
+            columns: ["work_status_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["start_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_status_column_id_fkey";
+            columns: ["work_status_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["support_column_id"];
+          },
+          {
             foreignKeyName: "boards_work_status_column_id_fkey";
             columns: ["work_status_column_id"];
             isOneToOne: false;
@@ -1562,6 +1841,48 @@ export type Database = {
           {
             foreignKeyName: "boards_work_status_column_id_fkey";
             columns: ["work_status_column_id"];
+            isOneToOne: false;
+            referencedRelation: "item_facts";
+            referencedColumns: ["status_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_support_column_id_fkey";
+            columns: ["work_support_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["owner_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_support_column_id_fkey";
+            columns: ["work_support_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["start_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_support_column_id_fkey";
+            columns: ["work_support_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["support_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_support_column_id_fkey";
+            columns: ["work_support_column_id"];
+            isOneToOne: false;
+            referencedRelation: "columns";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "boards_work_support_column_id_fkey";
+            columns: ["work_support_column_id"];
+            isOneToOne: false;
+            referencedRelation: "item_facts";
+            referencedColumns: ["due_column_id"];
+          },
+          {
+            foreignKeyName: "boards_work_support_column_id_fkey";
+            columns: ["work_support_column_id"];
             isOneToOne: false;
             referencedRelation: "item_facts";
             referencedColumns: ["status_column_id"];
@@ -1605,8 +1926,36 @@ export type Database = {
             foreignKeyName: "cell_values_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "cell_values_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cell_values_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["owner_column_id"];
+          },
+          {
+            foreignKeyName: "cell_values_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["start_column_id"];
+          },
+          {
+            foreignKeyName: "cell_values_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["support_column_id"];
           },
           {
             foreignKeyName: "cell_values_column_id_fkey";
@@ -1694,6 +2043,13 @@ export type Database = {
             foreignKeyName: "columns_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "columns_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
           },
@@ -1760,6 +2116,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "organizations";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "dashboard_widgets_source_board_id_fkey";
+            columns: ["source_board_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
           },
           {
             foreignKeyName: "dashboard_widgets_source_board_id_fkey";
@@ -1948,6 +2311,13 @@ export type Database = {
           position?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: "folder_boards_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: true;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
           {
             foreignKeyName: "folder_boards_board_id_fkey";
             columns: ["board_id"];
@@ -2193,8 +2563,36 @@ export type Database = {
             foreignKeyName: "goal_links_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "goal_links_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "goal_links_done_column_id_fkey";
+            columns: ["done_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["owner_column_id"];
+          },
+          {
+            foreignKeyName: "goal_links_done_column_id_fkey";
+            columns: ["done_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["start_column_id"];
+          },
+          {
+            foreignKeyName: "goal_links_done_column_id_fkey";
+            columns: ["done_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["support_column_id"];
           },
           {
             foreignKeyName: "goal_links_done_column_id_fkey";
@@ -2366,6 +2764,13 @@ export type Database = {
             foreignKeyName: "groups_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "groups_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
           },
@@ -2423,8 +2828,36 @@ export type Database = {
             foreignKeyName: "item_activities_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "item_activities_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "item_activities_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["owner_column_id"];
+          },
+          {
+            foreignKeyName: "item_activities_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["start_column_id"];
+          },
+          {
+            foreignKeyName: "item_activities_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["support_column_id"];
           },
           {
             foreignKeyName: "item_activities_column_id_fkey";
@@ -2506,6 +2939,13 @@ export type Database = {
             foreignKeyName: "item_dependencies_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "item_dependencies_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
           },
@@ -2515,6 +2955,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "organizations";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "item_dependencies_predecessor_board_id_fkey";
+            columns: ["predecessor_board_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
           },
           {
             foreignKeyName: "item_dependencies_predecessor_board_id_fkey";
@@ -2577,6 +3024,13 @@ export type Database = {
             foreignKeyName: "item_embed_queue_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "item_embed_queue_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
           },
@@ -2632,6 +3086,13 @@ export type Database = {
           org_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "item_embeddings_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
           {
             foreignKeyName: "item_embeddings_board_id_fkey";
             columns: ["board_id"];
@@ -2708,7 +3169,6 @@ export type Database = {
           org_id: string;
           updated_at: string;
         };
-        ComputedFields: never;
         Insert: {
           author_id: string;
           board_id: string;
@@ -2734,6 +3194,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "item_updates_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
           {
             foreignKeyName: "item_updates_board_id_fkey";
             columns: ["board_id"];
@@ -2808,6 +3275,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "items_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
           {
             foreignKeyName: "items_board_id_fkey";
             columns: ["board_id"];
@@ -3041,6 +3515,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "automations";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
           },
           {
             foreignKeyName: "notifications_board_id_fkey";
@@ -3555,8 +4036,36 @@ export type Database = {
             foreignKeyName: "portfolio_boards_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "portfolio_boards_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "portfolio_boards_done_column_id_fkey";
+            columns: ["done_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["owner_column_id"];
+          },
+          {
+            foreignKeyName: "portfolio_boards_done_column_id_fkey";
+            columns: ["done_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["start_column_id"];
+          },
+          {
+            foreignKeyName: "portfolio_boards_done_column_id_fkey";
+            columns: ["done_column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["support_column_id"];
           },
           {
             foreignKeyName: "portfolio_boards_done_column_id_fkey";
@@ -3717,8 +4226,36 @@ export type Database = {
             foreignKeyName: "relation_links_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "relation_links_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "relation_links_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["owner_column_id"];
+          },
+          {
+            foreignKeyName: "relation_links_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["start_column_id"];
+          },
+          {
+            foreignKeyName: "relation_links_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["support_column_id"];
           },
           {
             foreignKeyName: "relation_links_column_id_fkey";
@@ -3808,6 +4345,13 @@ export type Database = {
             foreignKeyName: "report_boards_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "report_boards_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
           },
@@ -3865,6 +4409,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "reports_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
           {
             foreignKeyName: "reports_board_id_fkey";
             columns: ["board_id"];
@@ -3929,6 +4480,13 @@ export type Database = {
           work_date?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "time_allocations_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
           {
             foreignKeyName: "time_allocations_board_id_fkey";
             columns: ["board_id"];
@@ -4001,8 +4559,36 @@ export type Database = {
             foreignKeyName: "time_entries_board_id_fkey";
             columns: ["board_id"];
             isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
+          {
+            foreignKeyName: "time_entries_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
             referencedRelation: "boards";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "time_entries_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["owner_column_id"];
+          },
+          {
+            foreignKeyName: "time_entries_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["start_column_id"];
+          },
+          {
+            foreignKeyName: "time_entries_column_id_fkey";
+            columns: ["column_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["support_column_id"];
           },
           {
             foreignKeyName: "time_entries_column_id_fkey";
@@ -4452,6 +5038,24 @@ export type Database = {
       };
     };
     Views: {
+      board_work_columns: {
+        Row: {
+          board_id: string | null;
+          org_id: string | null;
+          owner_column_id: string | null;
+          start_column_id: string | null;
+          support_column_id: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "boards_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       item_facts: {
         Row: {
           board_id: string | null;
@@ -4469,6 +5073,13 @@ export type Database = {
           updated_at: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "items_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: false;
+            referencedRelation: "board_work_columns";
+            referencedColumns: ["board_id"];
+          },
           {
             foreignKeyName: "items_board_id_fkey";
             columns: ["board_id"];
@@ -4657,6 +5268,19 @@ export type Database = {
       };
       _parse_iso_date: { Args: { p: string }; Returns: string };
       _personal_agent_sweep: { Args: { p_now?: string }; Returns: undefined };
+      _portfolio_item_flags: {
+        Args: { p_portfolio_ids: string[]; p_today: string };
+        Returns: {
+          board_id: string;
+          due_date: string;
+          is_done: boolean;
+          is_overdue: boolean;
+          item_end: string;
+          item_id: string;
+          item_start: string;
+          portfolio_id: string;
+        }[];
+      };
       _reassign_authorship_target: {
         Args: { p_leaving: string; p_org_id: string };
         Returns: string;
@@ -4912,7 +5536,10 @@ export type Database = {
           updated_at: string;
           work_done_option_ids: string[] | null;
           work_due_column_id: string | null;
+          work_owner_column_id: string | null;
+          work_start_column_id: string | null;
           work_status_column_id: string | null;
+          work_support_column_id: string | null;
           workspace_id: string;
         };
         SetofOptions: {
@@ -4938,7 +5565,10 @@ export type Database = {
           updated_at: string;
           work_done_option_ids: string[] | null;
           work_due_column_id: string | null;
+          work_owner_column_id: string | null;
+          work_start_column_id: string | null;
           work_status_column_id: string | null;
+          work_support_column_id: string | null;
           workspace_id: string;
         };
         SetofOptions: {
@@ -5026,6 +5656,7 @@ export type Database = {
           p_current_value: number;
           p_due_date: string;
           p_name: string;
+          p_org_id?: string;
           p_owner_id: string;
           p_parent_goal_id: string;
           p_percent: number;
@@ -5137,7 +5768,7 @@ export type Database = {
         };
       };
       create_portfolio: {
-        Args: { p_name: string };
+        Args: { p_name: string; p_org_id?: string };
         Returns: {
           created_at: string;
           created_by: string;
@@ -5237,7 +5868,10 @@ export type Database = {
           updated_at: string;
           work_done_option_ids: string[] | null;
           work_due_column_id: string | null;
+          work_owner_column_id: string | null;
+          work_start_column_id: string | null;
           work_status_column_id: string | null;
+          work_support_column_id: string | null;
           workspace_id: string;
         };
         SetofOptions: {
@@ -5485,6 +6119,20 @@ export type Database = {
           status_label: string;
         }[];
       };
+      get_my_open_work_v2: {
+        Args: { p_limit?: number; p_org_id: string };
+        Returns: {
+          board_id: string;
+          board_name: string;
+          due_date: string;
+          group_name: string;
+          item_id: string;
+          item_name: string;
+          role: string;
+          status_color: string;
+          status_label: string;
+        }[];
+      };
       get_my_work_items: {
         Args: { p_limit?: number };
         Returns: {
@@ -5497,6 +6145,21 @@ export type Database = {
           status_option_id: string;
           status_settings: Json;
         }[];
+      };
+      get_my_work_page: {
+        Args: {
+          p_board?: string;
+          p_due?: string;
+          p_group?: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_org_id: string;
+          p_search?: string;
+          p_status?: string;
+          p_today: string;
+          p_week_end: string;
+        };
+        Returns: Json;
       };
       get_org_billing_status: {
         Args: { p_org: string };
@@ -5584,6 +6247,13 @@ export type Database = {
         Returns: boolean;
       };
       items_assigned_to: { Args: { p_user: string }; Returns: string[] };
+      items_with_role: {
+        Args: { p_user: string };
+        Returns: {
+          is_owner: boolean;
+          item_id: string;
+        }[];
+      };
       mark_item_updates_read: {
         Args: { p_item_id: string; p_update_id: string };
         Returns: boolean;
@@ -5726,6 +6396,15 @@ export type Database = {
         Args: { p_org_id: string; p_portfolio_id: string };
         Returns: boolean;
       };
+      portfolio_overdue_items: {
+        Args: {
+          p_limit?: number;
+          p_offset?: number;
+          p_portfolio_id: string;
+          p_today: string;
+        };
+        Returns: Json;
+      };
       portfolio_rollup: {
         Args: { p_portfolio_id: string; p_today: string };
         Returns: {
@@ -5738,6 +6417,7 @@ export type Database = {
           total_items: number;
         }[];
       };
+      portfolios_rollup_packed: { Args: { p_today: string }; Returns: Json };
       provision_account: {
         Args: { p_org_name: string };
         Returns: {

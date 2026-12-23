@@ -29,6 +29,21 @@ const controls = {
 } as unknown as CellControls;
 
 describe("NameCell — Quiet Grid", () => {
+  it("shows the status under the name on phones only, without repeating it aloud", () => {
+    const { container } = render(
+      <NameCell
+        item={item}
+        controls={controls}
+        statusLabel="Working"
+        statusColor="#fdab3d"
+      />,
+    );
+    const line = container.querySelector("[data-status]");
+    expect(line).toHaveAttribute("data-status", "Working");
+    expect(line).toHaveClass("sm:hidden");
+    expect(screen.queryByText("Working")).not.toBeInTheDocument();
+  });
+
   it("renders the name at the item-name table scale", () => {
     render(<NameCell item={item} controls={controls} />);
     expect(screen.getByLabelText(`${item.name} name`).className).toContain(

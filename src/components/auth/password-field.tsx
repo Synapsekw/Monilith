@@ -21,12 +21,15 @@ export function PasswordField({
   id,
   label,
   placeholder,
+  autoComplete = "new-password",
   registration,
   error,
 }: {
   id: string;
   label: string;
-  placeholder: string;
+  placeholder?: string;
+  /** Sign-in passes "current-password". */
+  autoComplete?: string;
   registration: UseFormRegisterReturn;
   error?: string;
 }) {
@@ -42,7 +45,7 @@ export function PasswordField({
         <InputGroupInput
           id={id}
           type={visible ? "text" : "password"}
-          autoComplete="new-password"
+          autoComplete={autoComplete}
           placeholder={placeholder}
           {...status.controlProps}
           {...registration}
@@ -51,11 +54,14 @@ export function PasswordField({
           <InputGroupButton
             type="button"
             size="icon-xs"
-            aria-label={visible ? `Hide ${label}` : `Show ${label}`}
             aria-pressed={visible}
             onClick={() => setVisible((v) => !v)}
           >
             {visible ? <EyeOff /> : <Eye />}
+            {/* Text, not aria-label: "Password" must find the field alone. */}
+            <span className="sr-only">
+              {visible ? `Hide ${label}` : `Show ${label}`}
+            </span>
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>

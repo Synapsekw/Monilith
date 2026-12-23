@@ -33,7 +33,7 @@ export function SettingsNav({ groups }: { groups: SettingsNavGroup[] }) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "ease-keystone block rounded-sm px-2 py-1.5 text-sm transition-colors",
+                      "ease-keystone block rounded-sm px-2 py-1.5 text-sm transition-colors pointer-coarse:min-h-11 pointer-coarse:py-3",
                       "focus-visible:ring-ring/50 focus-visible:ring-2 focus-visible:outline-none",
                       active
                         ? "bg-surface-muted text-foreground font-medium"

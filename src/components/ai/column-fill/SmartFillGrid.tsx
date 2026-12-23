@@ -6,6 +6,7 @@ import { ColorChip } from "@/components/ui/color-chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { statusToneClasses } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
 
 /** A status/dropdown option, resolved from `columns.settings.options`. */
 export type TargetOption = { id: string; label: string; color: string };
@@ -108,7 +109,7 @@ export function SmartFillGrid({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="@container flex min-w-0 flex-col gap-3 [overflow-wrap:anywhere]">
       {warnings.length > 0 ? (
         <ul
           className={cn(
@@ -122,11 +123,11 @@ export function SmartFillGrid({
         </ul>
       ) : null}
 
-      <div className="max-h-96 overflow-y-auto rounded-md border">
-        <table className="w-full border-collapse text-sm">
-          <thead>
+      <div className="max-h-[min(24rem,50dvh)] overflow-y-auto rounded-md border">
+        <table className="w-full table-fixed border-collapse text-sm @max-xl:block">
+          <thead className="@max-xl:sr-only">
             <tr className="bg-surface-muted border-b">
-              <th className="w-8 px-2 py-2" aria-hidden />
+              <th className="w-8 px-2 py-2 pointer-coarse:w-11" aria-hidden />
               <th className="px-2 py-2 text-left font-medium">Item</th>
               <th className="px-2 py-2 text-left font-medium">Source text</th>
               <th className="px-2 py-2 text-left font-medium">
@@ -134,7 +135,7 @@ export function SmartFillGrid({
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="@max-xl:block">
             {preview.map((row) => {
               const state = rows[row.itemId] ?? {
                 accepted: false,
@@ -144,27 +145,35 @@ export function SmartFillGrid({
                 ? optionById.get(state.optionId)
                 : undefined;
               return (
-                <tr key={row.itemId} className="border-b last:border-0">
-                  <td className="px-2 py-1.5 align-top">
-                    <input
-                      type="checkbox"
-                      aria-label={`Accept ${row.itemName}`}
-                      checked={state.accepted}
-                      disabled={!state.optionId}
-                      onChange={(e) => toggle(row.itemId, e.target.checked)}
-                      className="border-input accent-primary size-3.5 shrink-0 rounded-sm"
-                    />
+                <tr
+                  key={row.itemId}
+                  className="border-b last:border-0 @max-xl:grid @max-xl:grid-cols-[auto_minmax(0,1fr)]"
+                >
+                  <td className="px-2 py-1.5 align-top @max-xl:row-span-3 pointer-coarse:px-0">
+                    <label className="inline-flex items-center justify-center pointer-coarse:size-11">
+                      <input
+                        type="checkbox"
+                        aria-label={`Accept ${row.itemName}`}
+                        checked={state.accepted}
+                        disabled={applying || !state.optionId}
+                        onChange={(e) => toggle(row.itemId, e.target.checked)}
+                        className="border-input accent-primary size-3.5 shrink-0 rounded-sm pointer-coarse:size-5"
+                      />
+                    </label>
                   </td>
                   <td className="text-foreground px-2 py-1.5 align-top">
                     {row.itemName}
                   </td>
-                  <td className="text-muted-foreground max-w-64 truncate px-2 py-1.5 align-top">
+                  <td className="text-muted-foreground px-2 py-1.5 align-top">
                     {row.sourceText}
                   </td>
                   <td className="px-2 py-1.5 align-top">
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
                       {option ? (
-                        <ColorChip color={option.color}>
+                        <ColorChip
+                          className="whitespace-normal"
+                          color={option.color}
+                        >
                           {option.label}
                         </ColorChip>
                       ) : (
@@ -172,11 +181,12 @@ export function SmartFillGrid({
                           No match
                         </span>
                       )}
-                      <select
+                      <Select
+                        density="sm"
                         aria-label={`Value for ${row.itemName}`}
+                        disabled={applying}
                         value={state.optionId ?? ""}
                         onChange={(e) => setOption(row.itemId, e.target.value)}
-                        className="border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-7 rounded-md border bg-transparent px-1.5 text-xs outline-none focus-visible:ring-2"
                       >
                         <option value="">— none —</option>
                         {options.map((o) => (
@@ -184,7 +194,7 @@ export function SmartFillGrid({
                             {o.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   </td>
                 </tr>

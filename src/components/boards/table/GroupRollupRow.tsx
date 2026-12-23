@@ -46,7 +46,7 @@ export function GroupRollupRow({
     >
       <div
         className={cn(
-          "bg-surface text-muted-foreground sticky left-0 z-10 flex items-center gap-2 px-4 text-xs",
+          "bg-surface text-muted-foreground sticky left-0 z-10 flex items-center gap-2 px-4 text-xs max-sm:relative",
           NAME_FREEZE_EDGE,
           NAME_FREEZE_RULE,
         )}

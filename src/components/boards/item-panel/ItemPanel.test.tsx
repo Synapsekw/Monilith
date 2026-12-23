@@ -104,7 +104,7 @@ describe("ItemPanel creation metadata", () => {
     );
     await user.click(screen.getByRole("tab", { name: /fields/i }));
     // Scope to the fields tab's <dl> — the Keystone header now also renders an
-    // OWNER/CREATED meta chip with the same values, so unscoped queries would
+    // CREATED BY/CREATED meta chip with the same values, so unscoped queries would
     // match twice.
     const fieldsList = screen.getByText("Created by").closest("dl")!;
     expect(within(fieldsList).getByText("Created by")).toBeInTheDocument();
@@ -149,6 +149,12 @@ describe("ItemPanel tab polish", () => {
     expect(updates.className).toContain("transition-colors");
   });
 
+  it("opens with focus on the panel, so only the selected tab stands out", () => {
+    renderPanel(vi.fn(), "item-1");
+    expect(screen.getByRole("dialog")).toHaveFocus();
+    expect(screen.getByRole("tab", { name: /fields/i })).not.toHaveFocus();
+  });
+
   it("tab body is wrapped in the fade-in wrapper", () => {
     renderPanel(vi.fn(), "item-1");
     expect(document.querySelector(".animate-fadein")).toBeTruthy();
@@ -175,7 +181,7 @@ describe("ItemPanel presence", () => {
 });
 
 describe("ItemPanel meta chips (Keystone)", () => {
-  it("renders an OWNER meta chip with the creator's name in the header", () => {
+  it("renders a CREATED BY meta chip with the creator's name in the header", () => {
     const qc = new QueryClient();
     render(
       <QueryClientProvider client={qc}>
@@ -190,9 +196,9 @@ describe("ItemPanel meta chips (Keystone)", () => {
         </BoardPresenceProvider>
       </QueryClientProvider>,
     );
-    const ownerLabel = screen.getByText("OWNER");
-    expect(ownerLabel.className).toContain("font-mono");
-    expect(ownerLabel.className).toContain("text-kicker");
+    const createdByLabel = screen.getByText("CREATED BY");
+    expect(createdByLabel.className).toContain("font-mono");
+    expect(createdByLabel.className).toContain("text-kicker");
     expect(screen.getByText("Danijel Jovanovic")).toBeInTheDocument();
   });
 });

@@ -37,6 +37,12 @@ vi.mock("@/lib/boards/queries", () => ({
   })),
 }));
 
+const { boardEditRefusal } = vi.hoisted(() => ({
+  boardEditRefusal: vi.fn(async (): Promise<string | null> => null),
+}));
+vi.mock("@/lib/boards/edit-access", () => ({ boardEditRefusal }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
+
 import { executeAction } from "./execute";
 
 beforeEach(() => {
@@ -44,6 +50,33 @@ beforeEach(() => {
   createGroup.mockClear();
   upsertCell.mockClear();
   moveItem.mockClear();
+});
+
+describe("executeAction · view-only access", () => {
+  it.each([
+    { kind: "create_item", groupId: "g1", name: "X" },
+    { kind: "create_group", name: "X" },
+    { kind: "move_item", itemId: "i1", groupId: "g1" },
+    {
+      kind: "set_item_fields",
+      itemId: "i1",
+      fields: { dueDate: "2026-07-17" },
+    },
+  ] as const)("refuses $kind and writes nothing", async (over) => {
+    boardEditRefusal.mockResolvedValueOnce("view only");
+    const res = await executeAction({
+      ...over,
+      boardId: "b1",
+      summary: "s",
+      warnings: [],
+    });
+    expect(res).toEqual({
+      result: { ok: false, error: "view only" },
+      effect: null,
+    });
+    for (const write of [createItem, createGroup, moveItem, upsertCell])
+      expect(write).not.toHaveBeenCalled();
+  });
 });
 
 describe("executeAction", () => {

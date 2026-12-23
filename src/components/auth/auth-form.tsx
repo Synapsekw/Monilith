@@ -16,8 +16,9 @@ import {
 } from "@/components/ui/card";
 import { FieldStatus, useFieldStatus } from "@/components/ui/field-status";
 import { Input } from "@/components/ui/input";
-import { Kicker } from "@/components/ui/kicker";
 import { Label } from "@/components/ui/label";
+import { ACCESS_NOTE } from "@/lib/billing/access-copy";
+import { PasswordField } from "./password-field";
 import {
   type SignInInput,
   type SignUpInput,
@@ -48,7 +49,7 @@ const copy = {
   },
   signup: {
     title: "Create your account",
-    description: "Start organizing your work with Monolith.",
+    description: `${ACCESS_NOTE}.`,
     submit: "Create account",
     pending: "Creating account…",
   },
@@ -79,7 +80,6 @@ export function AuthForm({ mode, footer, initialError, next }: AuthFormProps) {
     "orgName" in errors ? errors.orgName?.message : undefined,
   );
   const emailError = useFieldStatus(errors.email?.message);
-  const passwordError = useFieldStatus(errors.password?.message);
 
   if (state.success === "check-email") {
     return (
@@ -100,8 +100,9 @@ export function AuthForm({ mode, footer, initialError, next }: AuthFormProps) {
   return (
     <Card className="shadow-panel [background:radial-gradient(120%_80%_at_100%_0%,color-mix(in_oklab,var(--brand)_8%,transparent),transparent_55%),var(--color-card)]">
       <CardHeader>
-        <Kicker>{isSignup ? "GET STARTED" : "WELCOME"}</Kicker>
-        <CardTitle>{text.title}</CardTitle>
+        <CardTitle className="text-xl font-bold tracking-[-0.02em]">
+          {text.title}
+        </CardTitle>
         <CardDescription>{text.description}</CardDescription>
       </CardHeader>
       <CardContent>
@@ -162,20 +163,17 @@ export function AuthForm({ mode, footer, initialError, next }: AuthFormProps) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="password">Password</Label>
-            <Input
+            <PasswordField
               id="password"
-              type="password"
+              label="Password"
               autoComplete={isSignup ? "new-password" : "current-password"}
-              placeholder="••••••••"
-              {...passwordError.controlProps}
-              {...form.register("password")}
+              registration={form.register("password")}
+              error={errors.password?.message}
             />
-            <FieldStatus field={passwordError} />
             {!isSignup ? (
               <Link
                 href="/forgot-password"
-                className="text-muted-foreground hover:text-foreground self-end text-xs underline-offset-4 hover:underline"
+                className="text-muted-foreground hover:text-foreground inline-flex items-center self-end text-xs underline-offset-4 hover:underline pointer-coarse:min-h-11"
               >
                 Forgot password?
               </Link>

@@ -16,10 +16,11 @@ import { previewAiStep, type AiStepPreview } from "@/lib/ai/agentic/actions";
 import {
   columnOptions,
   memberLabel,
-  selectClass,
   type BuilderGroup,
   type BuilderMember,
+  fieldClass,
 } from "@/components/boards/automations/builder-utils";
+import { Select } from "@/components/ui/select";
 
 /** Human labels for the bounded, reversible actions an AI step may choose. */
 const AI_ALLOW_LABELS: Record<AiStepAllowedAction, string> = {
@@ -93,7 +94,7 @@ export function AiStepRow({
   }
 
   return (
-    <div className="col-span-2 flex flex-col gap-3">
+    <div className="col-span-full flex min-w-0 flex-col gap-3">
       <label className="text-sm">
         <span className="text-muted-foreground">AI instruction</span>
         <Textarea
@@ -215,9 +216,9 @@ export function NotifyRow({
     <>
       <label className="text-sm">
         <span className="text-muted-foreground">Notify</span>
-        <select
+        <Select
           aria-label="Recipient type"
-          className={selectClass}
+          className="mt-1 w-full"
           value={kind}
           onChange={(e) => {
             const k = e.target.value as "owner" | "member";
@@ -235,14 +236,14 @@ export function NotifyRow({
         >
           <option value="owner">The item owner</option>
           <option value="member">A specific person</option>
-        </select>
+        </Select>
       </label>
       {kind === "owner" ? (
         <label className="text-sm">
           <span className="text-muted-foreground">From column</span>
-          <select
+          <Select
             aria-label="Owner people column"
-            className={selectClass}
+            className="mt-1 w-full"
             value={action.recipient.peopleColumnId}
             onChange={(e) =>
               onChange({
@@ -257,14 +258,14 @@ export function NotifyRow({
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       ) : (
         <label className="text-sm">
           <span className="text-muted-foreground">Person</span>
-          <select
+          <Select
             aria-label="Member"
-            className={selectClass}
+            className="mt-1 w-full"
             value={action.recipient.userId}
             onChange={(e) =>
               onChange({
@@ -279,7 +280,7 @@ export function NotifyRow({
                 {memberLabel(m)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
     </>
@@ -301,9 +302,9 @@ export function AssignPersonRow({
     <>
       <label className="text-sm">
         <span className="text-muted-foreground">Assign in column</span>
-        <select
+        <Select
           aria-label="Assign in column"
-          className={selectClass}
+          className="mt-1 w-full"
           value={action.columnId}
           onChange={(e) => onChange({ ...action, columnId: e.target.value })}
         >
@@ -313,13 +314,13 @@ export function AssignPersonRow({
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="text-sm">
         <span className="text-muted-foreground">Assign to</span>
-        <select
+        <Select
           aria-label="Assign to"
-          className={selectClass}
+          className="mt-1 w-full"
           value={action.userId}
           onChange={(e) => onChange({ ...action, userId: e.target.value })}
         >
@@ -329,7 +330,7 @@ export function AssignPersonRow({
               {memberLabel(m)}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
     </>
   );
@@ -350,9 +351,9 @@ export function SetOptionRow({
     <>
       <label className="text-sm">
         <span className="text-muted-foreground">Set column</span>
-        <select
+        <Select
           aria-label="Set column"
-          className={selectClass}
+          className="mt-1 w-full"
           value={action.columnId}
           onChange={(e) =>
             onChange({
@@ -368,13 +369,13 @@ export function SetOptionRow({
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="text-sm">
         <span className="text-muted-foreground">To</span>
-        <select
+        <Select
           aria-label="Set value"
-          className={selectClass}
+          className="mt-1 w-full"
           value={action.optionId}
           disabled={!action.columnId}
           onChange={(e) =>
@@ -391,7 +392,7 @@ export function SetOptionRow({
               {o.label}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
     </>
   );
@@ -407,11 +408,11 @@ export function MoveToGroupRow({
   onChange: (next: AutomationAction) => void;
 }) {
   return (
-    <label className="col-span-2 text-sm">
+    <label className="col-span-full min-w-0 text-sm">
       <span className="text-muted-foreground">Move to group</span>
-      <select
+      <Select
         aria-label="Target group"
-        className={selectClass}
+        className="mt-1 w-full"
         value={action.groupId}
         onChange={(e) =>
           onChange({ type: "move_to_group", groupId: e.target.value })
@@ -423,7 +424,7 @@ export function MoveToGroupRow({
             {g.name}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }
@@ -441,9 +442,9 @@ export function SetPercentRow({
     <>
       <label className="text-sm">
         <span className="text-muted-foreground">Set percent column</span>
-        <select
+        <Select
           aria-label="Set percent column"
-          className={selectClass}
+          className="mt-1 w-full"
           value={action.columnId}
           onChange={(e) =>
             onChange({
@@ -459,7 +460,7 @@ export function SetPercentRow({
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="text-sm">
         <span className="text-muted-foreground">To (%)</span>
@@ -468,7 +469,7 @@ export function SetPercentRow({
           type="number"
           min={0}
           max={100}
-          className={selectClass}
+          className={fieldClass}
           value={action.percent}
           onChange={(e) =>
             onChange({
@@ -517,14 +518,14 @@ export function WebhookRow({
   }
   return (
     <>
-      <label className="col-span-2 text-sm">
+      <label className="col-span-full min-w-0 text-sm">
         <span className="text-muted-foreground">Webhook URL</span>
         <input
           aria-label="Webhook URL"
           type="url"
           inputMode="url"
           placeholder="https://hooks.example.com/…"
-          className={selectClass}
+          className={fieldClass}
           value={action.url}
           onChange={(e) => patch({ url: e.target.value })}
           {...urlStatus.controlProps}
@@ -542,7 +543,7 @@ export function WebhookRow({
         <span className="text-muted-foreground">Header name (optional)</span>
         <input
           aria-label="Auth header name"
-          className={selectClass}
+          className={fieldClass}
           placeholder="Authorization"
           value={header?.name ?? ""}
           onChange={(e) => {
@@ -560,7 +561,7 @@ export function WebhookRow({
         <span className="text-muted-foreground">Header value (optional)</span>
         <input
           aria-label="Auth header value"
-          className={selectClass}
+          className={fieldClass}
           placeholder="Bearer …"
           value={header?.value ?? ""}
           onChange={(e) => {

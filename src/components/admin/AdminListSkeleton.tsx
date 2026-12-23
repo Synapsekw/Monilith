@@ -46,13 +46,13 @@ export function AdminListSkeleton({
     >
       <div data-testid="skeleton-header" className="flex flex-col gap-2">
         <Skeleton className="h-6 w-40" />
-        <Skeleton className="h-4 w-72" />
+        <Skeleton className="h-4 w-72 max-w-full" />
       </div>
 
       {toolbar === "search" && (
         <div data-testid="skeleton-toolbar" className="flex gap-2">
-          <Skeleton className="h-9 flex-1" />
-          <Skeleton className="h-9 w-24 shrink-0" />
+          <Skeleton className="h-9 flex-1 pointer-coarse:h-11" />
+          <Skeleton className="h-9 w-24 shrink-0 pointer-coarse:h-11" />
         </div>
       )}
 
@@ -63,12 +63,18 @@ export function AdminListSkeleton({
         >
           <Skeleton className="h-3 w-10" />
           {["w-20", "w-12", "w-16"].map((w, i) => (
-            <Skeleton key={`kind-${i}`} className={`h-7 ${w}`} />
+            <Skeleton
+              key={`kind-${i}`}
+              className={`h-7 pointer-coarse:h-11 ${w}`}
+            />
           ))}
           <Skeleton className="ml-4 h-3 w-12" />
           {["w-24", "w-12", "w-16", "w-16", "w-24", "w-20", "w-20"].map(
             (w, i) => (
-              <Skeleton key={`status-${i}`} className={`h-7 ${w}`} />
+              <Skeleton
+                key={`status-${i}`}
+                className={`h-7 pointer-coarse:h-11 ${w}`}
+              />
             ),
           )}
         </div>
@@ -80,7 +86,7 @@ export function AdminListSkeleton({
           className={`${gridClass} border-b px-4 py-2.5`}
         >
           {cellWidths.map((_, i) => (
-            <Skeleton key={i} className="h-3 w-16" />
+            <Skeleton key={i} className="h-3 w-16 max-w-full" />
           ))}
         </div>
         {Array.from({ length: rows }).map((_, r) => (
@@ -93,7 +99,7 @@ export function AdminListSkeleton({
               w === null ? (
                 <span key={i} />
               ) : (
-                <Skeleton key={i} className={`h-4 ${w}`} />
+                <Skeleton key={i} className={`h-4 max-w-full ${w}`} />
               ),
             )}
           </div>

@@ -65,7 +65,9 @@ describe("AiDashboardWizard", () => {
   it("renders the board list from listAiBoards", async () => {
     renderWizard();
     expect(await screen.findByText("Sales Pipeline")).toBeInTheDocument();
-    expect(screen.getByText("Bug Tracker")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Bug Tracker" })).toHaveClass(
+      "pointer-coarse:min-h-11",
+    );
     expect(mockListAiBoards).toHaveBeenCalled();
   });
 

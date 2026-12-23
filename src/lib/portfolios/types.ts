@@ -29,12 +29,16 @@ export type Placement = {
 export type RowOwner = {
   userId: string;
   fullName: string | null;
+  /** Shown when there is no name. */
+  email?: string | null;
   avatarUrl: string | null;
 };
 
 /** A fully-merged grid row: placement + derived metrics + resolved owner. */
 export type PortfolioRow = Placement & {
   name: string;
+  /** False when the viewer cannot open the board: it has no name or counts. */
+  readable: boolean;
   totalItems: number;
   doneItems: number;
   progressPct: number | null; // null = no mapping or no items

@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { KeyboardSensor, PointerSensor, TouchSensor } from "@dnd-kit/core";
+import { KeyboardSensor, type PointerSensor } from "@dnd-kit/core";
 import type { KeyboardCoordinateGetter } from "@dnd-kit/core";
 import { expect, test } from "vitest";
 import { useTouchAwareSensors } from "./sensors";
@@ -14,8 +14,12 @@ test("exposes a mouse PointerSensor and a long-press TouchSensor", () => {
   type WithConstraint = {
     activationConstraint?: Record<string, number>;
   };
-  const pointer = sensors.find((s) => s.sensor === PointerSensor);
-  const touch = sensors.find((s) => s.sensor === TouchSensor);
+  const pointer = sensors.find((s) =>
+    s.sensor.activators.some((a) => a.eventName === "onPointerDown"),
+  );
+  const touch = sensors.find((s) =>
+    s.sensor.activators.some((a) => a.eventName === "onTouchStart"),
+  );
 
   expect(pointer).toBeDefined();
   expect((pointer?.options as WithConstraint).activationConstraint).toEqual({
@@ -96,4 +100,23 @@ test("stays stable when the same coordinate getter is passed again", () => {
   rerender({ getter: coordinateGetter });
 
   expect(result.current).toBe(first);
+});
+
+test("the distance sensor cannot claim a primary finger before the hold sensor", () => {
+  const { result } = renderHook(() => useTouchAwareSensors());
+  const activators = result.current.flatMap((s) => s.sensor.activators);
+  const pointer = activators.find(
+    (a) => a.eventName === "onPointerDown",
+  ) as (typeof PointerSensor.activators)[number];
+  const activate = (pointerType: string, button = 0) =>
+    pointer.handler(
+      {
+        nativeEvent: { pointerType, button, isPrimary: true },
+      } as React.PointerEvent,
+      {},
+    );
+  expect(activate("touch")).toBe(false);
+  expect(activate("mouse")).toBe(true);
+  expect(activate("pen")).toBe(true);
+  expect(activate("mouse", 2)).toBe(false);
 });

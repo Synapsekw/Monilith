@@ -15,6 +15,9 @@ describe("AdminFeedbackDetail", () => {
   it("submits the selected status + response via the action", async () => {
     const save = vi.fn().mockResolvedValue({ ok: true, data: undefined });
     render(<AdminFeedbackDetail row={row} save={save} />);
+    expect(screen.getByRole("button", { name: "Change status" })).toHaveClass(
+      "pointer-coarse:min-h-11",
+    );
     fireEvent.change(screen.getByPlaceholderText(/response/i), {
       target: { value: "Fixed today" },
     });

@@ -5,6 +5,8 @@ import {
   NAME_COL_MIN,
   NAME_COL_MAX,
   NAME_COL_AUTOFIT_MAX,
+  NAME_COL_PHONE_MAX,
+  visibleNameColumnWidth,
   COARSE_SUBITEM_CHROME,
   COARSE_TOP_LEVEL_CHROME_EDITOR,
   COARSE_TOP_LEVEL_CHROME_VIEWER,
@@ -166,5 +168,16 @@ describe("clampDragWidth", () => {
   it("still allows a manual drag past the auto-fit ceiling, up to NAME_COL_MAX", () => {
     expect(clampDragWidth(900, NAME_COL_MIN, NAME_COL_MAX)).toBe(900);
     expect(900).toBeGreaterThan(NAME_COL_AUTOFIT_MAX);
+  });
+});
+
+describe("visibleNameColumnWidth", () => {
+  it("keeps the column narrower than a phone, so the next column shows", () => {
+    expect(visibleNameColumnWidth(640, true)).toBe(NAME_COL_PHONE_MAX);
+    expect(visibleNameColumnWidth(200, true)).toBe(200);
+    expect(NAME_COL_PHONE_MAX).toBeLessThan(300);
+  });
+  it("leaves the width alone everywhere else", () => {
+    expect(visibleNameColumnWidth(640, false)).toBe(640);
   });
 });

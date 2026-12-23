@@ -8,7 +8,10 @@ import {
   type CacheAttachment,
   type CacheCellValue,
 } from "@/lib/boards/cache";
-import { COLUMN_FIT_DEFAULT } from "@/lib/boards/fit-column-width";
+import {
+  COLUMN_FIT_COARSE_MIN,
+  COLUMN_FIT_DEFAULT,
+} from "@/lib/boards/fit-column-width";
 import type { Column } from "@/lib/boards/queries";
 import { buildMeasureFont } from "@/lib/text-measure";
 import { type RelationLink } from "@/lib/boards/relations";
@@ -367,12 +370,14 @@ export function resolveColumnWidth(
   column: { id: string; width: number | null },
   liveWidths: Record<string, number>,
   autoFitWidths: Record<string, number> = NO_AUTO_FIT,
+  coarse = false,
 ): number {
-  return (
+  return Math.max(
+    coarse ? COLUMN_FIT_COARSE_MIN : 0,
     liveWidths[column.id] ??
-    column.width ??
-    autoFitWidths[column.id] ??
-    VALUE_COL_WIDTH
+      column.width ??
+      autoFitWidths[column.id] ??
+      VALUE_COL_WIDTH,
   );
 }
 
@@ -382,9 +387,10 @@ export function gridTemplate(
   liveWidths: Record<string, number>,
   nameWidth: number,
   autoFitWidths: Record<string, number> = NO_AUTO_FIT,
+  coarse = false,
 ): string {
   const tracks = columns
-    .map((c) => `${resolveColumnWidth(c, liveWidths, autoFitWidths)}px`)
+    .map((c) => `${resolveColumnWidth(c, liveWidths, autoFitWidths, coarse)}px`)
     .join(" ");
   return `${nameWidth}px ${tracks} ${CREATED_BY_WIDTH}px ${CREATED_AT_WIDTH}px ${ADD_COL_WIDTH}px`;
 }
@@ -431,6 +437,7 @@ export type ColumnHeaderControls = {
    *  reorder or add-column, and a resize lasts for the session only. */
   canEdit: boolean;
   nameWidth: number;
+  coarse: boolean;
   liveWidths: Record<string, number>;
   autoFitWidths: Record<string, number>;
   setLiveWidths: React.Dispatch<React.SetStateAction<Record<string, number>>>;

@@ -87,7 +87,7 @@ export function DashboardWidget({
                 type="button"
                 onClick={openRename}
                 onMouseDown={(e) => e.stopPropagation()}
-                className="hover:text-muted-foreground focus-visible:ring-ring truncate rounded-sm text-left text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                className="hover:text-muted-foreground focus-visible:ring-ring truncate rounded-sm text-left text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11"
               >
                 {widget.title || "Untitled"}
               </button>
@@ -100,7 +100,7 @@ export function DashboardWidget({
           {editing ? (
             <DropdownMenu>
               <DropdownMenuTrigger
-                className="text-muted-foreground hover:text-foreground"
+                className="text-muted-foreground hover:text-foreground flex shrink-0 items-center justify-center pointer-coarse:size-11"
                 aria-label="Widget menu"
                 // keep the drag handler from hijacking the click
                 onMouseDown={(e) => e.stopPropagation()}

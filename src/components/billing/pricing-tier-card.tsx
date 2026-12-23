@@ -44,7 +44,7 @@ export function PricingTierCard({
         ) : null}
       </div>
 
-      <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
+      <p className="text-muted-foreground mt-3 text-sm leading-relaxed md:min-h-[2lh]">
         {tier.tagline}
       </p>
 

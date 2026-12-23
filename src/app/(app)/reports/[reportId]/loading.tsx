@@ -4,10 +4,8 @@ import { Skeleton } from "@/components/ui/skeleton";
  * Instant loading fallback for the report builder. Static Server Component —
  * no hooks, no data fetch.
  *
- * Mirrors ReportBuilder's frame exactly (`grid-cols-[320px_1fr]` inside a
- * `100dvh` box) so the rail does not jump sideways when the real builder
- * commits: a config rail of bordered sections on the left, one tall document
- * placeholder on the right.
+ * Match the builder's initial configuration pane. A wide container can
+ * show the preview alongside it.
  */
 export default function ReportBuilderLoading() {
   return (
@@ -15,10 +13,9 @@ export default function ReportBuilderLoading() {
       role="status"
       aria-busy="true"
       aria-label="Loading report builder"
-      className="grid grid-cols-[320px_1fr]"
-      style={{ height: "100dvh" }}
+      className="@container/report flex h-full min-w-0"
     >
-      <div className="flex flex-col gap-4 overflow-hidden border-r p-4">
+      <div className="flex w-full flex-col gap-4 overflow-hidden p-4 @4xl/report:w-80 @4xl/report:border-r">
         <div className="flex flex-col gap-1.5">
           <Skeleton className="h-3 w-16" />
           <Skeleton className="h-3 w-40" />
@@ -44,7 +41,7 @@ export default function ReportBuilderLoading() {
         </div>
       </div>
 
-      <div className="flex justify-center overflow-hidden p-6">
+      <div className="hidden flex-1 justify-center overflow-hidden p-6 @4xl/report:flex">
         <Skeleton
           data-testid="builder-preview-skeleton"
           className="h-full w-full max-w-3xl"

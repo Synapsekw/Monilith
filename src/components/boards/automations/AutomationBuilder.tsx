@@ -22,7 +22,6 @@ import {
   isActionComplete,
   isConditionComplete,
   nextId,
-  selectClass,
   stripId,
   withIds,
   type BuilderGroup,
@@ -30,6 +29,7 @@ import {
   type DateDirection,
   type DraftAction,
   type TriggerType,
+  fieldClass,
 } from "@/components/boards/automations/builder-utils";
 import {
   AiStepRow,
@@ -40,6 +40,7 @@ import {
   SetPercentRow,
   WebhookRow,
 } from "@/components/boards/automations/ActionRows";
+import { Select } from "@/components/ui/select";
 
 export {
   columnOptions,
@@ -262,17 +263,17 @@ export function AutomationBuilder({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex min-w-0 flex-col gap-4 [overflow-wrap:anywhere]">
       {/* When */}
-      <fieldset className="bg-surface flex flex-col gap-2 rounded-md border p-3">
+      <fieldset className="bg-surface flex min-w-0 flex-col gap-2 rounded-md border p-3">
         <legend className="text-muted-foreground px-1 text-xs font-medium">
           When
         </legend>
         <label className="text-sm">
           <span className="text-muted-foreground">Trigger</span>
-          <select
+          <Select
             aria-label="Trigger type"
-            className={selectClass}
+            className="mt-1 w-full"
             value={triggerType}
             onChange={(e) => setTriggerType(e.target.value as TriggerType)}
           >
@@ -283,7 +284,7 @@ export function AutomationBuilder({
             <option value="percent_reached">
               A percent reaches a threshold
             </option>
-          </select>
+          </Select>
         </label>
 
         {triggerType === "status_changed" ? (
@@ -292,12 +293,12 @@ export function AutomationBuilder({
               Add a Status or Dropdown column to use this trigger.
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid min-w-0 grid-cols-1 gap-2 @sm:grid-cols-2">
               <label className="text-sm">
                 <span className="text-muted-foreground">Column</span>
-                <select
+                <Select
                   aria-label="Trigger column"
-                  className={selectClass}
+                  className="mt-1 w-full"
                   value={statusColId}
                   onChange={(e) => {
                     setStatusColId(e.target.value);
@@ -309,13 +310,13 @@ export function AutomationBuilder({
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="text-sm">
                 <span className="text-muted-foreground">Changes to</span>
-                <select
+                <Select
                   aria-label="Trigger value"
-                  className={selectClass}
+                  className="mt-1 w-full"
                   value={statusOptId}
                   onChange={(e) => setStatusOptId(e.target.value)}
                 >
@@ -325,7 +326,7 @@ export function AutomationBuilder({
                       {o.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
           )
@@ -339,9 +340,9 @@ export function AutomationBuilder({
           ) : (
             <label className="text-sm">
               <span className="text-muted-foreground">People column</span>
-              <select
+              <Select
                 aria-label="People column"
-                className={selectClass}
+                className="mt-1 w-full"
                 value={peopleColId}
                 onChange={(e) => setPeopleColId(e.target.value)}
               >
@@ -350,7 +351,7 @@ export function AutomationBuilder({
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )
         ) : null}
@@ -371,9 +372,9 @@ export function AutomationBuilder({
             <div className="flex flex-col gap-2">
               <label className="text-sm">
                 <span className="text-muted-foreground">Date column</span>
-                <select
+                <Select
                   aria-label="Date column"
-                  className={selectClass}
+                  className="mt-1 w-full"
                   value={dateColId}
                   onChange={(e) => setDateColId(e.target.value)}
                 >
@@ -382,14 +383,14 @@ export function AutomationBuilder({
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid min-w-0 grid-cols-1 gap-2 @sm:grid-cols-2">
                 <label className="text-sm">
                   <span className="text-muted-foreground">Direction</span>
-                  <select
+                  <Select
                     aria-label="Direction"
-                    className={selectClass}
+                    className="mt-1 w-full"
                     value={dateDirection}
                     onChange={(e) =>
                       setDateDirection(e.target.value as DateDirection)
@@ -398,7 +399,7 @@ export function AutomationBuilder({
                     <option value="before">N days before</option>
                     <option value="on">On the date</option>
                     <option value="after">N days after</option>
-                  </select>
+                  </Select>
                 </label>
                 <label className="text-sm">
                   <span className="text-muted-foreground">Days</span>
@@ -407,7 +408,7 @@ export function AutomationBuilder({
                     type="number"
                     min={1}
                     max={365}
-                    className={selectClass}
+                    className={fieldClass}
                     value={dateCount}
                     disabled={dateDirection === "on"}
                     onChange={(e) =>
@@ -428,12 +429,12 @@ export function AutomationBuilder({
               Add a Percent column to use this trigger.
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid min-w-0 grid-cols-1 gap-2 @sm:grid-cols-2">
               <label className="text-sm">
                 <span className="text-muted-foreground">Percent column</span>
-                <select
+                <Select
                   aria-label="Percent column"
-                  className={selectClass}
+                  className="mt-1 w-full"
                   value={percentColId}
                   onChange={(e) => setPercentColId(e.target.value)}
                 >
@@ -442,7 +443,7 @@ export function AutomationBuilder({
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="text-sm">
                 <span className="text-muted-foreground">Reaches (%)</span>
@@ -451,7 +452,7 @@ export function AutomationBuilder({
                   type="number"
                   min={1}
                   max={100}
-                  className={selectClass}
+                  className={fieldClass}
                   value={percentThreshold}
                   onChange={(e) =>
                     setPercentThreshold(
@@ -469,7 +470,7 @@ export function AutomationBuilder({
       </fieldset>
 
       {/* If (optional) */}
-      <fieldset className="bg-surface flex flex-col gap-2 rounded-md border p-3">
+      <fieldset className="bg-surface flex min-w-0 flex-col gap-2 rounded-md border p-3">
         <legend className="text-muted-foreground px-1 text-xs font-medium">
           If (optional)
         </legend>
@@ -511,7 +512,7 @@ export function AutomationBuilder({
       </fieldset>
 
       {/* Then */}
-      <fieldset className="bg-surface flex flex-col gap-2 rounded-md border p-3">
+      <fieldset className="bg-surface flex min-w-0 flex-col gap-2 rounded-md border p-3">
         <legend className="text-muted-foreground px-1 text-xs font-medium">
           Then
         </legend>
@@ -524,9 +525,9 @@ export function AutomationBuilder({
           actions.map((action) => (
             <div
               key={action._id}
-              className="flex items-start gap-2 rounded-md border p-2"
+              className="flex min-w-0 items-start gap-2 rounded-md border p-2"
             >
-              <div className="grid flex-1 grid-cols-2 gap-2">
+              <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 @md:grid-cols-2">
                 {action.type === "notify" ? (
                   <NotifyRow
                     action={action}
@@ -585,7 +586,7 @@ export function AutomationBuilder({
           ))
         )}
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" onClick={addNotify}>
             <Plus className="size-3.5" /> Notify
           </Button>
@@ -641,7 +642,7 @@ export function AutomationBuilder({
         </div>
       </fieldset>
 
-      <div className="flex justify-end gap-2">
+      <div className="bg-popover sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t py-3">
         <Button variant="outline" onClick={onCancel}>
           Cancel
         </Button>

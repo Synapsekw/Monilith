@@ -8,7 +8,7 @@ import {
   useTransition,
   type RefObject,
 } from "react";
-import { ChevronDown, Link2, X } from "lucide-react";
+import { Link2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   inviteToFolder,
@@ -37,7 +37,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
+import { SkeletonRows } from "@/components/ui/skeleton";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const MAX_SUGGESTIONS = 6;
@@ -58,25 +59,17 @@ function LevelSelect({
 }) {
   return (
     <div className="relative shrink-0">
-      <select
+      <Select
         data-focus-key={focusKey}
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value as FolderLevel)}
         disabled={disabled}
-        className={cn(
-          "border-border bg-background text-foreground hover:bg-state-hover focus-visible:ring-ring/50 focus-visible:border-ring h-9 w-28 appearance-none rounded-md border pr-8 pl-3 text-sm transition-colors pointer-coarse:h-11",
-          "focus-visible:ring-3 focus-visible:outline-none",
-          "disabled:pointer-events-none disabled:opacity-50",
-        )}
+        className="w-28"
       >
         <option value="viewer">Viewer</option>
         <option value="editor">Editor</option>
-      </select>
-      <ChevronDown
-        aria-hidden
-        className="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2"
-      />
+      </Select>
     </div>
   );
 }
@@ -409,7 +402,7 @@ export function ShareFolderDialog({
         ) : null}
 
         {data === null ? (
-          <p className="text-muted-foreground text-sm">Loading people…</p>
+          <SkeletonRows label="Loading people" rowClassName="h-12" />
         ) : data.members.length === 0 && data.invitations.length === 0 ? (
           <p className="text-muted-foreground bg-surface-muted/40 rounded-lg border px-4 py-6 text-center text-sm">
             Nobody has been added to this folder yet. Each board is still shared

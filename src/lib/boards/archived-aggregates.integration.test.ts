@@ -25,7 +25,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
 type Mode = Database["public"]["Enums"]["goal_progress_mode"];
 type Status = Database["public"]["Enums"]["goal_status"];
 
-/** create_goal takes 13 named args; fill the optionals with null. */
+/** create_goal takes 13 named args plus an optional org; fill the optionals with null. */
 function createGoalArgs(name: string, mode: Mode) {
   return {
     p_name: name,

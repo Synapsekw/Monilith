@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Plus, LayoutGrid, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getAttachmentDownloadUrl } from "@/lib/collaboration/actions";
+import { downloadAttachment } from "@/lib/collaboration/download-attachment";
 import { formatSize } from "@/lib/collaboration/attachments-format";
 import type { AttachmentsCache } from "@/lib/collaboration/attachments-cache";
 import type { Member } from "@/lib/collaboration/activity";
@@ -55,11 +55,6 @@ export function FilesTab({
     for (const f of Array.from(files)) onUpload(f);
   }
 
-  async function download(attachmentId: string) {
-    const res = await getAttachmentDownloadUrl({ attachmentId });
-    if (res.ok) window.open(res.data.url, "_blank", "noopener");
-  }
-
   return (
     <div
       className={`flex flex-col gap-4 rounded-md ring-2 transition-shadow ${dragOver ? "ring-ring" : "ring-transparent"}`}
@@ -76,7 +71,7 @@ export function FilesTab({
         pick(e.dataTransfer.files);
       }}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Kicker size="xs">
           {attachments.length} file{attachments.length === 1 ? "" : "s"} ·{" "}
           {formatSize(totalBytes)}
@@ -143,7 +138,7 @@ export function FilesTab({
             : "No files yet."}
         </EmptyState>
       ) : mode === "gallery" ? (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
           {attachments.map((a, i) => (
             <AttachmentCard
               key={a.id}
@@ -154,7 +149,7 @@ export function FilesTab({
               uploading={a.id.startsWith("optimistic-")}
               canDelete={a.uploaded_by === currentUserId}
               onPreview={() => setLightboxIndex(i)}
-              onDownload={() => download(a.id)}
+              onDownload={() => downloadAttachment(a.id)}
               onDelete={() => onDelete(a.id)}
             />
           ))}
@@ -168,7 +163,7 @@ export function FilesTab({
               members={members}
               canDelete={a.uploaded_by === currentUserId}
               onPreview={() => setLightboxIndex(i)}
-              onDownload={() => download(a.id)}
+              onDownload={() => downloadAttachment(a.id)}
               onDelete={() => onDelete(a.id)}
             />
           ))}
@@ -183,7 +178,7 @@ export function FilesTab({
           currentUserId={currentUserId}
           onIndexChange={setLightboxIndex}
           onClose={() => setLightboxIndex(null)}
-          onDownload={(a) => download(a.id)}
+          onDownload={(a) => downloadAttachment(a.id)}
           onDelete={(a) => {
             onDelete(a.id);
             setLightboxIndex(null);

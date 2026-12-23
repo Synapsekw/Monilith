@@ -181,9 +181,8 @@ describe("SummaryRow", () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
     render(<SummaryRow {...baseProps({ onChange })} />);
-    // colB is unset → its cell shows the editor-only "Summary" affordance
-    // ([0] is the frozen name-track label, [1] is colB's affordance).
-    await user.click(screen.getAllByText("Summary")[1]);
+    // colB is unset, so its cell is the editor-only "Add summary" control.
+    await user.click(screen.getByRole("button", { name: "Add summary" }));
     await user.click(await screen.findByText("Average"));
     expect(onChange).toHaveBeenCalledWith(colB, "avg");
   });

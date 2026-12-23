@@ -19,6 +19,7 @@ import { showMutationError } from "@/lib/ui/mutation-toast";
 import { OPERATOR_LABEL } from "@/lib/dashboards/filter-meta";
 import type { ListFilter } from "@/lib/validations/dashboards";
 import type { CacheColumn } from "@/lib/boards/cache";
+import type { BoardWorkSettings } from "@/lib/boards/overdue";
 import type { ColumnOption } from "@/lib/validations/boards";
 import type {
   AutomationAction,
@@ -42,6 +43,7 @@ import {
 import { RecentRuns } from "./RecentRuns";
 import {
   recipeNotifyOwner,
+  recipeRoleColumns,
   recipeSetOption,
   recipeItemCreatedSetOption,
   recipePersonAssignedNotify,
@@ -54,6 +56,8 @@ import {
 } from "@/components/boards/automations/recipes";
 import { assertOnline } from "@/lib/offline/online-status";
 import { guessCompletedOption } from "@/lib/boards/work-guess";
+import { SkeletonRows } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 
 function automationsKey(boardId: string) {
   return ["automations", boardId] as const;
@@ -186,6 +190,7 @@ export function AutomationsDialog({
   onOpenChange,
   seedDraft,
   canEdit = true,
+  workSettings,
 }: {
   boardId: string;
   columns: CacheColumn[];
@@ -202,6 +207,9 @@ export function AutomationsDialog({
    *  writes anyway; a control whose only outcome is failure is worse than
    *  none. */
   canEdit?: boolean;
+  /** The board's Work tracking settings, so recipes prefill its real owner
+   *  and due columns. Absent = the automatic choice. */
+  workSettings?: Partial<BoardWorkSettings>;
 }) {
   const qc = useQueryClient();
   const [mode, setMode] = useState<"list" | "build">("list");
@@ -333,6 +341,10 @@ export function AutomationsDialog({
     () => columns.filter((c) => c.kind === "percent"),
     [columns],
   );
+  const { ownerColumnId, dueColumnId } = recipeRoleColumns(
+    columns,
+    workSettings,
+  );
   const canNotifyOwner = statusColumns.length > 0 && peopleColumns.length > 0;
   const canSetOption = statusColumns.length >= 2;
   const canDateReachedSetOption =
@@ -385,7 +397,7 @@ export function AutomationsDialog({
 
   return (
     <Dialog open={open} onOpenChange={closeAll}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="w-[calc(100%-2rem)] scroll-pb-20 [overflow-wrap:anywhere] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Zap className="size-4" /> Automations
@@ -408,7 +420,7 @@ export function AutomationsDialog({
         ) : null}
 
         {mode === "build" && canEdit ? (
-          <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
             {/* Describe an automation (NL → draft; seeds the builder for review) */}
             {!initialDraft ? (
               <div className="flex flex-col gap-2">
@@ -469,7 +481,7 @@ export function AutomationsDialog({
                 <p className="text-muted-foreground text-xs font-medium">
                   Start from a recipe
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 [&>button]:h-auto [&>button]:max-w-full [&>button]:py-1.5 [&>button]:whitespace-normal pointer-coarse:[&>button]:min-h-11">
                   {canNotifyOwner ? (
                     <Button
                       variant="outline"
@@ -479,7 +491,7 @@ export function AutomationsDialog({
                           recipeNotifyOwner(
                             statusColumns[0].id,
                             null,
-                            peopleColumns[0].id,
+                            ownerColumnId ?? peopleColumns[0].id,
                           ),
                         )
                       }
@@ -528,7 +540,9 @@ export function AutomationsDialog({
                       size="sm"
                       onClick={() =>
                         startBuild(
-                          recipePersonAssignedNotify(peopleColumns[0].id),
+                          recipePersonAssignedNotify(
+                            ownerColumnId ?? peopleColumns[0].id,
+                          ),
                         )
                       }
                     >
@@ -544,7 +558,7 @@ export function AutomationsDialog({
                         const toOpt = columnOptions(target)[0]?.id ?? "";
                         startBuild(
                           recipeDateReachedSetOption(
-                            dateColumns[0].id,
+                            dueColumnId ?? dateColumns[0].id,
                             target.id,
                             toOpt,
                           ),
@@ -561,8 +575,8 @@ export function AutomationsDialog({
                       onClick={() =>
                         startBuild(
                           recipeDueSoonNotifyOwner(
-                            dateColumns[0].id,
-                            peopleColumns[0].id,
+                            dueColumnId ?? dateColumns[0].id,
+                            ownerColumnId ?? peopleColumns[0].id,
                           ),
                         )
                       }
@@ -653,13 +667,16 @@ export function AutomationsDialog({
           <div className="flex flex-col gap-3">
             <div className="flex max-h-[50vh] flex-col gap-3 overflow-auto">
               {isLoading ? (
-                <p className="text-muted-foreground text-sm">Loading…</p>
+                <SkeletonRows label="Loading automations" rowClassName="h-20" />
               ) : rules.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
+                <EmptyState
+                  className="p-8"
+                  title={canEdit ? "No automations yet" : undefined}
+                >
                   {canEdit
-                    ? "No automations yet. Create one to react to status changes."
+                    ? "Pick a recipe or create your own, and the board does the routine step for you."
                     : "This board has no automations."}
-                </p>
+                </EmptyState>
               ) : (
                 rules.map((rule) => (
                   <div
@@ -712,7 +729,7 @@ export function AutomationsDialog({
                       )}
                       <p
                         className={cn(
-                          "flex-1 text-sm",
+                          "min-w-0 flex-1 text-sm",
                           !rule.enabled && "text-muted-foreground",
                         )}
                       >

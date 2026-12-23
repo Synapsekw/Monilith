@@ -118,6 +118,44 @@ describe("mergeRows", () => {
     expect(row.health).toBe("on_track");
     expect(row.owner?.fullName).toBe("Ada");
   });
+  it("judges health by the exact share, not the rounded one", () => {
+    const health = (over: Partial<RollupRow>) => {
+      const placement: Placement = {
+        id: "p1",
+        boardId: "b1",
+        position: 1,
+        ownerUserId: null,
+        priority: null,
+        budget: null,
+        healthOverride: null,
+        statusNote: null,
+        doneColumnId: "c1",
+        doneOptionIds: ["done"],
+      };
+      const rollup: RollupRow = {
+        boardId: "b1",
+        name: "Launch",
+        totalItems: 400,
+        doneItems: 399,
+        timelineStart: "2026-01-01",
+        timelineEnd: "2026-06-01",
+        overdueItems: 0,
+        ...over,
+      };
+      return mergeRows([placement], [rollup], new Map(), "2026-06-21")[0]!
+        .autoHealth;
+    };
+    expect(health({})).toBe("off_track");
+    // 0.4% done one day into a year is ahead of pace.
+    expect(
+      health({
+        totalItems: 250,
+        doneItems: 1,
+        timelineStart: "2026-06-20",
+        timelineEnd: "2027-06-20",
+      }),
+    ).toBe("on_track");
+  });
   it("falls back to autoHealth when no override is set", () => {
     const placements: Placement[] = [
       {

@@ -28,6 +28,20 @@ afterEach(() => {
 });
 
 describe("AskComposer", () => {
+  it("lets a touch user send without a keyboard and prevents blank submissions", async () => {
+    const user = userEvent.setup();
+    render(<AskComposer runId="r1" boardId="board-1" />);
+    const box = screen.getByRole("textbox", { name: /ask about this board/i });
+    const send = screen.getByRole("button", { name: /send/i });
+    await user.type(box, "   ");
+    expect(send).toBeDisabled();
+    await user.type(box, "what slipped?");
+    await user.click(send);
+    expect(ask).toHaveBeenCalledExactlyOnceWith("what slipped?");
+    expect(box).toHaveValue("");
+    expect(send).toBeDisabled();
+  });
+
   it("is disabled with no run and says why", () => {
     render(<AskComposer runId={null} boardId="board-1" />);
     expect(

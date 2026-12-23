@@ -17,6 +17,14 @@ describe("Calendar", () => {
     expect(screen.getByText("15")).toBeInTheDocument();
   });
 
+  it("keeps the entire touch target inside its own grid cell", () => {
+    render(<Calendar mode="single" defaultMonth={JUNE_2026} />);
+    const day = screen.getByText("15");
+    expect(day).toHaveClass("pointer-coarse:size-full");
+    expect(day.closest("td")).toHaveClass("pointer-coarse:size-11");
+    expect(screen.getByRole("grid").querySelector("th")).toHaveClass("pointer-coarse:w-11");
+  });
+
   it("calls onSelect with the clicked day", async () => {
     const onSelect = vi.fn();
     render(

@@ -5,14 +5,17 @@ import {
   fireEvent,
   waitFor,
   act,
+  within,
 } from "@testing-library/react";
 import { CommandPalette } from "./command-palette";
 import { useUIStore } from "@/stores/ui";
 import type { ItemSearchResult } from "@/lib/search/item-search";
 
 const push = vi.fn();
+let pathname = "/my-work";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
+  usePathname: () => pathname,
 }));
 vi.mock("next-themes", () => ({
   useTheme: () => ({ setTheme: vi.fn() }),
@@ -77,6 +80,8 @@ beforeEach(() => {
   searchItems.mockReset();
   searchItems.mockResolvedValue([]);
   useUIStore.setState({ commandOpen: false });
+  pathname = "/my-work";
+  localStorage.clear();
 });
 
 describe("CommandPalette", () => {
@@ -117,7 +122,7 @@ describe("CommandPalette", () => {
     expect(screen.queryByText("Reports")).toBeNull();
     expect(screen.getByText("Sprint backlog")).toBeInTheDocument();
     expect(screen.getByText(/Q4 Launch — command center/)).toBeInTheDocument();
-    expect(screen.getByText("Folders")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Folders" })).toBeInTheDocument();
   });
 
   it("offers a full member Reports and both create actions", () => {
@@ -196,10 +201,62 @@ describe("CommandPalette", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps the existing Agents entry alongside the new Actions entry", () => {
+  it("calls the assistant page Ask, as the sidebar does", () => {
     renderOpen();
-    expect(screen.getByText("Agents…")).toBeInTheDocument();
-    expect(screen.getByText("Run a command…")).toBeInTheDocument();
+    expect(screen.queryByText("Agents…")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("option", { name: "Ask" }));
+    expect(push).toHaveBeenCalledWith("/ask");
+  });
+
+  it.each([
+    ["My Work", "/my-work"],
+    ["All boards", "/boards"],
+    ["Goals", "/goals"],
+    ["Portfolios", "/portfolios"],
+    ["Workload", "/workload"],
+    ["My Time", "/time"],
+    ["Trash", "/boards#archived"],
+    ["Settings", "/settings"],
+  ])("goes to %s", (name, href) => {
+    renderOpen();
+    fireEvent.click(screen.getByRole("option", { name }));
+    expect(push).toHaveBeenCalledWith(href);
+  });
+
+  it("lists the pages visited before this one first, newest first", () => {
+    const props = { boards, folders, workspaces };
+    pathname = "/boards/b2";
+    const { rerender } = render(<CommandPalette {...props} />);
+    pathname = "/goals";
+    rerender(<CommandPalette {...props} />);
+    pathname = "/my-work";
+    rerender(<CommandPalette {...props} />);
+    act(() => useUIStore.setState({ commandOpen: true }));
+
+    const recent = screen.getByRole("group", { name: "Recent" });
+    expect(
+      within(recent)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Goals", "Roadmap"]);
+  });
+
+  it("never lists a recent page the person can no longer open", () => {
+    localStorage.setItem(
+      "monolith:recent-pages",
+      JSON.stringify(["/boards/gone", "/goals"]),
+    );
+    useUIStore.setState({ commandOpen: true });
+    render(
+      <CommandPalette
+        boards={boards}
+        folders={folders}
+        workspaces={workspaces}
+        isGuest
+      />,
+    );
+    expect(screen.queryByText("Recent")).not.toBeInTheDocument();
+    expect(screen.queryByText("Goals")).not.toBeInTheDocument();
   });
 
   it("clears the query and results after selecting an item and reopening", async () => {

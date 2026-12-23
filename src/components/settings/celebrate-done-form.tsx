@@ -32,8 +32,9 @@ export function CelebrateDoneForm({
 
   return (
     <div className="space-y-2">
-      <div className="md:flex md:justify-end">
+      <div className="flex items-center md:justify-end pointer-coarse:min-h-11 pointer-coarse:px-3">
         <Switch
+          id="celebrate-done"
           aria-label="Celebrate completed items"
           aria-busy={pending}
           aria-describedby={error ? ERROR_ID : undefined}

@@ -20,7 +20,7 @@ export default async function AdminLayout({
   return (
     <>
       <AuthenticatedShell>
-        <div className="w-full px-6 py-8 lg:px-10">{children}</div>
+        <div className="mx-auto w-full max-w-6xl p-4 md:p-6">{children}</div>
       </AuthenticatedShell>
       {/* Admin sits outside the `(app)` group, so it inherits nothing from that
           group's layout — including the app-wide toaster. Without this mount,

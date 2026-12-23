@@ -130,17 +130,13 @@ describe("ViewSwitcher", () => {
     expect(push).toHaveBeenCalledWith("/boards/b1?view=v1");
   });
 
-  it("deletes a non-selected view in place without navigating away", async () => {
-    deleteBoardView.mockResolvedValue({ ok: true, data: undefined });
-    // Selected = v1 (Main Table); delete the other tab (v2/Kanban).
+  it("offers options on the current view only, so other tabs stay plain", () => {
     render(<ViewSwitcher boardId="b1" views={views} selectedViewId="v1" />);
-    await userEvent.click(
-      screen.getByRole("button", { name: /view options for kanban/i }),
-    );
-    await userEvent.click(screen.getByRole("menuitem", { name: /delete/i }));
-    expect(deleteBoardView).toHaveBeenCalledWith({ viewId: "v2" });
-    expect(refresh).toHaveBeenCalled();
-    expect(push).not.toHaveBeenCalled();
+    expect(
+      screen
+        .getAllByRole("button", { name: /^View options for / })
+        .map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["View options for Main Table"]);
   });
 
   it("hides delete when only one view remains", async () => {
@@ -184,13 +180,13 @@ describe("ViewSwitcher view-only access", () => {
     pushState.mockRestore();
   });
 
-  it("keeps the view menus for an editor", () => {
+  it("keeps the view menu for an editor", () => {
     render(<ViewSwitcher boardId="b1" views={views} selectedViewId="v1" />);
     expect(
       screen.getByRole("button", { name: "Add view" }),
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: /^View options for / }),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
   });
 });

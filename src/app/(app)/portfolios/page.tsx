@@ -1,11 +1,11 @@
-import Link from "next/link";
-import { requireUser } from "@/lib/auth/session";
+import { getUserOrgs, requireUser } from "@/lib/auth/session";
+import { getActiveOrgId } from "@/lib/org/active";
 import { isActiveOrgGuest } from "@/lib/org/guest";
 import { GuestUnavailable } from "@/components/shell/guest-unavailable";
-import { listPortfolios } from "@/lib/portfolios/queries";
-import { NewPortfolioDialog } from "@/components/portfolios/NewPortfolioDialog";
-import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { goalsToday } from "@/lib/goals/queries";
+import { getPortfolioIndex } from "@/lib/portfolios/queries";
+import { listReadableBoardsCached } from "@/lib/portfolios/queries-cached";
+import { PortfoliosView } from "@/components/portfolios/PortfoliosView";
 
 export default async function PortfoliosIndex() {
   const user = await requireUser();
@@ -14,37 +14,25 @@ export default async function PortfoliosIndex() {
   // buttons the database refuses. Same cached role read as the shell.
   if (await isActiveOrgGuest(user.id))
     return <GuestUnavailable title="Portfolios" />;
-  const portfolios = await listPortfolios();
+  const today = goalsToday();
+  const [portfolios, boards, orgs, activeOrgId] = await Promise.all([
+    getPortfolioIndex(today),
+    listReadableBoardsCached(user.id),
+    // Both already read by the shell in this request (React cache).
+    getUserOrgs(),
+    getActiveOrgId(),
+  ]);
   return (
-    <div className="mx-auto max-w-3xl p-8">
-      <PageHeader
-        className="mb-6"
-        kicker="Planning"
-        title="Portfolios"
-        actions={<NewPortfolioDialog />}
-      />
-      {portfolios.length === 0 ? (
-        <EmptyState
-          mascot
-          title="Your portfolios will appear here"
-          actions={<NewPortfolioDialog />}
-        >
-          Create a portfolio to roll up boards across your org.
-        </EmptyState>
-      ) : (
-        <ul className="shadow-card divide-y overflow-hidden rounded-[14px] border">
-          {portfolios.map((p) => (
-            <li key={p.id}>
-              <Link
-                href={`/portfolios/${p.id}`}
-                className="hover:bg-state-hover/40 block px-4 py-3 text-sm font-medium"
-              >
-                {p.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <PortfoliosView
+      portfolios={portfolios}
+      // A portfolio holds boards of its own organization only, and a new one
+      // is created in the active organization.
+      boards={boards
+        .filter((b) => b.orgId === activeOrgId)
+        .map((b) => ({ id: b.id, name: b.name }))}
+      today={today}
+      activeOrgId={activeOrgId}
+      orgNames={Object.fromEntries(orgs.map((o) => [o.id, o.name]))}
+    />
   );
 }

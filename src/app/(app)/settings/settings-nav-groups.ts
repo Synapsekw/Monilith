@@ -35,7 +35,7 @@ export function settingsNavGroups(isAdmin: boolean): SettingsNavGroup[] {
       items: [
         { href: "/settings/ai", label: "AI" },
         { href: "/settings/mcp", label: "Connect via MCP" },
-        { href: "/settings/desktop", label: "Desktop app" },
+        { href: "/settings/desktop", label: "Desktop & iPad" },
       ],
     },
   ];

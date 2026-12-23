@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { QuickAddButton } from "@/components/boards/QuickAddButton";
 import { FieldStatus, useFieldStatus } from "@/components/ui/field-status";
 import { NAME_FREEZE_RULE } from "@/components/boards/SummaryRow";
 import { cn } from "@/lib/utils";
@@ -78,24 +78,24 @@ export function AddSubitemRow({
         style={{ width: nameWidth }}
       >
         <div className="flex items-center gap-2">
-          <span
-            data-testid="add-affordance"
-            className="border-border-bright text-muted-foreground group-hover/add:border-primary group-hover/add:text-primary grid size-[18px] shrink-0 place-items-center rounded-md border border-dashed transition-colors"
-          >
-            <Plus className="size-3" aria-hidden />
-          </span>
+          <QuickAddButton
+            label="Create subitem"
+            disabled={!name.trim()}
+            onAdd={commit}
+          />
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 commit();
               }
             }}
+            enterKeyHint="done"
             placeholder="Add subitem"
             aria-label="Add subitem"
-            className="text-foreground placeholder:text-muted-foreground text-cell w-full bg-transparent outline-none disabled:opacity-50"
+            className="text-foreground placeholder:text-muted-foreground text-cell min-w-0 flex-1 bg-transparent outline-none disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:text-base"
             {...status.controlProps}
           />
         </div>

@@ -14,7 +14,7 @@ export function NotFoundFallback({
   backLabel: string;
 }) {
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 p-8 text-center">
+    <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 p-8 text-center">
       <h2 className="text-foreground text-lg font-semibold">{title}</h2>
       <p className="text-muted-foreground max-w-md text-sm">{description}</p>
       <Button asChild variant="outline" className="mt-2">

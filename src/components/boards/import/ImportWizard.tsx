@@ -47,7 +47,7 @@ const STEPS = [
 
 function StepIndicator({ step }: { step: 1 | 2 | 3 | 4 }) {
   return (
-    <ol className="flex items-center gap-2 text-sm">
+    <ol className="flex flex-wrap items-center gap-2 text-sm">
       {STEPS.map((s, i) => (
         <li key={s.n} className="flex items-center gap-2">
           {i > 0 ? <span className="text-muted-foreground">·</span> : null}
@@ -99,7 +99,7 @@ function WizardFooter({
 }) {
   if (step === 1) return null; // upload auto-advances; no footer nav
   return (
-    <div className="flex shrink-0 items-center justify-between gap-2 border-t px-6 py-4">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-6 py-4">
       <Button type="button" variant="outline" onClick={onBack}>
         Back
       </Button>
@@ -327,7 +327,7 @@ export function ImportWizard({
 
         <div
           data-scroll-container
-          className="min-h-0 flex-1 overflow-y-auto px-6 py-4"
+          className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6"
         >
           {step === 1 ? (
             <UploadStep busy={busy} error={error} onFile={handleFile} />

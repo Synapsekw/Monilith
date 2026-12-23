@@ -332,7 +332,11 @@ const { theClient } = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => theClient.current),
 }));
+const { canEditFocusBoard } = vi.hoisted(() => ({
+  canEditFocusBoard: { current: true },
+}));
 theClient.current = {
+  rpc: async () => ({ data: canEditFocusBoard.current, error: null }),
   from: (table: string) => {
     if (table === "ai_conversations") {
       return {
@@ -369,6 +373,7 @@ theClient.current = {
   },
 };
 
+import { FOCUS_VIEW_ONLY_LINE } from "@/lib/assistant/focus/types";
 import { POST } from "./route";
 import { runAi } from "@/lib/ai/gateway";
 import {
@@ -817,6 +822,24 @@ describe("POST /api/ask · ownership and board scope", () => {
     expect(system).toContain("u-ana | Ana");
     // Email never reaches a prompt.
     expect(system).not.toContain("ana@example.com");
+  });
+
+  it("tells the model when the person can only view the board in focus", async () => {
+    mockConversationRow({ board_id: BOARD_ID, agent_id: null });
+    mockBoardPayload({ id: BOARD_ID, name: "Roadmap" });
+    await (await POST(makeReq())).text();
+    expect(runAssistantLoop.mock.calls[0]![0].system).not.toContain(
+      FOCUS_VIEW_ONLY_LINE,
+    );
+    canEditFocusBoard.current = false;
+    try {
+      await (await POST(makeReq())).text();
+    } finally {
+      canEditFocusBoard.current = true;
+    }
+    const system = runAssistantLoop.mock.calls[1]![0].system;
+    expect(system).toContain("=== FOCUS");
+    expect(system).toContain(FOCUS_VIEW_ONLY_LINE);
   });
 
   it("degrades to no focus when the board is not readable", async () => {

@@ -133,8 +133,8 @@ export function FilePreviewLightbox({
         style={frameStyle(frame)}
       >
         <DialogTitle className="sr-only">{current.file_name}</DialogTitle>
-        <div className="flex items-center justify-between gap-2 pr-8">
-          <span className="min-w-0 truncate text-sm font-medium">
+        <div className="flex flex-wrap items-center justify-between gap-2 pr-10">
+          <span className="min-w-0 flex-[1_1_8rem] truncate text-sm font-medium">
             {current.file_name}
             <span className="text-muted-foreground ml-2 text-xs">
               {index + 1} of {count}

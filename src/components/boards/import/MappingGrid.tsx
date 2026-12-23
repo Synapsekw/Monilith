@@ -23,6 +23,7 @@ import {
 import { cn } from "@/lib/utils";
 import { statusToneClasses } from "@/components/ui/status-pill";
 import type { ColumnState, SheetState } from "./import-wizard-state";
+import { Select } from "@/components/ui/select";
 
 const MAX_VISIBLE_ROWS = 100;
 
@@ -190,15 +191,17 @@ export function MappingGrid({
                   >
                     <div className="flex flex-col gap-1.5">
                       <div className="flex items-center gap-1.5">
-                        <input
-                          type="checkbox"
-                          aria-label={`Include ${col.name}`}
-                          checked={col.include}
-                          onChange={(e) =>
-                            updateColumn(i, { include: e.target.checked })
-                          }
-                          className="border-input accent-primary size-3.5 shrink-0 rounded-sm"
-                        />
+                        <label className="grid shrink-0 cursor-pointer place-items-center pointer-coarse:size-11">
+                          <input
+                            type="checkbox"
+                            aria-label={`Include ${col.name}`}
+                            checked={col.include}
+                            onChange={(e) =>
+                              updateColumn(i, { include: e.target.checked })
+                            }
+                            className="border-input accent-primary size-3.5 shrink-0 rounded-sm"
+                          />
+                        </label>
                         <Input
                           value={col.name}
                           onChange={(e) =>
@@ -229,7 +232,8 @@ export function MappingGrid({
                           import
                         </span>
                       ) : null}
-                      <select
+                      <Select
+                        density="sm"
                         aria-label={`Column type for ${col.name}`}
                         value={effectiveKind}
                         disabled={col.role !== "data" || isMappedTarget}
@@ -243,20 +247,21 @@ export function MappingGrid({
                             kind: e.target.value as ImportableKind,
                           })
                         }
-                        className="border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-7 w-full rounded-md border bg-transparent px-1.5 text-xs font-normal outline-none focus-visible:ring-2 disabled:opacity-50"
+                        className="w-full font-normal"
                       >
                         {IMPORTABLE_KINDS.map((k) => (
                           <option key={k} value={k}>
                             {k}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                       {mode === "existing" && col.role === "data" ? (
-                        <select
+                        <Select
+                          density="sm"
                           aria-label={`Target for ${col.name}`}
                           value={targetValue}
                           onChange={(e) => setTarget(i, e.target.value)}
-                          className="border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-7 w-full rounded-md border bg-transparent px-1.5 text-xs font-normal outline-none focus-visible:ring-2"
+                          className="w-full font-normal"
                         >
                           <option value={CREATE_TARGET}>
                             Create new column
@@ -267,7 +272,7 @@ export function MappingGrid({
                               {bc.name}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       ) : null}
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -303,13 +308,15 @@ export function MappingGrid({
               return (
                 <tr key={gridIndex} className="border-b last:border-0">
                   <td className="px-2 py-1.5 align-top">
-                    <input
-                      type="checkbox"
-                      aria-label={`Include row ${gridIndex + 1}`}
-                      checked={!state.excluded.includes(gridIndex)}
-                      onChange={() => toggleRow(gridIndex)}
-                      className="border-input accent-primary size-3.5 shrink-0 rounded-sm"
-                    />
+                    <label className="grid shrink-0 cursor-pointer place-items-center pointer-coarse:size-11">
+                      <input
+                        type="checkbox"
+                        aria-label={`Include row ${gridIndex + 1}`}
+                        checked={!state.excluded.includes(gridIndex)}
+                        onChange={() => toggleRow(gridIndex)}
+                        className="border-input accent-primary size-3.5 shrink-0 rounded-sm"
+                      />
+                    </label>
                   </td>
                   {state.columns.map((col) => {
                     const isInvalid = offenders?.includes(col.sourceIndex);

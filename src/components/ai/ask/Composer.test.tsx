@@ -3,6 +3,15 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Composer } from "./Composer";
 describe("Composer — sending", () => {
+  it("allows the draft to shrink beside the Send button in a narrow pane", async () => {
+    const onSubmit = vi.fn();
+    render(<Composer disabled={false} onSubmit={onSubmit} />);
+    const field = screen.getByRole("textbox");
+    expect(field).toHaveClass("min-w-0", "flex-1");
+    await userEvent.type(field, "what is late?");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith("what is late?");
+  });
   it("sends the trimmed text on ⌘↵, with no agent picker", async () => {
     const onSubmit = vi.fn();
     render(<Composer disabled={false} onSubmit={onSubmit} />);

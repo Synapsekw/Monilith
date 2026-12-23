@@ -38,7 +38,8 @@ export function localTodayISO(now: Date = new Date()): string {
 type RuleColumn = Pick<
   CacheColumn,
   "id" | "kind" | "position" | "name" | "settings"
->;
+> &
+  Partial<Pick<CacheColumn, "created_at">>;
 
 /** A board's resolved Work tracking rule over its cached columns. */
 export type BoardWorkRule<T extends RuleColumn = CacheColumn> = WorkRule<T>;

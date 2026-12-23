@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import AskLayout from "./layout";
 
 // The rail is an async RSC behind `requireUser()`. Stub it — this test is about
@@ -20,6 +21,11 @@ vi.mock("@/components/ai/ask/AskRailData", () => ({
 vi.mock("@/lib/auth/session", () => ({
   getUser: vi.fn(async () => null),
 }));
+// Account theme synchronization runs in its own Suspense boundary and
+// is independent of the layout and drawer interactions under test here.
+vi.mock("@/components/theme-preset-sync", () => ({
+  ThemePresetSync: () => null,
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/ask",
@@ -33,6 +39,27 @@ vi.mock("next/navigation", () => ({
  * make about the shell — one surface model, asserted per frame.
  */
 describe("AskLayout surface model", () => {
+  it("makes the rail available in a dismissible drawer below the desktop breakpoint", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <AskLayout>
+        <textarea aria-label="Draft" defaultValue="Retain this question" />
+      </AskLayout>,
+    );
+    const button = screen.getByRole("button", { name: /conversations/i });
+    expect(container.querySelector("aside")).toHaveClass("hidden", "md:flex");
+    expect(button).toHaveClass("md:hidden");
+    await user.click(button);
+    const drawer = screen.getByRole("dialog", { name: /conversations/i });
+    expect(within(drawer).getByText("RAIL_DATA")).toBeVisible();
+    expect(
+      within(drawer).getByRole("link", { name: /back to monolith/i }),
+    ).toHaveAttribute("href", "/my-work");
+    await user.click(within(drawer).getByRole("button", { name: /close/i }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByLabelText("Draft")).toHaveValue("Retain this question");
+  });
+
   it("paints the wash on its own root", () => {
     const { container } = render(<AskLayout>chat</AskLayout>);
     const root = container.firstElementChild as HTMLElement;

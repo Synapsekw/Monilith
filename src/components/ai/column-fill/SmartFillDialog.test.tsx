@@ -94,7 +94,9 @@ describe("SmartFillDialog", () => {
 
   it("lists only status and dropdown target columns", () => {
     renderDialog();
-    expect(screen.getByRole("radio", { name: "Status" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: "Status" }).closest("label"),
+    ).toHaveClass("pointer-coarse:min-h-11");
     expect(screen.getByRole("radio", { name: "Priority" })).toBeInTheDocument();
     expect(
       screen.queryByRole("radio", { name: "Description" }),

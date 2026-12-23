@@ -39,3 +39,34 @@ export function Skeleton({
     />
   );
 }
+
+/**
+ * Placeholder rows for a list that loads inside a dialog, popover or section.
+ * Use it where a page-level skeleton does not apply, instead of a "Loading…"
+ * line: the space is held and screen readers hear what is loading.
+ */
+export function SkeletonRows({
+  label,
+  rows = 3,
+  rowClassName = "h-10",
+  className,
+}: {
+  /** What is loading, e.g. "Loading people". */
+  label: string;
+  rows?: number;
+  rowClassName?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label={label}
+      className={cn("flex flex-col gap-2", className)}
+    >
+      {Array.from({ length: rows }, (_, i) => (
+        <Skeleton key={i} className={rowClassName} />
+      ))}
+    </div>
+  );
+}

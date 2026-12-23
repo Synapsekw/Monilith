@@ -171,9 +171,9 @@ describe("fitColumnWidth — people", () => {
 
   it("several assignees: a stack capped at four discs", () => {
     const five = [{ userIds: ["u1", "u2", "m1", "x", "y"] }];
-    // 24 + 3 × 16 = 72, + 16 = 88 (beats the 84 header floor for "Owner")
+    // 24 + 3 × 28 = 108, + 16 = 124: the discs sit side by side, 4px apart
     expect(fitColumnWidth(col("people", "Owner"), five, measure, members)).toBe(
-      88,
+      124,
     );
   });
 
@@ -343,7 +343,7 @@ describe("fitBoardColumns", () => {
 });
 
 describe("fitColumnWidth — coarse pointer header chrome", () => {
-  it("reserves the in-flow 44px grip and menu (112), not the 48 fine chrome", () => {
+  it("reserves the grip, menu and resize bands on touch", () => {
     const name = "A very long column header"; // 25 chars: 150 + 30 label
     const fine = fitColumnWidth(col("text", name), [{ text: "x" }], measure);
     const coarse = fitColumnWidth(
@@ -354,14 +354,14 @@ describe("fitColumnWidth — coarse pointer header chrome", () => {
       true,
     );
     expect(fine).toBe(228);
-    expect(coarse).toBe(228 - 48 + 112);
+    expect(coarse).toBe(228 - 48 + 144);
   });
 
   it("floors a short-labelled column so the controls and a minimal label fit", () => {
     expect(fitColumnWidth(col("text", "P0"), [], measure, [], true)).toBe(
       COLUMN_FIT_COARSE_MIN,
     );
-    expect(COLUMN_FIT_COARSE_MIN).toBeGreaterThanOrEqual(112 + 32);
+    expect(COLUMN_FIT_COARSE_MIN).toBeGreaterThanOrEqual(144 + 32);
   });
 
   it("fitBoardColumns threads the flag", () => {

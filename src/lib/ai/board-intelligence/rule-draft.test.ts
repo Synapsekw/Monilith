@@ -7,8 +7,12 @@ const STATUS = "aaaaaaaa-0000-4000-8000-000000000003";
 const USER = "bbbbbbbb-0000-4000-8000-000000000001";
 
 function meta(kinds: Record<string, string>): RuleBoardMeta {
+  const first = (kind: string) =>
+    Object.keys(kinds).find((id) => kinds[id] === kind) ?? null;
   return {
     columns: Object.entries(kinds).map(([id, kind]) => ({ id, kind })),
+    dueColumnId: first("date"),
+    ownerColumnId: first("people"),
     memberIds: [USER],
   };
 }
@@ -87,6 +91,34 @@ describe("ruleDraftFor", () => {
           recipient: { kind: "owner", peopleColumnId: PEOPLE },
         },
       ],
+    });
+  });
+
+  it("nudges the board's owner column on its due column, not the first ones", () => {
+    const START = "aaaaaaaa-0000-4000-8000-000000000008";
+    const SUPPORT = "aaaaaaaa-0000-4000-8000-000000000009";
+    const draft = ruleDraftFor(
+      {
+        type: "nudge",
+        itemId: "i1",
+        userId: USER,
+        message: "ping",
+        label: "Nudge",
+      },
+      {
+        ...meta({
+          [START]: "date",
+          [DATE]: "date",
+          [SUPPORT]: "people",
+          [PEOPLE]: "people",
+        }),
+        dueColumnId: DATE,
+        ownerColumnId: PEOPLE,
+      },
+    );
+    expect(draft?.trigger).toMatchObject({ columnId: DATE });
+    expect(draft?.actions[0]).toMatchObject({
+      recipient: { kind: "owner", peopleColumnId: PEOPLE },
     });
   });
 

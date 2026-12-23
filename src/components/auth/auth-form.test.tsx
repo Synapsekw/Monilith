@@ -59,20 +59,34 @@ describe("AuthForm", () => {
     expect(screen.queryByLabelText(/full name/i)).not.toBeInTheDocument();
   });
 
-  it("renders a Keystone kicker eyebrow and panel elevation on the login card", () => {
+  it("greets once: no second WELCOME above the title", () => {
     render(<AuthForm mode="login" />);
-
-    const kicker = screen.getByText("WELCOME");
-    expect(kicker).toBeInTheDocument();
-    const card = kicker.closest('[data-slot="card"]');
-    expect(card).not.toBeNull();
+    expect(screen.queryByText("WELCOME")).not.toBeInTheDocument();
+    const card = screen.getByText("Welcome back").closest('[data-slot="card"]');
     expect(card).toHaveClass("shadow-panel");
   });
 
-  it("renders a different kicker eyebrow in signup mode", () => {
-    render(<AuthForm mode="signup" />);
+  it("lets the password be shown, and leaves the empty field empty", async () => {
+    render(<AuthForm mode="login" />);
+    const password = screen.getByLabelText("Password");
+    expect(password).toHaveAttribute("type", "password");
+    expect(password).toHaveAttribute("autocomplete", "current-password");
+    expect(password).not.toHaveAttribute("placeholder");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show Password" }),
+    );
+    expect(password).toHaveAttribute("type", "text");
+  });
 
-    expect(screen.getByText("GET STARTED")).toBeInTheDocument();
+  it("says before signing up that an account needs approval", () => {
+    render(<AuthForm mode="signup" />);
+    expect(
+      screen.getByText(/approve each new account before it opens/i),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toHaveAttribute(
+      "autocomplete",
+      "new-password",
+    );
   });
 });
 

@@ -3,6 +3,8 @@ import { getBoardPayload } from "@/lib/boards/queries";
 import { createItem, moveItem } from "@/lib/boards/actions/item";
 import { createGroup } from "@/lib/boards/actions/group";
 import { upsertCell } from "@/lib/boards/actions/cell";
+import { boardEditRefusal } from "@/lib/boards/edit-access";
+import { createClient } from "@/lib/supabase/server";
 import { pickFieldColumns } from "./resolve";
 import type { BoardEffect } from "./effects";
 import type { Tables } from "@/types/database.types";
@@ -58,8 +60,9 @@ async function applyFields(
 }
 
 /**
- * Map a re-validated action to the canonical typed Server Actions. RLS is the
- * guard at every write. A field write that fails does NOT roll back a created
+ * Map a re-validated action to the canonical typed Server Actions. Edit access
+ * to the board is checked first, so a viewer gets one plain refusal; RLS is
+ * still the guard at every write. A field write that fails does NOT roll back a created
  * item — per-field errors are surfaced so the UI can show exactly what landed.
  *
  * Returns the persisted `result` AND a transient `effect`: the authoritative
@@ -73,6 +76,9 @@ async function applyFields(
 export async function executeAction(
   action: ValidatedAction,
 ): Promise<{ result: ExecutionResult; effect: BoardEffect | null }> {
+  const refusal = await boardEditRefusal(await createClient(), action.boardId);
+  if (refusal) return { result: { ok: false, error: refusal }, effect: null };
+
   if (action.kind === "create_group") {
     const r = await createGroup({ boardId: action.boardId, name: action.name });
     return r.ok

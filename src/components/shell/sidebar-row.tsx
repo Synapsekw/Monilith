@@ -27,10 +27,10 @@ import { cn } from "@/lib/utils";
  * ~2:1 and fails AA. `sidebar-active-guard.test.ts` pins that.
  */
 export const SIDEBAR_LEAD_CLASS =
-  "flex size-6 shrink-0 items-center justify-center";
+  "flex size-6 shrink-0 items-center justify-center pointer-coarse:size-11";
 
 const ROW_BASE =
-  "group/row relative flex items-center rounded-md pr-1 transition-colors";
+  "group/row relative flex items-center rounded-md pr-1 transition-colors pointer-coarse:min-h-11";
 const ROW_IDLE =
   "text-muted-foreground hover:bg-state-hover hover:text-foreground";
 const ROW_ACTIVE =
@@ -59,7 +59,7 @@ export function sidebarRowClass({
 
 export function sidebarLabelClass(child = false): string {
   return cn(
-    "min-w-0 flex-1 truncate py-1 pr-1 pl-1",
+    "min-w-0 flex-1 truncate py-1 pr-1 pl-1 pointer-coarse:min-h-11 pointer-coarse:content-center",
     child ? "text-xs font-medium" : "text-sm",
   );
 }

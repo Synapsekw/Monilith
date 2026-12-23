@@ -3,7 +3,18 @@
 import { openItemUpdates as openItemPanel } from "@/components/boards/UpdateIndicator";
 import { memo, useState, useTransition, useMemo } from "react";
 import { toast } from "sonner";
-import { DndContext, type DragEndEvent } from "@dnd-kit/core";
+import { DndContext, pointerWithin, type DragEndEvent } from "@dnd-kit/core";
+import { getEventCoordinates } from "@dnd-kit/utilities";
+import { CalendarDays } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { LazyCalendar, preloadCalendar } from "@/components/ui/lazy-calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { isoToLocalDate, localDateToISO } from "@/lib/boards/iso-date";
+import { useCoarsePointer } from "@/lib/hooks/use-coarse-pointer";
 
 import type { BoardPayload } from "@/lib/boards/queries";
 import { buildCellMap, cellKey } from "@/lib/boards/cache";
@@ -168,6 +179,7 @@ function CalendarBoardInner({
   );
 
   const sensors = useTouchAwareSensors();
+  const touch = useCoarsePointer();
 
   if (!dateColumn) {
     return (
@@ -195,6 +207,9 @@ function CalendarBoardInner({
   }
 
   const resolvedDateColumn = dateColumn;
+  const tappedRange =
+    quickEdit &&
+    itemDateRange(quickEdit.itemId, cache.cellValues, resolvedDateColumn.id);
   const today = todayISO();
   const firstGroupId = cache.groups[0]?.id;
 
@@ -212,6 +227,7 @@ function CalendarBoardInner({
   }
 
   function handleDateColumnChange(columnId: string) {
+    setQuickEdit(null);
     const previous = dateColumnOverride;
     // Apply immediately so the memoized re-layout happens this render — no refetch.
     setDateColumnOverride(columnId);
@@ -235,27 +251,46 @@ function CalendarBoardInner({
     });
   }
 
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (!canEdit || !over) return;
-    const data = active.data.current as ChipDragData | undefined;
-    if (!data) return;
-    const toDayISO = over.id as string;
-    if (toDayISO === data.fromDayISO) return;
+  function reschedule(itemId: string, fromDayISO: string, toDayISO: string) {
+    if (!canEdit || fromDayISO === toDayISO) return;
     const range = itemDateRange(
-      data.itemId,
+      itemId,
       cache.cellValues,
-      data.dateColumnId,
+      resolvedDateColumn.id,
     );
     if (!range) return;
     onEventDropped(
-      data.itemId,
-      data.fromDayISO,
+      itemId,
+      fromDayISO,
       toDayISO,
       range,
-      data.dateColumnId,
-      setCell as Parameters<typeof onEventDropped>[5],
+      resolvedDateColumn.id,
+      setCell,
     );
+  }
+
+  function handleDragEnd({ active, over, activatorEvent }: DragEndEvent) {
+    const data = active.data.current as ChipDragData | undefined;
+    if (
+      !canEdit ||
+      !over ||
+      !data ||
+      data.dateColumnId !== resolvedDateColumn.id
+    )
+      return;
+    // The pointer may be anywhere on a multi-day segment. Keep the day
+    // under the finger anchored, including segments continued from last week.
+    const rect = active.rect.current.initial;
+    const point = getEventCoordinates(activatorEvent);
+    const offset =
+      point && rect && rect.width > 0
+        ? Math.floor(((point.x - rect.left) / rect.width) * data.visibleDays)
+        : 0;
+    const grabbedDay = addDaysISO(
+      data.fromDayISO,
+      Math.max(0, Math.min(data.visibleDays - 1, offset)),
+    );
+    reschedule(data.itemId, grabbedDay, String(over.id));
   }
 
   function handleDayClick(dayISO: string) {
@@ -274,16 +309,10 @@ function CalendarBoardInner({
     );
   }
 
-  /**
-   * Tap on a chip / agenda row / overflow row: open the quick-edit peek when
-   * the board has something to edit in it (a status or percent column);
-   * otherwise keep the legacy direct-to-panel behavior so the peek never
-   * renders empty.
-   */
+  // Touch always offers rescheduling. Preserve the direct desktop shortcut
+  // to the item panel for date-only boards, and for viewers on every device.
   function handleItemTap(itemId: string, anchorRect: DOMRect) {
-    // View only: the peek is an editor (status / % complete), so a viewer goes
-    // straight to the item panel.
-    if (canEdit && (statusColumn || percentColumn))
+    if (canEdit && (touch || statusColumn || percentColumn))
       setQuickEdit({ itemId, anchorRect });
     else openItemPanel(itemId);
   }
@@ -336,6 +365,7 @@ function CalendarBoardInner({
         <DndContext
           id={`calendar-${selectedViewId}`}
           sensors={sensors}
+          collisionDetection={pointerWithin}
           onDragEnd={handleDragEnd}
         >
           {mode === "week" ? (
@@ -378,7 +408,43 @@ function CalendarBoardInner({
           clearCellValue={clearCellValue}
           onOpenItem={openItemPanel}
           onClose={() => setQuickEdit(null)}
-        />
+        >
+          {tappedRange && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onPointerEnter={preloadCalendar}
+                  onFocus={preloadCalendar}
+                >
+                  <CalendarDays aria-hidden /> Reschedule
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                aria-label="Choose a new start date"
+                className="max-h-[var(--radix-popover-content-available-height)] w-auto max-w-[calc(100vw-1rem)] overflow-auto p-2"
+              >
+                <LazyCalendar
+                  mode="single"
+                  required
+                  autoFocus
+                  defaultMonth={isoToLocalDate(tappedRange.start)}
+                  selected={isoToLocalDate(tappedRange.start)}
+                  onSelect={(date) => {
+                    reschedule(
+                      quickEdit.itemId,
+                      tappedRange.start,
+                      localDateToISO(date),
+                    );
+                    setQuickEdit(null);
+                  }}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+        </ItemQuickEdit>
       )}
     </div>
   );

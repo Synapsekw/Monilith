@@ -7,13 +7,9 @@ const SECTION_ROWS = [3, 4, 2];
 const TODAY_ROWS = 5;
 
 /**
- * Loading state for the My Work page. Mirrors the page header (`border-b px-6
- * py-3`, title + hint) and MyWorkList's grouped-by-due layout: a centered
- * `max-w-3xl` column, led by a Today-block placeholder (heading line + a bordered
- * card of rank/name/reason rows), then `gap-8` sections, each with an uppercase bucket label +
- * count line and a bordered `divide-y` row list. Rows match the real ones
- * (`px-4 py-2.5`, two-line text block + status pill + due date). Static —
- * 0 data fetch.
+ * Loading state for the My Work page: the header, the Today block, then the
+ * "All my work" heading, its filters and the first groups. Same column, rows
+ * and gutters as the real page, so nothing jumps. Static, no data fetch.
  */
 export function MyWorkSkeleton() {
   return (
@@ -25,7 +21,7 @@ export function MyWorkSkeleton() {
     >
       <div
         data-testid="skeleton-header"
-        className="flex items-center justify-between px-6 py-3"
+        className="flex items-center justify-between px-6 py-3 max-sm:px-4"
       >
         <div className="flex flex-col gap-1">
           <Skeleton className="h-5 w-24" />
@@ -35,7 +31,7 @@ export function MyWorkSkeleton() {
       <div data-scroll-container className="min-h-0 flex-1 overflow-auto">
         <div
           data-testid="today-skeleton"
-          className="mx-auto max-w-3xl px-6 pt-6"
+          className="mx-auto max-w-[51rem] px-6 pt-6 max-sm:px-4"
         >
           <div className="mb-3 flex flex-col gap-2 px-1">
             <Skeleton className="h-4 w-28" />
@@ -55,15 +51,23 @@ export function MyWorkSkeleton() {
             ))}
           </div>
         </div>
-        <div className="mx-auto max-w-3xl px-6 py-6">
-          <div className="flex flex-col gap-8">
+        <div className="mx-auto max-w-[51rem] px-6 pt-8 pb-12 max-sm:px-4">
+          <div className="flex items-baseline justify-between px-1">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-3 w-40" />
+          </div>
+          <div className="flex flex-col gap-2 py-3">
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-7 w-80 max-w-full" />
+          </div>
+          <div className="flex flex-col gap-5">
             {SECTION_ROWS.map((rows, s) => (
               <section key={s} data-testid="bucket-section-skeleton">
                 <div className="mb-2 flex items-baseline justify-between px-1">
                   <Skeleton className="h-3 w-20" />
                   <Skeleton className="h-3 w-6" />
                 </div>
-                <ul className="bg-surface divide-y overflow-hidden rounded-[14px] border">
+                <ul className="bg-surface divide-y overflow-hidden rounded-lg border">
                   {Array.from({ length: rows }).map((_, i) => (
                     <li
                       key={i}

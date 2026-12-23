@@ -100,6 +100,34 @@ describe("WorkloadGrid filtering (v2)", () => {
     vi.restoreAllMocks();
   });
 
+  it("can focus the weekly scroller and open the complete working-day editor", async () => {
+    renderGrid();
+    const region = screen.getByRole("region", { name: "Weekly workload" });
+    region.focus();
+    expect(region).toHaveFocus();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Edit capacity for Ann" }),
+    );
+    expect(screen.getByRole("button", { name: "Su" })).toHaveClass(
+      "pointer-coarse:size-11",
+    );
+  });
+
+  it("retains touch-sized options when the filter list scrolls", async () => {
+    renderGrid();
+    for (const name of ["Planned", "Both", "Total load", "Filter by board"]) {
+      expect(screen.getByRole("button", { name })).toHaveClass(
+        "pointer-coarse:min-h-11",
+      );
+    }
+    await userEvent.click(
+      screen.getByRole("button", { name: "Filter by board" }),
+    );
+    for (const option of screen.getAllByRole("option")) {
+      expect(option).toHaveClass("pointer-coarse:min-h-11");
+    }
+  });
+
   it("with no board filter, a member's total sums effort across all boards", () => {
     renderGrid();
     // 8h on b1 + 8h on b2 = 16h total for Ann
@@ -183,6 +211,7 @@ describe("WorkloadGrid per-day drill-down (v3)", () => {
     const trigger = screen.getByRole("button", {
       name: /show daily actuals for ann, week of jun 15/i,
     });
+    expect(trigger).toHaveClass("pointer-coarse:min-h-11");
     await userEvent.click(trigger);
     // Popover lists each in-week day with its hours.
     expect(screen.getByText(/Mon/)).toBeInTheDocument();

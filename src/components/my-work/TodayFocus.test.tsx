@@ -29,10 +29,24 @@ vi.mock("@/lib/focus/actions", () => ({
   markFocusItemDone: (...a: unknown[]) => markFocusItemDone(...a),
   setFocusItemDueDate: (...a: unknown[]) => setFocusItemDueDate(...a),
 }));
-const toastError = vi.fn();
-vi.mock("sonner", () => ({
-  toast: { error: (...a: unknown[]) => toastError(...a) },
+const undoMyWorkChange = vi.fn();
+vi.mock("@/lib/my-work/actions", () => ({
+  undoMyWorkChange: (...a: unknown[]) => undoMyWorkChange(...a),
 }));
+const toastError = vi.fn();
+const toastSuccess = vi.fn();
+vi.mock("sonner", () => ({
+  toast: {
+    error: (...a: unknown[]) => toastError(...a),
+    success: (...a: unknown[]) => toastSuccess(...a),
+  },
+}));
+const UNDO = {
+  itemId: "item-1",
+  columnId: "col-1",
+  previous: { date: "2026-11-11" },
+  written: { date: "2026-11-15" },
+};
 
 function item(
   n: number,
@@ -91,7 +105,9 @@ function deferred<T>() {
 beforeEach(() => {
   markFocusItemDone.mockReset();
   setFocusItemDueDate.mockReset();
+  undoMyWorkChange.mockReset();
   toastError.mockReset();
+  toastSuccess.mockReset();
 });
 
 afterEach(() => {
@@ -296,6 +312,9 @@ describe("TodayFocus", () => {
     expect(note).toHaveTextContent(
       "Dates use UTC. Set your timezone in Preferences.",
     );
+    expect(screen.getByRole("link", { name: "Preferences" })).toHaveClass(
+      "pointer-coarse:min-h-11",
+    );
     expect(screen.getByRole("link", { name: "Preferences" })).toHaveAttribute(
       "href",
       "/settings/preferences",
@@ -380,7 +399,10 @@ describe("TodayFocus row actions", () => {
   });
 
   it("mark done: the row leaves and the counts drop at once, with one action call", async () => {
-    const pending = deferred<{ ok: true; data: { optionLabel: string } }>();
+    const pending = deferred<{
+      ok: true;
+      data: { optionLabel: string; undo: typeof UNDO };
+    }>();
     markFocusItemDone.mockReturnValue(pending.promise);
     const user = userEvent.setup();
     render(<TodayFocus focus={focusOf(12)} canAsk={false} nextDue={null} />);
@@ -395,7 +417,7 @@ describe("TodayFocus row actions", () => {
     expect(screen.getByText("Showing 7 of 11")).toBeInTheDocument();
 
     await act(async () => {
-      pending.resolve({ ok: true, data: { optionLabel: "Done" } });
+      pending.resolve({ ok: true, data: { optionLabel: "Done", undo: UNDO } });
     });
     expect(toastError).not.toHaveBeenCalled();
   });
@@ -418,7 +440,10 @@ describe("TodayFocus row actions", () => {
   });
 
   it("the server's fresh list replaces the optimistic one when the action settles", async () => {
-    const pending = deferred<{ ok: true; data: { optionLabel: string } }>();
+    const pending = deferred<{
+      ok: true;
+      data: { optionLabel: string; undo: typeof UNDO };
+    }>();
     markFocusItemDone.mockReturnValue(pending.promise);
     const user = userEvent.setup();
     const { rerender } = render(
@@ -432,13 +457,16 @@ describe("TodayFocus row actions", () => {
     });
     await act(async () => {
       rerender(<TodayFocus focus={fresh} canAsk={false} nextDue={null} />);
-      pending.resolve({ ok: true, data: { optionLabel: "Done" } });
+      pending.resolve({ ok: true, data: { optionLabel: "Done", undo: UNDO } });
     });
     expect(shownNames()).toEqual(["Task 2", "Task 9"]);
   });
 
   it("change due date: the row shows the new date at once, dimmed, with one action call", async () => {
-    const pending = deferred<{ ok: true; data: { dueDate: string } }>();
+    const pending = deferred<{
+      ok: true;
+      data: { dueDate: string; undo: typeof UNDO };
+    }>();
     setFocusItemDueDate.mockReturnValue(pending.promise);
     const user = userEvent.setup();
     render(<TodayFocus focus={focusOf(3)} canAsk={false} nextDue={null} />);
@@ -458,18 +486,74 @@ describe("TodayFocus row actions", () => {
       name: "Change due date for Task 1, now Nov 15",
     });
     expect(moved.className).not.toMatch(/text-destructive/);
-    expect(moved).toBeDisabled();
+    expect(moved).toHaveAttribute("aria-disabled", "true");
     expect(moved.closest("li")).toHaveAttribute("aria-busy", "true");
     // It keeps its place: only the database can say where it belongs now.
     expect(shownNames()).toEqual(["Task 1", "Task 2", "Task 3"]);
 
     await act(async () => {
-      pending.resolve({ ok: true, data: { dueDate: "2026-11-15" } });
+      pending.resolve({
+        ok: true,
+        data: { dueDate: "2026-11-15", undo: UNDO },
+      });
     });
     expect(toastError).not.toHaveBeenCalled();
     // Opening the date popover mounts a calendar; on a loaded CI runner that
     // alone has passed the default 5 s.
   }, 20_000);
+
+  it("change due date saved: says so and offers Undo, which puts the date back", async () => {
+    setFocusItemDueDate.mockResolvedValue({
+      ok: true,
+      data: { dueDate: "2026-11-15", undo: UNDO },
+    });
+    undoMyWorkChange.mockResolvedValue({ ok: true, data: undefined });
+    const user = userEvent.setup();
+    render(<TodayFocus focus={focusOf(3)} canAsk={false} nextDue={null} />);
+    await user.click(
+      screen.getByRole("button", { name: /Change due date for Task 1/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Tomorrow" }));
+    expect(toastSuccess).toHaveBeenCalledWith(
+      '"Task 1" is now due Nov 15',
+      expect.objectContaining({
+        action: expect.objectContaining({ label: "Undo" }),
+      }),
+    );
+    await act(async () => toastSuccess.mock.calls[0]![1].action.onClick());
+    expect(undoMyWorkChange).toHaveBeenCalledWith(UNDO);
+    expect(toastSuccess).toHaveBeenLastCalledWith("Undone: Task 1");
+  }, 20_000);
+
+  it("mark done saved: offers Undo, and says why when it is refused", async () => {
+    markFocusItemDone.mockResolvedValue({
+      ok: true,
+      data: { optionLabel: "Done", undo: UNDO },
+    });
+    undoMyWorkChange.mockResolvedValue({ ok: false, error: "denied" });
+    const user = userEvent.setup();
+    render(<TodayFocus focus={focusOf(3)} canAsk={false} nextDue={null} />);
+    await user.click(screen.getByRole("button", { name: "Mark done: Task 1" }));
+    expect(toastSuccess).toHaveBeenCalledWith(
+      "Done: Task 1",
+      expect.anything(),
+    );
+    await act(async () => toastSuccess.mock.calls[0]![1].action.onClick());
+    expect(toastError).toHaveBeenCalledWith(
+      '"Task 1" was not changed back. denied',
+    );
+  });
+
+  it("a lost connection is reported, and the row comes back", async () => {
+    markFocusItemDone.mockRejectedValue(new TypeError("Failed to fetch"));
+    const user = userEvent.setup();
+    render(<TodayFocus focus={focusOf(3)} canAsk={false} nextDue={null} />);
+    await user.click(screen.getByRole("button", { name: "Mark done: Task 1" }));
+    expect(toastError).toHaveBeenCalledWith(
+      '"Task 1" was not marked done. The connection failed. Try again.',
+    );
+    expect(shownNames()).toEqual(["Task 1", "Task 2", "Task 3"]);
+  });
 
   it("change due date refused: the old date comes back with the reason", async () => {
     setFocusItemDueDate.mockResolvedValue({ ok: false, error: "denied" });

@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
 
 const NEW_GROUP_VALUE = "__new__";
 
@@ -95,7 +96,8 @@ export function StructureStep({
             <span className="text-muted-foreground text-xs">
               Selected {selectedList.length}:
             </span>
-            <select
+            <Select
+              density="sm"
               aria-label="Bulk set type"
               defaultValue=""
               onChange={(e) => {
@@ -109,13 +111,13 @@ export function StructureStep({
                 );
                 e.target.value = "";
               }}
-              className="h-7 rounded-md border bg-transparent px-1.5 text-xs"
             >
               <option value="">Set type…</option>
               <option value="item">Item</option>
               <option value="subitem">Subitem</option>
-            </select>
-            <select
+            </Select>
+            <Select
+              density="sm"
               aria-label="Bulk move to group"
               defaultValue=""
               onChange={(e) => {
@@ -125,7 +127,6 @@ export function StructureStep({
                 );
                 e.target.value = "";
               }}
-              className="h-7 rounded-md border bg-transparent px-1.5 text-xs"
             >
               <option value="">Move to group…</option>
               {state.groups.map((g) => (
@@ -133,7 +134,7 @@ export function StructureStep({
                   {g.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </>
         ) : null}
       </div>
@@ -174,16 +175,19 @@ export function StructureStep({
               return (
                 <tr key={gridIndex} className="border-b last:border-0">
                   <td className="px-2 py-1.5 align-top">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select row ${gridIndex + 1}`}
-                      checked={selected.has(gridIndex)}
-                      onChange={() => toggleSelect(gridIndex)}
-                      className="accent-primary size-3.5"
-                    />
+                    <label className="grid shrink-0 cursor-pointer place-items-center pointer-coarse:size-11">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select row ${gridIndex + 1}`}
+                        checked={selected.has(gridIndex)}
+                        onChange={() => toggleSelect(gridIndex)}
+                        className="accent-primary size-3.5"
+                      />
+                    </label>
                   </td>
                   <td className="px-2 py-1.5 align-top">
-                    <select
+                    <Select
+                      density="sm"
                       aria-label={`Type for row ${gridIndex + 1}`}
                       value={s.type}
                       onChange={(e) =>
@@ -193,20 +197,19 @@ export function StructureStep({
                         )
                       }
                       className={cn(
-                        "h-7 rounded-md border bg-transparent px-1.5 text-xs",
                         isOrphan && "border-destructive text-destructive",
                       )}
                     >
                       <option value="item">Item</option>
                       <option value="subitem">Subitem</option>
-                    </select>
+                    </Select>
                   </td>
                   <td className="px-2 py-1.5 align-top">
-                    <select
+                    <Select
+                      density="sm"
                       aria-label={`Group for row ${gridIndex + 1}`}
                       value={s.groupKey}
                       onChange={(e) => setRowGroup(gridIndex, e.target.value)}
-                      className="h-7 rounded-md border bg-transparent px-1.5 text-xs"
                     >
                       {state.groups.map((g) => (
                         <option key={g.key} value={g.key}>
@@ -228,7 +231,7 @@ export function StructureStep({
                             ))
                         : null}
                       <option value={NEW_GROUP_VALUE}>New group…</option>
-                    </select>
+                    </Select>
                   </td>
                   <td className="px-2 py-1.5 align-top">
                     <span className={cn(s.type === "subitem" && "pl-4")}>

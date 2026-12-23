@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { PAGE_CLASS } from "@/components/ui/page-shell";
 
 /**
  * Instant loading fallback for the folder gallery (`/dashboards`). A 6-card
@@ -11,7 +12,7 @@ export default function DashboardsLoading() {
       role="status"
       aria-busy="true"
       aria-label="Loading folders"
-      className="flex flex-col gap-6 p-4 md:p-6"
+      className={PAGE_CLASS}
     >
       <Skeleton className="h-6 w-48" />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">

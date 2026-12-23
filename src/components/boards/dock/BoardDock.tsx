@@ -582,25 +582,36 @@ export function BoardDock({
 
   const shownWidth = dragWidth ?? width;
 
+  const resizeCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => resizeCleanup.current?.(), []);
+
   const startResize = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
+      if (e.isPrimary === false || resizeCleanup.current) return;
       e.preventDefault();
-      const startX = e.clientX;
-      const startWidth = width;
+      const { pointerId, clientX: startX } = e;
+      const startWidth = asideRef.current?.offsetWidth || width;
       // The dock is on the RIGHT, so dragging left (a smaller clientX) widens it.
       const at = (ev: PointerEvent) =>
         clampDockWidth(startWidth + (startX - ev.clientX));
-      const onMove = (ev: PointerEvent) => setDragWidth(at(ev));
-      const onUp = (ev: PointerEvent) => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-        // Persist ONCE, on release — a write per pointermove would be ~60
-        // localStorage writes a second for one drag.
+      const onMove = (ev: PointerEvent) => {
+        if (ev.pointerId === pointerId) setDragWidth(at(ev));
+      };
+      const finish = (ev: PointerEvent) => {
+        if (ev.pointerId !== pointerId) return;
+        resizeCleanup.current?.();
         setDragWidth(null);
-        setWidth(at(ev));
+        if (ev.type === "pointerup" && ev.clientX !== startX) setWidth(at(ev));
+      };
+      resizeCleanup.current = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", finish);
+        window.removeEventListener("pointercancel", finish);
+        resizeCleanup.current = null;
       };
       window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointerup", finish);
+      window.addEventListener("pointercancel", finish);
     },
     [setWidth, width],
   );
@@ -691,7 +702,7 @@ export function BoardDock({
               its own close affordance and two of them in one header is noise. */}
         <SheetContent
           side="right"
-          className="w-full max-w-none gap-0 p-0 [&>button]:hidden"
+          className="w-full max-w-lg gap-0 p-0 [&>button]:hidden"
         >
           <SheetTitle className="sr-only">Assistant dock</SheetTitle>
           <SheetDescription className="sr-only">
@@ -720,7 +731,7 @@ export function BoardDock({
         // `chrome-scope`: the dock sits on the wash as the sidebar's twin, and
         // it is portalled into the shell's slot, so it carries the scope
         // itself. Opaque surfaces inside it carry `chrome-reset`.
-        "chrome-scope relative flex min-w-0 shrink-0 flex-col overflow-hidden",
+        "chrome-scope relative flex max-w-[min(42vw,40rem)] min-w-0 shrink-0 flex-col overflow-hidden",
         animating && "ease-keystone transition-[width] duration-[360ms]",
       )}
       style={{ width: open ? shownWidth : DOCK_RAIL_WIDTH }}

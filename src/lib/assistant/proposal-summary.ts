@@ -665,9 +665,20 @@ function sentenceFor(
       switch (action) {
         case "create": {
           const name = str(input, "name");
-          return name
+          const base = name
             ? `Create a goal called ${quoted(name)}.`
             : "Create a goal.";
+          // Ids cannot be named here, but the reader must know one is set:
+          // an owner, for one, gets edit rights on the goal.
+          const sets = [
+            input.ownerId ? "owner" : null,
+            input.parentGoalId ? "parent goal" : null,
+            input.workspaceId ? "workspace" : null,
+          ].filter((s) => s !== null);
+          if (sets.length === 0) return base;
+          const last = sets.pop();
+          const list = sets.length ? `${sets.join(", ")} and ${last}` : last;
+          return `${base} This also sets its ${list}.`;
         }
         case "update": {
           const name = str(input, "name");

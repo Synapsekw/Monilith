@@ -150,7 +150,7 @@ export function RelationCell({
         title={label}
         aria-label={`Open ${label}`}
         onClick={(e) => e.stopPropagation()}
-        className="focus-visible:ring-ring inline-flex min-w-0 rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+        className="focus-visible:ring-ring inline-flex min-w-0 items-center rounded-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11"
       >
         {chip}
       </Link>

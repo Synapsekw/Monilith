@@ -20,6 +20,12 @@ const state = {
   msgConv: CONV,
   mode: "per_user" as string,
   monoId: null as string | null,
+  /** What `can_edit_board` answers for the acting account. */
+  canEdit: true,
+  accessError: false,
+  /** Keys of `ai_proposal_claims`, which is unique per person and proposal. */
+  claims: new Map<string, string>(),
+  claimError: false,
   inserted: [] as { tool_trace: Record<string, unknown>; content: string }[],
 };
 
@@ -41,9 +47,38 @@ function q(answer: (eqs: Eqs) => unknown) {
   return c;
 }
 
+const rpc = vi.fn(async (fn: string) =>
+  state.accessError
+    ? { data: null, error: { message: "boom" } }
+    : { data: fn === "is_org_guest" ? false : state.canEdit, error: null },
+);
+
 const supabase = {
+  rpc,
   from: (table: string) => {
     if (state.throwOnLoad) throw new Error("transport down");
+    if (table === "items")
+      return {
+        select: () =>
+          q(() => ({ data: { org_id: "o-1", board_id: BOARD }, error: null })),
+      };
+    if (table === "ai_proposal_claims")
+      return {
+        insert: async (row: { proposal_id: string; decision: string }) => {
+          if (state.claimError) return { error: { code: "08006" } };
+          if (state.claims.has(row.proposal_id))
+            return { error: { code: "23505" } };
+          state.claims.set(row.proposal_id, row.decision);
+          return { error: null };
+        },
+        select: () =>
+          q((eqs) => ({
+            data: state.claims.has(eqs.proposal_id as string)
+              ? { decision: state.claims.get(eqs.proposal_id as string) }
+              : null,
+            error: null,
+          })),
+      };
     if (table === "ai_conversations")
       return {
         select: () =>
@@ -116,23 +151,26 @@ vi.mock("./catalog", () => ({
           name,
           inputSchema: { itemId: z.string() },
           capability: "board.write",
+          scope: "itemId",
           invoke,
         }
-      : name === "manage_goal"
+      : name === "manage_goal" || name === "manage_dashboard"
         ? {
             name,
             inputSchema: {
               action: z.string(),
               orgId: z.string().optional(),
+              workspaceId: z.string().optional(),
             },
             capability: { create: "board.write", update: "board.write" },
+            scope: { create: "none", update: "none" },
             invoke,
           }
         : undefined,
 }));
 
 const loadOwnedMono = vi.fn();
-const monoClient = { from: () => ({}) };
+const monoClient = supabase;
 const getMonoClient = vi.fn(async (_id: string) => monoClient);
 vi.mock("@/lib/monos/turn", () => ({
   loadOwnedMono: (...a: unknown[]) => loadOwnedMono(...a),
@@ -141,7 +179,9 @@ vi.mock("@/lib/mono/session", () => ({
   getMonoClient: (id: string) => getMonoClient(id),
 }));
 
+import { ALREADY_CLAIMED_ERROR } from "@/lib/ai/proposal-claim";
 import { applyBatch, dismissBatch } from "./batch-actions";
+import { VIEW_ONLY_ERROR } from "./write-access";
 
 const call = (id: string, over: object = {}) => ({
   id,
@@ -165,6 +205,11 @@ beforeEach(() => {
   state.ownerId = "u-1";
   state.mode = "per_user";
   state.monoId = null;
+  state.canEdit = true;
+  state.accessError = false;
+  state.claims = new Map();
+  state.claimError = false;
+  rpc.mockClear();
   state.inserted = [];
   loadOwnedMono.mockReset();
   getMonoClient.mockClear();
@@ -301,12 +346,12 @@ describe("applyBatch", () => {
 });
 
 describe("applyBatch · refused creates", () => {
-  it("refuses a stored goal create at Apply without invoking", async () => {
+  it("refuses a stored dashboard create that names a workspace, without invoking", async () => {
     state.trace = {
       stagedCalls: [
         call("g", {
-          tool: "manage_goal",
-          input: { action: "create", orgId: "o-1" },
+          tool: "manage_dashboard",
+          input: { action: "create", orgId: "o-1", workspaceId: "w-1" },
           boardId: null,
         }),
       ],
@@ -325,7 +370,7 @@ describe("applyBatch · refused creates", () => {
             id: "g",
             ok: false,
             error:
-              "Creating goals from the assistant isn't available yet. Create it from the Goals page.",
+              "Leave out the workspace: a dashboard is created in the current organisation's workspace.",
           },
         ],
       });
@@ -494,6 +539,24 @@ describe("applyBatch · pinned to the active org", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 
+  it("runs a goal create in the active org", async () => {
+    state.trace = {
+      stagedCalls: [
+        call("g", {
+          tool: "manage_goal",
+          input: { action: "create", orgId: "o-1" },
+          boardId: null,
+        }),
+      ],
+    };
+    await applyBatch(args);
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(invoke.mock.calls[0]![1]).toMatchObject({
+      action: "create",
+      orgId: "o-1",
+    });
+  });
+
   it("runs a row for the active org", async () => {
     state.trace = {
       stagedCalls: [
@@ -595,6 +658,91 @@ describe("applyBatch on a Mono thread", () => {
       selectedIds: ["a"],
     });
     expect(res).toEqual({ ok: false, error: "Conversation not found." });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+});
+
+describe("applyBatch · view-only access", () => {
+  const args = { conversationId: CONV, messageId: MSG, selectedIds: ["a"] };
+
+  it("refuses the row at apply, without invoking the tool", async () => {
+    state.canEdit = false;
+    const res = await applyBatch(args);
+    expect(res.ok).toBe(true);
+    expect(rpc).toHaveBeenCalledWith("can_edit_board", { p_board_id: BOARD });
+    expect(invoke).not.toHaveBeenCalled();
+    expect(state.inserted[0]!.tool_trace.stagedResults).toEqual([
+      { id: "a", ok: false, error: VIEW_ONLY_ERROR },
+      { id: "b", ok: false, skipped: true },
+    ]);
+    if (res.ok) expect(res.data.touchedBoardIds).toEqual([]);
+  });
+
+  it("fails closed when access cannot be checked", async () => {
+    state.accessError = true;
+    await applyBatch(args);
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("asks about each board once per apply", async () => {
+    await applyBatch({ ...args, selectedIds: ["a", "b"] });
+    expect(invoke).toHaveBeenCalledTimes(2);
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("applyBatch · once only", () => {
+  const args = { conversationId: CONV, messageId: MSG, selectedIds: ["a"] };
+
+  it("runs the changes once when two applies race", async () => {
+    const results = await Promise.all([applyBatch(args), applyBatch(args)]);
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(state.inserted).toHaveLength(1);
+  });
+
+  it("refuses a retry after the outcome could not be recorded", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    state.insertError = true;
+    await applyBatch(args);
+    state.insertError = false;
+    const retry = await applyBatch(args);
+    expect(retry).toEqual({ ok: false, error: ALREADY_CLAIMED_ERROR });
+    expect(invoke).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+  });
+
+  it("runs nothing when the claim cannot be written", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    state.claimError = true;
+    const res = await applyBatch(args);
+    expect(res.ok).toBe(false);
+    expect(invoke).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it("does not use up the batch when nothing valid was picked", async () => {
+    await applyBatch({ ...args, selectedIds: ["nope"] });
+    expect(state.claims.size).toBe(0);
+  });
+
+  it("lets only one of a racing apply and dismiss win", async () => {
+    const [a, d] = await Promise.all([
+      applyBatch(args),
+      dismissBatch({ conversationId: CONV, messageId: MSG }),
+    ]);
+    expect([a.ok, d.ok].filter(Boolean)).toHaveLength(1);
+    expect(invoke).toHaveBeenCalledTimes(a.ok ? 1 : 0);
+  });
+
+  it("lets a dismiss be retried when its outcome was not recorded", async () => {
+    const dismiss = { conversationId: CONV, messageId: MSG };
+    state.insertError = true;
+    expect((await dismissBatch(dismiss)).ok).toBe(false);
+    state.insertError = false;
+    expect((await dismissBatch(dismiss)).ok).toBe(true);
+    // Still dismissed: it can never be applied afterwards.
+    expect((await applyBatch(args)).ok).toBe(false);
     expect(invoke).not.toHaveBeenCalled();
   });
 });

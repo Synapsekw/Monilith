@@ -16,6 +16,7 @@ import { suggestImportMapping } from "@/lib/ai/import-mapping-actions";
 import { applyMappingSuggestions } from "@/lib/ai/import-mapping-schema";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
 
 /** How many verbatim sample values leave the workspace per column (F12 egress
  * cap). The server re-enforces this; mirrored here so the disclosure is honest. */
@@ -183,13 +184,12 @@ export function MapStep({
             >
               Header row
             </label>
-            <select
+            <Select
               id="import-header-row"
               value={
                 state.headerRow === null ? "none" : String(state.headerRow)
               }
               onChange={handleHeaderRowChange}
-              className="border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-8 w-fit rounded-lg border bg-transparent px-2.5 text-sm outline-none focus-visible:ring-3"
             >
               {HEADER_ROW_OPTIONS.map((i) => (
                 <option key={i} value={i}>
@@ -197,7 +197,7 @@ export function MapStep({
                 </option>
               ))}
               <option value="none">No header row</option>
-            </select>
+            </Select>
             <p className="text-muted-foreground text-xs">
               Changing the header row resets column edits for this sheet.
             </p>

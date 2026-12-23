@@ -9,6 +9,7 @@ function item(partial: Partial<MyWorkItem> & { itemId: string }): MyWorkItem {
     groupName: null,
     status: null,
     dueDate: null,
+    role: "owner",
     ...partial,
   };
 }
@@ -92,6 +93,28 @@ describe("bucketMyWork", () => {
     );
     expect(groups).toHaveLength(1);
     expect(groups[0].items.map((i) => i.itemName)).toEqual(["Apple", "Zebra"]);
+  });
+
+  it("keeps supported items out of the due buckets, in one group at the end", () => {
+    const groups = bucketMyWork(
+      [
+        item({ itemId: "s-none", itemName: "No date", role: "supporting" }),
+        item({ itemId: "mine", dueDate: null }),
+        item({
+          itemId: "s-late",
+          itemName: "Late",
+          role: "supporting",
+          dueDate: "2026-07-01",
+        }),
+      ],
+      today,
+    );
+    expect(groups.map((g) => [g.bucket, g.label])).toEqual([
+      ["none", "No date"],
+      ["supporting", "Supporting"],
+    ]);
+    // Dated first, undated last.
+    expect(groups[1].items.map((i) => i.itemId)).toEqual(["s-late", "s-none"]);
   });
 
   it("returns an empty array when there is nothing assigned", () => {

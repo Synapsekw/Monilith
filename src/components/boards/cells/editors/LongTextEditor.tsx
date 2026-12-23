@@ -272,7 +272,7 @@ export function LongTextEditor({
         align="start"
         sideOffset={4}
         aria-label={columnName ? `Edit ${columnName}` : "Edit text"}
-        className="flex w-[min(36rem,var(--radix-popover-content-available-width))] flex-col overflow-hidden p-0"
+        className="flex w-[min(36rem,var(--radix-popover-content-available-width))] flex-col overflow-y-auto p-0"
         onEscapeKeyDown={(e) => {
           // Handled here — rather than letting Radix's default dismiss run
           // and call onOpenChange(false) above — so the commit fires
@@ -301,7 +301,7 @@ export function LongTextEditor({
               onClick={() => setTab("write")}
               onKeyDown={handleTabKeyDown}
               className={cn(
-                "rounded-sm px-2 py-1 text-xs font-medium transition-colors",
+                "rounded-sm px-2 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-11",
                 tab === "write"
                   ? "bg-state-selected text-foreground"
                   : "text-muted-foreground hover:text-foreground",
@@ -320,7 +320,7 @@ export function LongTextEditor({
               onClick={() => setTab("preview")}
               onKeyDown={handleTabKeyDown}
               className={cn(
-                "rounded-sm px-2 py-1 text-xs font-medium transition-colors",
+                "rounded-sm px-2 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-11",
                 tab === "preview"
                   ? "bg-state-selected text-foreground"
                   : "text-muted-foreground hover:text-foreground",
@@ -366,7 +366,7 @@ export function LongTextEditor({
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t px-2 py-1.5">
-          <div className="flex items-center gap-0.5">
+          <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto">
             {TOOLBAR_ACTIONS.map(({ action, label, icon: Icon, shortcut }) => (
               <Tooltip key={action}>
                 <TooltipTrigger asChild>

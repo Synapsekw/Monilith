@@ -4,6 +4,12 @@ import { assistantDescriptors } from "./catalog";
 import { buildAssistantTools } from "./tools";
 import { unsupportedReason } from "./unsupported";
 
+// Who may change what is covered by write-access.test.ts and tools.test.ts.
+// Here the account may change everything, so every write reaches staging.
+vi.mock("./write-access", () => ({
+  checkWriteAccess: vi.fn(async () => ({ refusal: null, boardId: null })),
+}));
+
 afterEach(() => vi.restoreAllMocks());
 
 /** Every (tool, input) pair that is not a read. */
@@ -39,12 +45,7 @@ describe("staging conformance over the real catalog", () => {
     const staged: string[] = [];
     const tools = buildAssistantTools({
       ctx: { getClient: vi.fn(), actorId: "u-1" } as never,
-      // Any board lookup throws; staging must survive that.
-      client: {
-        from: () => {
-          throw new Error("no db in unit tests");
-        },
-      } as never,
+      client: {} as never,
       orgId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       stage: (c) => (staged.push(c.tool), true),
     });

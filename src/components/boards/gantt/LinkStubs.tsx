@@ -19,8 +19,8 @@ export type { ExternalLinkStub };
 const MAX_INLINE = 2;
 /** Widest a single chip can grow (its `max-w-36`). */
 const CHIP_MAX_W = 144;
-/** Width of the "+N" overflow chip. */
-const OVERFLOW_W = 32;
+/** Reserve the full touch target for the "+N" overflow chip. */
+const OVERFLOW_W = 44;
 /** `gap-1` between chips. */
 const CHIP_GAP = 4;
 
@@ -102,7 +102,7 @@ function StubChip({
         onTap(stub);
       }}
       className={cn(
-        "bg-surface text-muted-foreground hover:text-foreground hover:border-border-hover focus-visible:ring-ring text-2xs flex h-5 max-w-36 shrink-0 items-center gap-1 rounded-sm border px-1.5 font-mono transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:h-8",
+        "bg-surface text-muted-foreground hover:text-foreground hover:border-border-hover focus-visible:ring-ring text-2xs flex h-5 max-w-36 shrink-0 items-center gap-1 rounded-sm border px-1.5 font-mono transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center",
         stub.late && "border-destructive/40",
         className,
       )}
@@ -147,7 +147,7 @@ export function LinkStubs({
               type="button"
               aria-label={`Show all ${stubs.length} linked items`}
               onClick={(e) => e.stopPropagation()}
-              className="bg-surface text-muted-foreground hover:text-foreground hover:border-border-hover focus-visible:ring-ring text-2xs flex h-5 shrink-0 items-center rounded-sm border px-1.5 font-mono tabular-nums transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:h-8"
+              className="bg-surface text-muted-foreground hover:text-foreground hover:border-border-hover focus-visible:ring-ring text-2xs flex h-5 shrink-0 items-center rounded-sm border px-1.5 font-mono tabular-nums transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center"
             >
               +{stubs.length - MAX_INLINE}
             </button>
@@ -162,7 +162,7 @@ export function LinkStubs({
                   key={stub.dependencyId}
                   stub={stub}
                   onTap={onTap}
-                  className="h-7 max-w-none justify-start"
+                  className="h-7 max-w-none justify-start pointer-coarse:justify-start"
                 />
               ))}
             </div>

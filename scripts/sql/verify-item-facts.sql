@@ -100,6 +100,8 @@ begin
     (v_date, v_org, v_board, 'Due', 'date', 2, '{}'),
     (v_date2, v_org, v_board, 'Due 2', 'date', 4, '{}'),
     (v_people, v_org, v_board, 'Owner', 'people', 3, '{}');
+  -- Rows of one transaction share now(); make 'Due 2' the younger column.
+  update public.columns set created_at = now() + interval '1 second' where id = v_date2;
   insert into public.items (id, org_id, board_id, group_id, name, position, created_by) values
     (v_open, v_org, v_board, v_group, 'open', 1, v_user),
     (v_done, v_org, v_board, v_group, 'done', 2, v_user),
@@ -142,8 +144,8 @@ begin
      or exists (select 1 from public.item_facts where board_id = v_board_arch) then
     raise exception 'item on archived board must be absent'; end if;
 
-  -- Guess mode: LOWEST-position status (pos 1) and date (pos 2) columns.
-  -- (Both date columns are due-like, so position decides.)
+  -- Guess mode: LOWEST-position status (pos 1) and the due column.
+  -- (Both date columns are due-like, so the older one wins, not position.)
   -- Parity markers: src/lib/boards/work-guess.test.ts parses each
   -- `-- parity:` line and checks the next IF asserts the same outcome.
   -- parity: label "Working" => open

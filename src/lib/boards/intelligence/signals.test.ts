@@ -522,6 +522,22 @@ describe("computeSignals — overloaded", () => {
     expect(over[0].label).toBe("overloaded · Ben");
   });
 
+  it("counts the owner column only, never a supporter", () => {
+    const SUPPORT = "c-support";
+    const input = board({
+      columns: [column(SUPPORT, "people", "Support", 0), ...board().columns],
+      items: ["a", "b", "c", "d", "e", "f"].map((id) => item(id)),
+      cellValues: [
+        ...assign("a", "u2"),
+        ...assign("b", "u3"),
+        ...["a", "b", "c", "d", "e", "f"].map((id) =>
+          cell(id, SUPPORT, { userIds: ["u1"] }),
+        ),
+      ],
+    });
+    expect(ofKind(computeSignals(input, opts()), "overloaded")).toEqual([]);
+  });
+
   it("weights items by the effort column and excludes done items", () => {
     const input = board({
       items: [item("big"), item("s1"), item("s2"), item("t1"), item("done")],

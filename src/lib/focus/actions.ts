@@ -5,7 +5,11 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/auth/session";
 import { fail, type ActionResult } from "@/lib/actions/result";
-import { markItemDoneCore, setItemDueDateCore } from "./row-actions-core";
+import {
+  markItemDoneCore,
+  setItemDueDateCore,
+  type CellUndo,
+} from "./row-actions-core";
 
 const doneSchema = z.object({ itemId: z.uuid() });
 const dueSchema = z.object({
@@ -25,7 +29,7 @@ const dueSchema = z.object({
 /** Mark a Today row done (Server Action). */
 export async function markFocusItemDone(input: {
   itemId: string;
-}): Promise<ActionResult<{ optionLabel: string }>> {
+}): Promise<ActionResult<{ optionLabel: string; undo: CellUndo }>> {
   const parsed = doneSchema.safeParse(input);
   if (!parsed.success)
     return fail(parsed.error.issues[0]?.message ?? "Invalid");
@@ -41,7 +45,7 @@ export async function markFocusItemDone(input: {
 export async function setFocusItemDueDate(input: {
   itemId: string;
   dueDate: string;
-}): Promise<ActionResult<{ dueDate: string }>> {
+}): Promise<ActionResult<{ dueDate: string | null; undo: CellUndo }>> {
   const parsed = dueSchema.safeParse(input);
   if (!parsed.success)
     return fail(parsed.error.issues[0]?.message ?? "Invalid");

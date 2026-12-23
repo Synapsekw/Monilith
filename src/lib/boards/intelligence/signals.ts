@@ -251,8 +251,9 @@ function numberOf(v: unknown): number | null {
  * OVERLOAD_RATIO × median, highest load first (the strip keeps the first).
  */
 function overloadedSignals(ctx: Ctx): Signal[] {
-  const peopleCols = ctx.input.columns.filter((c) => c.kind === "people");
-  if (peopleCols.length === 0) return [];
+  // Owners only, like Workload: supporting an item is not carrying it.
+  const ownerCol = ctx.rule.ownerColumn;
+  if (!ownerCol) return [];
   const effortCol =
     ctx.input.columns.find(
       (c) => c.kind === "numbers" && EFFORT_COLUMN_NAME.test(c.name),
@@ -265,17 +266,15 @@ function overloadedSignals(ctx: Ctx): Signal[] {
       ? (numberOf(ctx.cellMap.get(cellKey(it.id, effortCol.id))) ?? 1)
       : 1;
     const assignees = new Set<string>();
-    for (const col of peopleCols) {
-      const v = ctx.cellMap.get(cellKey(it.id, col.id));
-      const ids =
-        typeof v === "object" && v !== null
-          ? (v as { userIds?: unknown }).userIds
-          : undefined;
-      if (!Array.isArray(ids)) continue;
-      for (const id of ids)
-        if (typeof id === "string" && !ctx.opts.monoIds?.has(id))
-          assignees.add(id);
-    }
+    const v = ctx.cellMap.get(cellKey(it.id, ownerCol.id));
+    const ids =
+      typeof v === "object" && v !== null
+        ? (v as { userIds?: unknown }).userIds
+        : undefined;
+    if (!Array.isArray(ids)) continue;
+    for (const id of ids)
+      if (typeof id === "string" && !ctx.opts.monoIds?.has(id))
+        assignees.add(id);
     for (const uid of assignees) {
       const entry = load.get(uid) ?? { total: 0, itemIds: [] };
       entry.total += weight;

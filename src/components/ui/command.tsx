@@ -50,7 +50,7 @@ function CommandDialog({
     <Dialog {...props}>
       <DialogContent
         className={cn(
-          "top-1/3 translate-y-0 overflow-hidden rounded-lg! p-0",
+          "pointer-fine:top-1/3 pointer-fine:translate-y-0 overflow-y-auto rounded-lg! p-0",
           className
         )}
         showCloseButton={showCloseButton}
@@ -75,7 +75,7 @@ function CommandInput({
         <CommandPrimitive.Input
           data-slot="command-input"
           className={cn(
-            "w-full text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
+            "w-full text-sm outline-hidden pointer-coarse:min-h-11 disabled:cursor-not-allowed disabled:opacity-50",
             className
           )}
           {...props}

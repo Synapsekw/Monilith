@@ -2,6 +2,8 @@ import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import * as z from "zod";
 import { getBoardPayload } from "@/lib/boards/queries";
+import { boardEditRefusal } from "@/lib/boards/edit-access";
+import { createClient } from "@/lib/supabase/server";
 import { listVisibleOrgMembers } from "@/lib/org/visible-roster";
 import { proposedActionSchema, type ValidatedAction } from "./schema";
 import {
@@ -133,6 +135,12 @@ export function createWriteToolExecutor(ctx: {
 }) {
   const collected: ValidatedAction[] = [];
 
+  /** Nobody is offered a change to a board they can only view. Asked again
+   *  when the change is applied (`executeAction`). */
+  async function editRefusal(boardId: string): Promise<string | null> {
+    return boardEditRefusal(await createClient(), boardId);
+  }
+
   async function listMembers(input: unknown): Promise<{ content: string }> {
     const parsed = z.object({ board_id: z.string() }).safeParse(input);
     if (!parsed.success) return err("invalid tool input");
@@ -165,6 +173,8 @@ export function createWriteToolExecutor(ctx: {
           return err(parsed.error.issues[0]?.message ?? "invalid");
         const payload = await getBoardPayload(a.data.board_id);
         if (!payload) return err("board not found");
+        const refusal = await editRefusal(a.data.board_id);
+        if (refusal) return err(refusal);
         const r = resolveCreateItem(
           payload,
           await membersFor(ctx.orgId),
@@ -197,6 +207,8 @@ export function createWriteToolExecutor(ctx: {
           return err(parsed.error.issues[0]?.message ?? "invalid");
         const payload = await getBoardPayload(a.data.board_id);
         if (!payload) return err("board not found");
+        const refusal = await editRefusal(a.data.board_id);
+        if (refusal) return err(refusal);
         const r = resolveSetItemFields(
           payload,
           await membersFor(ctx.orgId),
@@ -220,6 +232,8 @@ export function createWriteToolExecutor(ctx: {
         if (!a.success) return err("invalid tool input");
         const payload = await getBoardPayload(a.data.board_id);
         if (!payload) return err("board not found");
+        const refusal = await editRefusal(a.data.board_id);
+        if (refusal) return err(refusal);
         const r = resolveCreateGroup(payload, {
           kind: "create_group",
           boardId: a.data.board_id,
@@ -248,6 +262,8 @@ export function createWriteToolExecutor(ctx: {
           return err(parsed.error.issues[0]?.message ?? "invalid");
         const payload = await getBoardPayload(a.data.board_id);
         if (!payload) return err("board not found");
+        const refusal = await editRefusal(a.data.board_id);
+        if (refusal) return err(refusal);
         // No `members` argument — a move touches no people column.
         const r = resolveMoveItem(
           payload,

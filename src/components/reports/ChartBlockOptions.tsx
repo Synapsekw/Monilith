@@ -2,9 +2,9 @@
 import type { Column } from "@/lib/boards/queries";
 import type { ChartBlockOptions } from "@/lib/reports/config";
 import { isChartableColumn } from "@/lib/reports/chart-data";
-import { selectClass } from "@/components/boards/automations/builder-utils";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 
 const VARIANTS = [
   { value: "donut", label: "Donut" },
@@ -42,9 +42,9 @@ export function ChartBlockOptionsEditor({
     <div className="flex flex-col gap-3">
       <label className="text-sm">
         Chart source
-        <select
+        <Select
           aria-label="Chart source"
-          className={selectClass}
+          className="mt-1 w-full"
           value={sourceValue}
           onChange={(e) => pickSource(e.target.value)}
         >
@@ -55,14 +55,14 @@ export function ChartBlockOptionsEditor({
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
 
       <label className="text-sm">
         Chart style
-        <select
+        <Select
           aria-label="Chart style"
-          className={selectClass}
+          className="mt-1 w-full"
           value={options.variant}
           onChange={(e) =>
             onChange({
@@ -76,14 +76,14 @@ export function ChartBlockOptionsEditor({
               {v.label}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
 
       <label className="text-sm">
         Max categories
-        <select
+        <Select
           aria-label="Max categories"
-          className={selectClass}
+          className="mt-1 w-full"
           value={String(options.maxCategories)}
           onChange={(e) =>
             onChange({ ...options, maxCategories: Number(e.target.value) })
@@ -94,7 +94,7 @@ export function ChartBlockOptionsEditor({
               {n}
             </option>
           ))}
-        </select>
+        </Select>
         <span className="text-muted-foreground mt-1 block text-xs">
           Extra categories fold into a neutral “Other”.
         </span>

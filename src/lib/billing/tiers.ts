@@ -57,7 +57,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
       "No seat minimum — pay for the seats you use",
     ],
     highlight: false,
-    ctaLabel: "Start free trial",
+    ctaLabel: "Request access",
     ctaHref: "/signup",
   },
   {
@@ -75,7 +75,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
       `${CREDITS_PER_SEAT} AI credits per seat per month, pooled org-wide`,
     ],
     highlight: true,
-    ctaLabel: "Start free trial",
+    ctaLabel: "Request access",
     ctaHref: "/signup",
   },
   {

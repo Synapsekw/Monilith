@@ -38,12 +38,12 @@ export function Pager({
     return s ? `${basePath}?${s}` : basePath;
   };
 
-  const linkCls = "rounded-md border px-3 py-1.5";
-  const disabledCls =
-    "cursor-not-allowed rounded-md border px-3 py-1.5 opacity-40";
+  const linkCls =
+    "inline-flex items-center rounded-md border px-3 py-1.5 pointer-coarse:min-h-11";
+  const disabledCls = `${linkCls} cursor-not-allowed opacity-40`;
 
   return (
-    <div className="text-muted-foreground flex items-center justify-end gap-2 text-sm">
+    <div className="text-muted-foreground flex flex-wrap items-center justify-end gap-2 text-sm">
       <span className="mr-2 text-xs">
         Page {page + 1}
         {known ? ` of ${lastPage! + 1}` : null}

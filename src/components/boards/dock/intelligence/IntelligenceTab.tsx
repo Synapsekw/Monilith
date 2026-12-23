@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Kicker } from "@/components/ui/kicker";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,6 +9,9 @@ import {
   ruleDraftFor,
   type RuleBoardMeta,
 } from "@/lib/ai/board-intelligence/rule-draft";
+import type { BoardCache } from "@/lib/boards/cache";
+import { boardKey } from "@/lib/boards/use-board-cache";
+import { resolveWorkRule } from "@/lib/boards/work-guess";
 import { useBoardIntelligenceStore } from "@/stores/board-intelligence";
 import { AskComposer } from "./AskComposer";
 import { BriefBlock } from "./BriefBlock";
@@ -70,6 +74,20 @@ export function IntelligenceTab({
   onOpenInChat?: (pair: QaPair) => void | Promise<void>;
 }) {
   const requestRule = useBoardIntelligenceStore((s) => s.requestRule);
+  const queryClient = useContext(QueryClientContext);
+  /** `ruleMeta` with the owner and due columns as they are now: Work tracking
+   *  saves into the board cache, not into the page's props. */
+  const currentMeta = (): RuleBoardMeta => {
+    const cache = queryClient?.getQueryData<BoardCache>(boardKey(boardId));
+    if (!cache) return ruleMeta;
+    const rule = resolveWorkRule(cache.columns, cache.board);
+    return {
+      ...ruleMeta,
+      columns: cache.columns,
+      dueColumnId: rule.dueColumn?.id ?? null,
+      ownerColumnId: rule.ownerColumn?.id ?? null,
+    };
+  };
   const {
     run,
     running,
@@ -171,9 +189,10 @@ export function IntelligenceTab({
                   // The draft is also the ANSWER to "should this card offer
                   // the button" — asking the mapper is the whole check
                   // (spec §2.2).
-                  const draft = s.actions[0]
-                    ? ruleDraftFor(s.actions[0], ruleMeta)
-                    : null;
+                  const draftNow = () =>
+                    s.actions[0]
+                      ? ruleDraftFor(s.actions[0], currentMeta())
+                      : null;
                   return (
                     <SuggestionCard
                       key={s.id}
@@ -183,7 +202,12 @@ export function IntelligenceTab({
                       onApply={(i) => void apply(s.id, i)}
                       onDismiss={() => void dismiss(s.id)}
                       onAlwaysDoThis={
-                        draft ? () => requestRule(boardId, draft) : undefined
+                        draftNow()
+                          ? () => {
+                              const draft = draftNow();
+                              if (draft) requestRule(boardId, draft);
+                            }
+                          : undefined
                       }
                     />
                   );

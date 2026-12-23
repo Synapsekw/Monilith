@@ -226,6 +226,10 @@ so component code never reads it — keep using `bg-content-surface`, `bg-surfac
 - Body/table text is `text-sm`/`text-xs`; board table rows are dense: 28px (sub-items 26px) on
   fine pointers and 44px on coarse pointers. Read the height from `useRowHeight()`
   (`src/components/boards/table/use-row-height.ts`), never a bare constant.
+- Dates and numbers use Inter with `tabular-nums`, not mono. Mono is for kickers, meta-chip
+  labels and keyboard hints. A date drops its year only when it is the current one.
+- `text-cell` and `text-group` are custom sizes that `tailwind-merge` does not know: put them
+  outside `cn()`, or a colour utility next to them is dropped.
 
 ## Signature interactions
 
@@ -303,6 +307,14 @@ chip radius.
   `src/components/command-palette.tsx` (⌘K), `src/components/theme-toggle.tsx`.
 - **Keystone text primitives:** `src/components/ui/kicker.tsx` (`<Kicker>`),
   `src/components/ui/meta-chip.tsx` (`<MetaChip>` — mono `LABEL value` pairs).
+- **Page frame:** `PAGE_CLASS` (reading pages: `max-w-6xl`, one gutter, `gap-6`) and
+  `PAGE_GUTTER` (canvases such as a board, the time card or workload) from
+  `src/components/ui/page-shell.ts`. A route's `loading.tsx` uses the same constant.
+- **Choosing a value:** `<Select>` (`src/components/ui/select.tsx`), the one dropdown for form
+  values. It is a styled native `<select>`; never write a bare one. Menus of actions stay
+  `DropdownMenu`.
+- **Public pages:** `PublicHeader` / `PublicLogo` (`src/components/brand/public-header.tsx`).
+  Sign-up wording comes from `src/lib/billing/access-copy.ts`.
 - **Pills/chips:** `src/components/ui/status-pill.tsx` (`<StatusPill>`, `StatusColor`,
   `statusToneClasses`), `src/components/ui/color-chip.tsx` (`<ColorChip>`).
 - **Boards:** `src/components/boards/BoardTable.tsx` (virtualized table),
@@ -312,13 +324,17 @@ chip radius.
   Person, Date, Number, …), inline editors in `src/components/boards/cells/editors/`,
   specialty cells (`FilesCell`, `RelationCell`, `MirrorCell`, `TimeTrackingCell`) alongside.
 - **Item panel:** `src/components/boards/item-panel/ItemPanel.tsx` (+ Updates/Files/Activity
-  tabs, `MentionTextarea`).
+  tabs, `MentionTextarea`). `ItemSummary` shows status, owner, due date and priority above the
+  tabs, using the columns Work tracking resolves.
+- **People in a cell:** up to four avatars side by side, never overlapping (initials must stay
+  readable); five or more show three and a `+N` chip.
 - **Mascot:** `src/components/brand/mono.tsx` (`<Mono mood="idle"|"happy">`) — empty states
   and the Ask page only; never in tables, toolbars or dialogs.
 - **Delight:** `src/components/ui/done-burst.tsx` (`fireDoneBurst`, `celebrateStatusEdit`) and
   the `animate-pill-pop` utility — gated by the user's "Celebrate completed items" preference
   (`<html data-celebrate>`) and by reduced motion.
-- **Support:** `src/components/ui/empty-state.tsx` (optional `mascot` / `title` / `actions`), `skeleton.tsx`, `drag-handle.tsx`,
+- **Support:** `src/components/ui/empty-state.tsx` (optional `mascot` / `title` / `actions`), `skeleton.tsx`
+  (`<SkeletonRows label>` for a loading list, instead of the word "Loading"), `drag-handle.tsx`,
   `reveal-on-hover.tsx`, `src/components/ui/chart.tsx` (dashboards).
 
 Each new primitive: one clear purpose, typed props, no cross-org data assumptions (data is

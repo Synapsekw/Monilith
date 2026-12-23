@@ -210,9 +210,9 @@ describe("NotificationsList", () => {
 
   it("empty state uses the standardized EmptyState", () => {
     render(<NotificationsList notifications={[]} onOpen={() => {}} />);
-    const empty = screen.getByText(/no notifications/i);
-    expect(empty.className).toContain("py-8");
-    expect(empty.className).toContain("text-muted-foreground");
+    expect(screen.getByText("You're all caught up")).toBeInTheDocument();
+    const empty = screen.getByText(/no notifications/i).closest(".py-8");
+    expect(empty).toHaveClass("text-muted-foreground");
   });
 
   it("rows keep the dot slot when read so text aligns", () => {

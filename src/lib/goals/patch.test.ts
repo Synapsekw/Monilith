@@ -1,33 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { goalNode } from "./fixtures";
 import { applyGoalPatch } from "./patch";
 import type { GoalNode } from "./types";
 import type { Tables } from "@/types/database.types";
 
-function node(over: Partial<GoalNode>): GoalNode {
-  return {
-    id: "g1",
-    parentGoalId: null,
-    name: "Goal",
-    description: null,
-    ownerId: "u1",
-    workspaceId: null,
-    progressMode: "manual_percent",
-    status: "on_track",
-    startValue: null,
-    currentValue: null,
-    targetValue: null,
-    unit: null,
-    percent: 20,
-    startDate: null,
-    dueDate: null,
-    position: 0,
-    children: [],
-    progress: 0.2,
-    autoHealth: null,
-    owner: null,
-    ...over,
-  };
-}
+const node = (over: Partial<GoalNode>): GoalNode =>
+  goalNode({ percent: 20, progress: 0.2, ...over });
 function row(over: Partial<Tables<"goals">>): Tables<"goals"> {
   return {
     id: "g1",

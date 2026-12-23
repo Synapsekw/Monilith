@@ -35,13 +35,16 @@ export function AttachmentRow({
   );
 
   return (
-    <div className="group hover:bg-state-hover flex items-center gap-3 rounded-md px-2 py-1.5 text-sm">
+    <div className="group hover:bg-state-hover flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 text-sm">
       <FileTypeChip
         fileName={attachment.file_name}
         mimeType={attachment.mime_type}
         size="md"
       />
-      <span className="min-w-0 flex-1 truncate" title={attachment.file_name}>
+      <span
+        className="min-w-0 flex-[1_1_6rem] truncate"
+        title={attachment.file_name}
+      >
         {attachment.file_name}
       </span>
       <span className="text-muted-foreground w-20 shrink-0 text-right text-xs">
@@ -50,7 +53,7 @@ export function AttachmentRow({
       <span className="text-muted-foreground w-28 shrink-0 truncate text-xs">
         {uploader}
       </span>
-      <RevealOnHover className="flex shrink-0 items-center gap-2">
+      <RevealOnHover className="ml-auto flex shrink-0 items-center gap-2">
         {canPreview && (
           <Button
             variant="ghost"

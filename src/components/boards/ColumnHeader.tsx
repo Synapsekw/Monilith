@@ -27,13 +27,8 @@ import {
 import { Input } from "@/components/ui/input";
 import type { CacheColumn } from "@/lib/boards/cache";
 import { COLUMN_KIND_META } from "@/lib/boards/column-kinds";
-import { clampDragWidth } from "@/lib/boards/name-column-width";
-import { useRafThrottle } from "@/lib/hooks/use-raf-callback";
+import { ColumnResizeHandle } from "./table/NameResizeHandle";
 import { cn } from "@/lib/utils";
-
-const MIN = 80;
-const MAX = 1200;
-const DRAG_THRESHOLD = 3;
 
 /**
  * Drag/reorder wiring passed down by the owning sortable wrapper (the header
@@ -57,6 +52,8 @@ export function ColumnHeader({
   onDelete,
   onResize,
   onResizeEnd,
+  onResizeCancel,
+  minWidth,
   onEditOptions,
   onEditCurrency,
   onSmartFill,
@@ -69,6 +66,8 @@ export function ColumnHeader({
   onRename: (name: string) => void;
   onDelete: () => void;
   onResize: (width: number) => void; // live, each drag move (updates liveWidths)
+  onResizeCancel?: () => void;
+  minWidth?: number;
   onResizeEnd: (width: number) => void; // on release (persists via resizeColumn)
   onEditOptions?: () => void; // open the option editor (status/dropdown only)
   onEditCurrency?: () => void; // open the currency picker (currency kind only)
@@ -84,46 +83,10 @@ export function ColumnHeader({
   const [confirming, setConfirming] = useState(false);
   const [draft, setDraft] = useState(column.name);
 
-  // Coalesce per-pixel live-width updates to one per frame (every group and
-  // visible row re-renders on each one) — same hook as NameResizeHandle.
-  const [throttledResize, cancelThrottledResize] = useRafThrottle(onResize);
-
   function commitRename() {
     const v = draft.trim();
     if (v && v !== column.name) onRename(v);
     setEditing(false);
-  }
-
-  function onPointerDown(e: React.PointerEvent) {
-    e.preventDefault();
-    const startX = e.clientX;
-    const startW = width;
-    let last = width;
-    let moved = false;
-    const move = (ev: PointerEvent) => {
-      // A few px of jitter during a click (or either press of a double-click)
-      // is not a drag: it must not persist a width and pin the column.
-      if (!moved && Math.abs(ev.clientX - startX) < DRAG_THRESHOLD) return;
-      last = clampDragWidth(startW + (ev.clientX - startX), MIN, MAX);
-      moved = true;
-      throttledResize(last); // live, at most once per animation frame
-    };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      // The last move may still be waiting on its frame: drop it.
-      cancelThrottledResize();
-      // A press without a move is not a resize. Persisting here would pin an
-      // auto-fitted column at whatever width it happened to have (and an
-      // auto-fit width under 80px would be rejected by the server), and each
-      // press of a double-click would save a width just before the
-      // double-click clears it.
-      if (!moved) return;
-      onResize(last); // apply the final width synchronously
-      onResizeEnd(last); // persist it
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
   }
 
   return (
@@ -133,9 +96,10 @@ export function ColumnHeader({
       className={cn(
         // px-6 = the 24px HEADER_CHROME reserves on each side of the label
         // (fit-column-width.ts): 4px inset + 16px control + 4px gap. The grip
-        // and menu are absolutely pinned inside it, so the label is centered
-        // on the column. Coarse pointers keep the in-flow grip, label, menu.
-        "group/col relative flex h-full min-w-0 items-center justify-center px-6 pointer-coarse:justify-start pointer-coarse:gap-1 pointer-coarse:px-2",
+        // and menu are absolutely pinned inside it and only show on hover or
+        // focus, so at rest a narrow column gives that room to its name. Both
+        // sides change together: the label stays centered and does not move. Coarse pointers keep the in-flow grip, label, menu.
+        "group/col relative flex h-full min-w-0 items-center justify-center px-1.5 group-hover/col:px-6 focus-within:px-6 pointer-coarse:justify-start pointer-coarse:gap-1 pointer-coarse:px-6",
         reorder?.isDragging && "bg-surface shadow-drag z-auto",
       )}
     >
@@ -160,13 +124,14 @@ export function ColumnHeader({
               aria-label={`Reorder ${column.name} column`}
               {...reorder.handleAttributes}
               {...(reorder.handleListeners ?? {})}
-              className="text-muted-foreground hover:text-foreground absolute top-1/2 left-0.5 grid h-6 w-4 -translate-y-1/2 cursor-grab touch-none place-items-center rounded opacity-0 transition-opacity group-hover/col:opacity-100 active:cursor-grabbing pointer-coarse:static pointer-coarse:size-11 pointer-coarse:translate-y-0 pointer-coarse:opacity-100"
+              className="text-muted-foreground hover:text-foreground absolute top-1/2 left-0.5 grid h-6 w-4 -translate-y-1/2 cursor-grab touch-none place-items-center rounded opacity-0 transition-opacity group-hover/col:opacity-100 active:cursor-grabbing pointer-coarse:static pointer-coarse:size-11 pointer-coarse:shrink-0 pointer-coarse:translate-y-0 pointer-coarse:opacity-100"
             >
               <GripVertical className="size-3.5" />
             </button>
           )}
           <Kicker
             size="xs"
+            title={column.name}
             className="min-w-0 truncate text-center opacity-[0.74] transition-opacity group-hover/col:opacity-100"
           >
             {column.name}
@@ -176,7 +141,7 @@ export function ColumnHeader({
               <DropdownMenuTrigger asChild>
                 <button
                   aria-label={`${column.name} column menu`}
-                  className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 grid -translate-y-1/2 place-items-center opacity-0 transition-opacity group-hover/col:opacity-100 pointer-coarse:static pointer-coarse:ml-auto pointer-coarse:size-11 pointer-coarse:translate-y-0 pointer-coarse:opacity-100"
+                  className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 grid -translate-y-1/2 place-items-center opacity-0 transition-opacity group-hover/col:opacity-100 pointer-coarse:static pointer-coarse:ml-auto pointer-coarse:size-11 pointer-coarse:shrink-0 pointer-coarse:translate-y-0 pointer-coarse:opacity-100"
                 >
                   <MoreHorizontal className="size-4" />
                 </button>
@@ -198,6 +163,11 @@ export function ColumnHeader({
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                   </>
+                )}
+                {onAutoFit && (
+                  <DropdownMenuItem onSelect={() => onAutoFit()}>
+                    Auto-fit column
+                  </DropdownMenuItem>
                 )}
                 {COLUMN_KIND_META[column.kind]?.hasOptions && onEditOptions && (
                   <DropdownMenuItem onSelect={() => onEditOptions()}>
@@ -234,20 +204,14 @@ export function ColumnHeader({
         </>
       )}
 
-      {/* Resize handle on the right edge. The visible feedback is a 4px line
-          (the `before:` pseudo, hidden until hover on fine pointers). On a
-          coarse pointer the *hit area* grows to a 44px-wide band centred on the
-          edge (`-right-5` = -1.25rem so 44px straddles the 4px line) while the
-          visible line stays 4px; `touch-none` keeps a resize drag from
-          scrolling the table. */}
-      <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-label={`Resize ${column.name}`}
-        onPointerDown={onPointerDown}
-        onDoubleClick={onAutoFit}
-        title="Drag to resize. Double-click to fit the content."
-        className="hover:before:bg-primary/40 absolute top-0 right-0 h-full w-1 cursor-col-resize touch-none before:absolute before:inset-y-0 before:right-0 before:w-1 before:bg-transparent pointer-coarse:-right-5 pointer-coarse:w-11"
+      <ColumnResizeHandle
+        width={width}
+        min={minWidth}
+        onResize={onResize}
+        onResizeEnd={onResizeEnd}
+        onResizeCancel={onResizeCancel}
+        onAutoFit={onAutoFit}
+        label={`Resize ${column.name}`}
       />
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>

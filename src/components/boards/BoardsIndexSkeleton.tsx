@@ -1,11 +1,10 @@
+import { BOARD_GRID_CLASS } from "@/components/boards/BoardGallery";
+import { PAGE_CLASS } from "@/components/ui/page-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
- * Loading state for the `/boards` index. Mirrors BoardsIndex's centered column
- * (`mx-auto max-w-3xl gap-6 p-6`): page heading + hint, a bordered board-link
- * list (rows are `px-3 py-2` with a `text-sm` line → `h-4` bars), and the
- * collapsed "Archived boards" section header (two `size-4` icons + label +
- * trailing count). Static — 0 data fetch.
+ * Loading state for the `/boards` index: heading and description, the card
+ * grid, and the collapsed "Archived boards" row. Static — 0 data fetch.
  */
 export function BoardsIndexSkeleton() {
   return (
@@ -13,32 +12,32 @@ export function BoardsIndexSkeleton() {
       role="status"
       aria-busy="true"
       aria-label="Loading boards"
-      className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6"
+      className={PAGE_CLASS}
     >
       <div data-testid="skeleton-header" className="flex flex-col gap-1">
         <Skeleton className="h-5 w-20" />
-        <Skeleton className="mt-1 h-3 w-72" />
+        <Skeleton className="mt-1 h-3 w-72 max-w-full" />
       </div>
 
-      <section className="bg-surface rounded-md border">
-        <ul>
-          {Array.from({ length: 5 }).map((_, i) => (
-            <li
-              key={i}
-              data-testid="board-row-skeleton"
-              className={i > 0 ? "border-t" : undefined}
-            >
-              <div className="flex items-center px-3 py-2">
-                <Skeleton className="h-4 w-44" />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className={BOARD_GRID_CLASS}>
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div
+            key={i}
+            data-testid="board-card-skeleton"
+            className="bg-surface flex min-h-32 flex-col justify-between rounded-lg border p-4"
+          >
+            <Skeleton className="h-4 w-40" />
+            <div className="flex flex-col gap-2.5">
+              <Skeleton className="h-1.5 w-full" />
+              <Skeleton className="h-4 w-24" />
+            </div>
+          </div>
+        ))}
+      </div>
 
       <section
         data-testid="archived-section-skeleton"
-        className="bg-surface rounded-md border"
+        className="bg-surface rounded-lg border"
       >
         <div className="flex items-center gap-2 px-3 py-2">
           <Skeleton className="size-4 shrink-0" />

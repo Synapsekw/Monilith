@@ -14,10 +14,12 @@ export interface RowOwner {
 /** A flat goal as loaded from the DB, camelCased for the client. */
 export interface GoalRow {
   id: string;
+  orgId: string;
   parentGoalId: string | null;
   name: string;
   description: string | null;
   ownerId: string;
+  createdBy: string | null;
   workspaceId: string | null;
   progressMode: GoalProgressMode;
   status: GoalStatus;
@@ -29,6 +31,13 @@ export interface GoalRow {
   startDate: string | null;
   dueDate: string | null;
   position: number;
+}
+
+/** A board a goal can count, with the organization it belongs to. */
+export interface GoalBoard {
+  id: string;
+  name: string;
+  orgId: string;
 }
 
 /** Raw per-board aggregate row from goals_rollup(). */
@@ -45,4 +54,6 @@ export interface GoalNode extends GoalRow {
   progress: number | null;
   autoHealth: GoalHealth | null;
   owner: RowOwner | null;
+  /** Done and total per linked board (auto_boards goals only). */
+  boardCounts?: { boardId: string; total: number; done: number }[];
 }

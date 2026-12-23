@@ -6,9 +6,11 @@ import type { StagedCall } from "./staged";
 import {
   buildAssistantTools,
   MONO_NO_BOARDS_ERROR,
+  MONO_NO_PLANNING_ERROR,
   ORG_MISMATCH_ERROR,
   STAGE_INVALID_ERROR,
 } from "./tools";
+import { VIEW_ONLY_ERROR } from "./write-access";
 
 function descriptor(over: Partial<ToolDescriptor>): ToolDescriptor {
   return {
@@ -30,7 +32,8 @@ const ORG = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const OTHER_ORG = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const client = {} as never;
+// Only guest creates ask it anything in these tests: nobody here is a guest.
+const client = { rpc: async () => ({ data: false, error: null }) } as never;
 
 describe("buildAssistantTools", () => {
   it("runs a read tool and returns its text", async () => {
@@ -76,10 +79,10 @@ describe("buildAssistantTools", () => {
     expect(staged[0]!.summary.length).toBeGreaterThan(0);
   });
 
-  it("refuses a goal create without invoking or staging", async () => {
-    const goal = descriptor({
-      name: "manage_goal",
-      capability: { create: "goal.write" } as never,
+  it("refuses an unsupported create without invoking or staging", async () => {
+    const dashboard = descriptor({
+      name: "manage_dashboard",
+      capability: { create: "board.structure" },
     });
     const stage = vi.fn(() => true);
     const tools = buildAssistantTools({
@@ -87,16 +90,17 @@ describe("buildAssistantTools", () => {
       client,
       orgId: ORG,
       stage,
-      descriptors: [goal],
+      descriptors: [dashboard],
     });
-    const out = await executeAgentTool(tools, "manage_goal", {
+    const out = await executeAgentTool(tools, "manage_dashboard", {
       action: "create",
+      workspaceId: "w-1",
     });
     expect(out).toEqual({
       error:
-        "Creating goals from the assistant isn't available yet. Create it from the Goals page.",
+        "Leave out the workspace: a dashboard is created in the current organisation's workspace.",
     });
-    expect(goal.invoke).not.toHaveBeenCalled();
+    expect(dashboard.invoke).not.toHaveBeenCalled();
     expect(stage).not.toHaveBeenCalled();
   });
 
@@ -128,6 +132,39 @@ describe("buildAssistantTools", () => {
     expect(staged).toHaveLength(1);
     expect(manage.invoke).not.toHaveBeenCalled();
   });
+
+  // Apply runs as the Mono, so it would own the row and an ordinary member
+  // could not edit what they had just confirmed.
+  it.each(["manage_goal", "manage_portfolio"])(
+    "refuses a %s create on a Mono turn, but stages it on the user's own",
+    async (name) => {
+      const manage = descriptor({
+        name,
+        capability: { create: "board.structure", update: "board.structure" },
+      });
+      const staged: StagedCall[] = [];
+      const build = (actingAsMono: boolean) =>
+        buildAssistantTools({
+          ctx,
+          client,
+          orgId: ORG,
+          stage: (c) => (staged.push(c), true),
+          descriptors: [manage],
+          actingAsMono,
+        });
+      const create = { action: "create", name: "X" };
+      expect(await executeAgentTool(build(true), name, create)).toEqual({
+        error: MONO_NO_PLANNING_ERROR,
+      });
+      expect(staged).toHaveLength(0);
+      expect(
+        await executeAgentTool(build(true), name, { action: "update" }),
+      ).toMatchObject({ staged: true });
+      expect(await executeAgentTool(build(false), name, create)).toMatchObject({
+        staged: true,
+      });
+    },
+  );
 
   it("marks a board.destroy action as destructive", async () => {
     const manage = descriptor({
@@ -293,7 +330,8 @@ describe("buildAssistantTools · staged call validation", () => {
     const stage = vi.fn(() => true);
     const tools = buildAssistantTools({
       ctx,
-      client,
+      // May edit, so the call gets as far as the shape check.
+      client: { rpc: async () => ({ data: true, error: null }) } as never,
       orgId: ORG,
       stage,
       descriptors: [write],
@@ -398,5 +436,54 @@ describe("buildAssistantTools · pinned to the active org", () => {
     });
     await executeAgentTool(tools, "read_it", { id: "x" });
     expect(read.invoke).toHaveBeenCalledWith(ctx, { id: "x" });
+  });
+});
+
+describe("buildAssistantTools · view-only access", () => {
+  const BOARD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const build = (canEdit: boolean, d: ToolDescriptor) => {
+    const staged: StagedCall[] = [];
+    const rpc = vi.fn(async () => ({ data: canEdit, error: null }));
+    const tools = buildAssistantTools({
+      ctx,
+      client: { rpc } as never,
+      orgId: ORG,
+      stage: (c) => (staged.push(c), true),
+      descriptors: [d],
+    });
+    return { tools, staged, rpc };
+  };
+  const group = () =>
+    descriptor({
+      name: "manage_group",
+      capability: "board.structure",
+      scope: "boardId",
+      inputSchema: { boardId: z.string() },
+    });
+
+  it("never stages a change to a board the person can only view", async () => {
+    const { tools, staged, rpc } = build(false, group());
+    expect(
+      await executeAgentTool(tools, "manage_group", { boardId: BOARD }),
+    ).toEqual({ error: VIEW_ONLY_ERROR });
+    expect(rpc).toHaveBeenCalledWith("can_edit_board", { p_board_id: BOARD });
+    expect(staged).toHaveLength(0);
+  });
+
+  it("stages it for someone who can edit", async () => {
+    const { tools, staged } = build(true, group());
+    await executeAgentTool(tools, "manage_group", { boardId: BOARD });
+    expect(staged[0]).toMatchObject({ boardId: BOARD });
+  });
+
+  it("still lets a viewer read", async () => {
+    const { tools, rpc } = build(
+      false,
+      descriptor({ name: "get_board", scope: "boardId" }),
+    );
+    expect(await executeAgentTool(tools, "get_board", { boardId: BOARD })).toBe(
+      "ok",
+    );
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

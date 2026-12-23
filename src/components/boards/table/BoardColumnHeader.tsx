@@ -19,6 +19,7 @@ import { Kicker } from "@/components/ui/kicker";
 import { AddColumnMenu } from "@/components/boards/AddColumnMenu";
 import { cn } from "@/lib/utils";
 import { CreatedHeaderCell } from "./CreatedHeaderCell";
+import { NAME_COL_MIN } from "@/lib/boards/name-column-width";
 import { NameResizeHandle } from "./NameResizeHandle";
 import { SortableColumnHeader } from "./SortableColumnHeader";
 import type { ColumnHeaderControls } from "./shared";
@@ -88,7 +89,7 @@ export const BoardColumnHeader = memo(function BoardColumnHeader({
           shadow without also needing `relative` (the two conflict in cn()). */}
       <div
         className={cn(
-          "bg-surface sticky left-0 z-10 flex items-center pr-2 pl-4",
+          "bg-surface sticky left-0 z-10 flex items-center pr-2 pl-4 max-sm:relative",
           NAME_FREEZE_EDGE,
           NAME_FREEZE_RULE,
         )}
@@ -98,6 +99,7 @@ export const BoardColumnHeader = memo(function BoardColumnHeader({
         </Kicker>
         <NameResizeHandle
           width={col.nameWidth}
+          min={col.coarse ? NAME_COL_MIN : undefined}
           onResize={(w) => col.setLiveNameWidth(w)}
           onResizeEnd={(w) => {
             // View only: the width holds for the session (the live width
@@ -111,7 +113,9 @@ export const BoardColumnHeader = memo(function BoardColumnHeader({
           }}
           // A gesture the browser takes over (touch scroll) never reaches
           // pointerup; drop the live width so the column snaps back.
-          onResizeCancel={() => col.setLiveNameWidth(null)}
+          onResizeCancel={() =>
+            col.setLiveNameWidth(col.canEdit ? null : col.nameWidth)
+          }
           onAutoFit={() => {
             col.setLiveNameWidth(null);
             if (col.canEdit) col.resizeNameColumn(null);

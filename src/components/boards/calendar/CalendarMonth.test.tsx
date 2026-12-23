@@ -37,6 +37,20 @@ function renderMonth(onItemTap = vi.fn()) {
 }
 
 describe("CalendarMonth", () => {
+  it("lays entries on the same seven columns as the days", () => {
+    const { container } = renderMonth();
+    // An inset overlay has narrower columns than the day grid, so entries
+    // drift sideways across the week.
+    const overlays = container.querySelectorAll(".absolute.grid-cols-7");
+    expect(overlays.length).toBeGreaterThan(0);
+    for (const overlay of overlays) expect(overlay).toHaveClass("inset-x-0");
+  });
+
+  it("draws no density line under the day number", () => {
+    const { container } = renderMonth();
+    expect(container.querySelector(".h-0\\.5")).toBeNull();
+  });
+
   it("renders at most the lane cap of bars and a +N more trigger", () => {
     renderMonth();
     // Each span renders as ONE grid bar (not one chip per day). 3 of the 4
@@ -123,4 +137,27 @@ describe("CalendarMonth", () => {
     // One segment in the week of Jun 7 (Thu–Sat), one in the week of Jun 14 (Sun–Wed).
     expect(screen.getAllByLabelText("Cross Span")).toHaveLength(2);
   });
+});
+
+it("lays out a full touch lane per event and leaves a separate overflow target", () => {
+  const query = window.matchMedia("(pointer: coarse)");
+  const spy = vi.spyOn(window, "matchMedia").mockImplementation((media) => ({
+    ...query,
+    matches: media === "(pointer: coarse)",
+  }));
+  try {
+    renderMonth();
+    const chip = screen.getByLabelText("Span A");
+    const lanes = chip.parentElement!.parentElement!;
+    expect(chip).toHaveClass("pointer-coarse:h-11");
+    expect(parseFloat(lanes.style.gridAutoRows)).toBeGreaterThanOrEqual(44);
+    expect(
+      parseFloat(lanes.parentElement!.style.minHeight),
+    ).toBeGreaterThanOrEqual(44 * 4 + 28);
+    expect(screen.getAllByText("+1 more")[0]).toHaveClass(
+      "pointer-coarse:min-h-11",
+    );
+  } finally {
+    spy.mockRestore();
+  }
 });

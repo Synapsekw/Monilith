@@ -12,6 +12,7 @@ import type {
   ListFilter,
   SeriesDimension,
 } from "@/lib/validations/dashboards";
+import { Select } from "@/components/ui/select";
 
 export type BoardOption = {
   id: string;
@@ -36,9 +37,6 @@ export type WidgetDraft = {
   title: string;
   config: Record<string, unknown>;
 };
-
-const selectClass =
-  "bg-background mt-1 w-full rounded-md border px-2 py-1.5 text-sm";
 
 const CHART_TYPES: { value: ChartType; label: string }[] = [
   { value: "bar", label: "Bar" },
@@ -83,9 +81,9 @@ function DimensionPicker({
     <div className="grid grid-cols-2 gap-2">
       <label className="text-sm">
         {label}
-        <select
+        <Select
           aria-label={label}
-          className={selectClass}
+          className="mt-1 w-full"
           value={kind}
           onChange={(e) => {
             const k = e.target.value;
@@ -99,14 +97,14 @@ function DimensionPicker({
           <option value="dropdown">Dropdown</option>
           <option value="people">People</option>
           {allowDate ? <option value="date">Date</option> : null}
-        </select>
+        </Select>
       </label>
       {dim && dim.kind === "date" ? (
         <label className="text-sm">
           Bucket
-          <select
+          <Select
             aria-label={`${label} bucket`}
-            className={selectClass}
+            className="mt-1 w-full"
             value={dim.bucket ?? "month"}
             onChange={(e) =>
               onPick({
@@ -118,14 +116,14 @@ function DimensionPicker({
             <option value="day">Day</option>
             <option value="week">Week</option>
             <option value="month">Month</option>
-          </select>
+          </Select>
         </label>
       ) : dim ? (
         <label className="text-sm">
           Column
-          <select
+          <Select
             aria-label={`${label} column`}
-            className={selectClass}
+            className="mt-1 w-full"
             value={dim.columnId ?? ""}
             onChange={(e) => onPick({ ...dim, columnId: e.target.value })}
           >
@@ -135,7 +133,7 @@ function DimensionPicker({
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       ) : null}
     </div>
@@ -165,8 +163,8 @@ export function WidgetConfigForm({
     <div className="flex flex-col gap-3">
       <label className="text-sm">
         Widget type
-        <select
-          className={selectClass}
+        <Select
+          className="mt-1 w-full"
           value={value.kind}
           onChange={(e) =>
             patch({
@@ -181,13 +179,13 @@ export function WidgetConfigForm({
           <option value="list">List</option>
           <option value="completion">Completion</option>
           <option value="health">Health summary</option>
-        </select>
+        </Select>
       </label>
 
       <label className="text-sm">
         Source board
-        <select
-          className={selectClass}
+        <Select
+          className="mt-1 w-full"
           value={value.sourceBoardId}
           onChange={(e) =>
             patch({
@@ -201,7 +199,7 @@ export function WidgetConfigForm({
               {b.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
 
       <label className="text-sm">
@@ -218,9 +216,9 @@ export function WidgetConfigForm({
         <>
           <label className="text-sm">
             Chart type
-            <select
+            <Select
               aria-label="Chart type"
-              className={selectClass}
+              className="mt-1 w-full"
               value={(cfg.chartType as string) ?? "bar"}
               onChange={(e) => {
                 const next = e.target.value as ChartType;
@@ -241,7 +239,7 @@ export function WidgetConfigForm({
                   {t.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           <DimensionPicker
@@ -271,8 +269,8 @@ export function WidgetConfigForm({
       ) : value.kind === "battery" ? (
         <label className="text-sm">
           Group by (status column)
-          <select
-            className={selectClass}
+          <Select
+            className="mt-1 w-full"
             value={(cfg.groupColumnId as string) ?? ""}
             onChange={(e) => patchConfig({ groupColumnId: e.target.value })}
           >
@@ -282,7 +280,7 @@ export function WidgetConfigForm({
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       ) : value.kind === "completion" ? (
         <CompletionFields board={board} cfg={cfg} patchConfig={patchConfig} />
@@ -348,8 +346,8 @@ function MeasureFields({
     <>
       <label className="text-sm">
         Measure
-        <select
-          className={selectClass}
+        <Select
+          className="mt-1 w-full"
           value={agg}
           onChange={(e) => {
             const next = e.target.value;
@@ -374,7 +372,7 @@ function MeasureFields({
               <option value="avg">Average of a number column</option>
             </>
           ) : null}
-        </select>
+        </Select>
       </label>
       {!hasNumbers ? (
         <p className="text-muted-foreground text-xs">
@@ -384,8 +382,8 @@ function MeasureFields({
       {hasNumbers && agg !== "count" ? (
         <label className="text-sm">
           Number column
-          <select
-            className={selectClass}
+          <Select
+            className="mt-1 w-full"
             value={measure.valueColumnId ?? numbers[0]?.id ?? ""}
             onChange={(e) =>
               patchConfig({
@@ -398,7 +396,7 @@ function MeasureFields({
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       ) : null}
     </>
@@ -422,8 +420,8 @@ function NumberFields({
     <>
       <label className="text-sm">
         Metric
-        <select
-          className={selectClass}
+        <Select
+          className="mt-1 w-full"
           value={agg}
           onChange={(e) => {
             const next = e.target.value;
@@ -447,7 +445,7 @@ function NumberFields({
               <option value="avg">Average of a number column</option>
             </>
           ) : null}
-        </select>
+        </Select>
       </label>
       {!hasNumbers ? (
         <p className="text-muted-foreground text-xs">
@@ -457,8 +455,8 @@ function NumberFields({
       {hasNumbers && agg !== "count" ? (
         <label className="text-sm">
           Number column
-          <select
-            className={selectClass}
+          <Select
+            className="mt-1 w-full"
             value={(cfg.valueColumnId as string) ?? numbers[0]?.id ?? ""}
             onChange={(e) => patchConfig({ valueColumnId: e.target.value })}
           >
@@ -467,19 +465,19 @@ function NumberFields({
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       ) : null}
       <label className="text-sm">
         Display
-        <select
-          className={selectClass}
+        <Select
+          className="mt-1 w-full"
           value={display}
           onChange={(e) => patchConfig({ display: e.target.value })}
         >
           <option value="plain">Plain number</option>
           <option value="gauge">Gauge (vs target)</option>
-        </select>
+        </Select>
       </label>
       {display === "gauge" ? (
         <label className="text-sm">
@@ -525,9 +523,9 @@ function CompletionFields({
     <>
       <label className="text-sm">
         Completion source
-        <select
+        <Select
           aria-label="Completion source"
-          className={selectClass}
+          className="mt-1 w-full"
           value={mode}
           onChange={(e) =>
             patchConfig(
@@ -543,16 +541,16 @@ function CompletionFields({
         >
           <option value="status">Status (done options)</option>
           <option value="percent">Percent column</option>
-        </select>
+        </Select>
       </label>
 
       {mode === "percent" ? (
         <>
           <label className="text-sm">
             Percent column
-            <select
+            <Select
               aria-label="Percent column"
-              className={selectClass}
+              className="mt-1 w-full"
               value={(cfg.percentColumnId as string) ?? ""}
               onChange={(e) => patchConfig({ percentColumnId: e.target.value })}
             >
@@ -562,7 +560,7 @@ function CompletionFields({
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {percentCols.length === 0 ? (
             <p className="text-muted-foreground text-xs">
@@ -574,9 +572,9 @@ function CompletionFields({
         <>
           <label className="text-sm">
             Status column
-            <select
+            <Select
               aria-label="Status column"
-              className={selectClass}
+              className="mt-1 w-full"
               value={statusColumnId}
               onChange={(e) => {
                 const colId = e.target.value;
@@ -596,7 +594,7 @@ function CompletionFields({
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {statusCols.length === 0 ? (
             <p className="text-muted-foreground text-xs">
@@ -608,7 +606,10 @@ function CompletionFields({
               <legend className="mb-1">Counts as done</legend>
               <div className="flex flex-col gap-1 rounded-md border p-2">
                 {options.map((o) => (
-                  <label key={o.id} className="flex items-center gap-2">
+                  <label
+                    key={o.id}
+                    className="flex items-center gap-2 pointer-coarse:min-h-11"
+                  >
                     <input
                       type="checkbox"
                       className="accent-primary size-4"
@@ -666,7 +667,10 @@ function ListFields({
             </span>
           ) : (
             board?.allColumns.map((c) => (
-              <label key={c.id} className="flex items-center gap-2">
+              <label
+                key={c.id}
+                className="flex items-center gap-2 pointer-coarse:min-h-11"
+              >
                 <input
                   type="checkbox"
                   className="accent-primary size-4"

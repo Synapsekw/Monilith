@@ -86,7 +86,7 @@ export function SharedBoardMenu({
             variant="ghost"
             size="icon-xs"
             aria-label={`Board actions for ${board.name}`}
-            className="text-muted-foreground hover:text-foreground shrink-0 opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+            className="text-muted-foreground hover:text-foreground grid shrink-0 place-items-center opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100"
           >
             <MoreHorizontal className="size-4" />
           </Button>

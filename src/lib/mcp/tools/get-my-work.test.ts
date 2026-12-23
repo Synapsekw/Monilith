@@ -12,6 +12,7 @@ const ROW = {
   status_label: null,
   status_color: null,
   due_date: "2020-01-01",
+  role: "owner",
 };
 
 const ROW_WITH_STATUS = {
@@ -23,6 +24,7 @@ const ROW_WITH_STATUS = {
   status_label: "Blocked",
   status_color: "#ff0000",
   due_date: "2020-01-02",
+  role: "owner",
 };
 
 /**
@@ -88,7 +90,7 @@ describe("getMyWorkHandler", () => {
     const result = await getMyWorkHandler(getClient, "u1", {}, NOW);
 
     expect(getClient).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith("get_my_open_work", {
+    expect(rpc).toHaveBeenCalledWith("get_my_open_work_v2", {
       p_org_id: "o1",
       p_limit: MY_WORK_TOOL_LIMIT,
     });
@@ -119,6 +121,14 @@ describe("getMyWorkHandler", () => {
     expect(item.status).toBe("Blocked");
     expect(out).not.toContain("#ff0000");
     expect(out).not.toContain("color");
+  });
+
+  it("lists supported items under Supporting, not as overdue", async () => {
+    const { getClient } = fixture([{ ...ROW, role: "supporting" }]);
+    const result = await getMyWorkHandler(getClient, "u1", {}, NOW);
+    const { groups } = JSON.parse(text(result));
+    expect(groups).toHaveLength(1);
+    expect(groups[0].bucket).toBe("supporting");
   });
 
   it("returns an empty group list when nothing is assigned", async () => {

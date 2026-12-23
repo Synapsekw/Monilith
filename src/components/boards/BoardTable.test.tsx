@@ -977,7 +977,7 @@ describe("BoardTable rollup", () => {
       "Apr 18, 2020",
     );
     fireEvent.click(screen.getByRole("button", { name: "Collapse Epic" }));
-    expect(screen.getByLabelText("Overdue")).toHaveTextContent("Apr 18, 2020");
+    expect(screen.getByTitle("Overdue")).toHaveTextContent("Apr 18, 2020");
     expect(screen.queryByText(/Apr 2 – Apr 25/)).toBeNull();
     clearDue();
     expect(await screen.findByText("Apr 2 – Apr 25")).toBeInTheDocument();
@@ -1343,7 +1343,9 @@ describe("BoardTable summary footer (6d-3)", () => {
   it("shows an editable Summary affordance when no aggregation is chosen", () => {
     renderFooter({});
     const footer = screen.getByTestId("board-summary-footer");
-    expect(footer).toHaveTextContent("Summary");
+    expect(
+      within(footer).getAllByRole("button", { name: "Add summary" }).length,
+    ).toBeGreaterThan(0);
   });
 
   it("persists a picked aggregation to column settings (merging existing keys)", async () => {

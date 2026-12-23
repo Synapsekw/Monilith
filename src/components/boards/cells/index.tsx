@@ -3,11 +3,11 @@ import type { ColumnOption } from "@/lib/validations/boards";
 import { isHttpUrl } from "@/lib/validations/boards";
 import { effectivePriority } from "@/lib/boards/priority";
 import { percentBandColor } from "@/lib/boards/percent-color";
+import { formatCellDate } from "@/lib/boards/dates";
 import { stripMarkdown } from "@/lib/boards/markdown";
 import { cn } from "@/lib/utils";
 import { ColorChip } from "@/components/ui/color-chip";
 import { StatusPill, statusToneClasses } from "@/components/ui/status-pill";
-import { Kicker } from "@/components/ui/kicker";
 import { CurrencyAmount } from "@/components/boards/CurrencyAmount";
 import type { EditorMember } from "./editors";
 import { MemberAvatar } from "./member-avatar";
@@ -177,8 +177,8 @@ export function PeopleCell({
     );
   }
 
-  // Several assignees: names never fit a 160px column, so collapse to an
-  // overlapping avatar stack. Beyond four we show three avatars + "+N" so the
+  // Several assignees: names never fit a 160px column, so collapse to a row
+  // of avatars. Beyond four we show three avatars + "+N" so the
   // stack's width stays fixed; the names live on aria-label/title.
   const visible =
     assignees.length > MAX_STACKED_AVATARS
@@ -199,16 +199,15 @@ export function PeopleCell({
           name={a.label}
           avatarUrl={a.avatarUrl}
           mono={a.mono}
-          // The ring in the cell's own surface colour keeps the overlapped
-          // edges legible; hairlines would read as borders here. Monos are
-          // round like people, so they take the same ring.
-          className="ring-surface -ml-2 ring-2 first:ml-0"
+          // Side by side, never overlapped: an overlap covers the initials.
+          // The 4px step is mirrored in lib/boards/fit-column-width.ts.
+          className="ml-1 first:ml-0"
         />
       ))}
       {overflow > 0 ? (
         // The overflow disc stays neutral on purpose: it counts people, it is
         // not one — an identity colour here would read as a ninth member.
-        <span className="bg-surface-muted text-muted-foreground text-2xs ring-surface -ml-2 flex size-6 shrink-0 items-center justify-center rounded-full font-mono ring-2">
+        <span className="bg-surface-muted text-muted-foreground text-2xs ml-1 flex size-6 shrink-0 items-center justify-center rounded-full font-mono">
           +{overflow}
         </span>
       ) : null}
@@ -226,31 +225,28 @@ export function DateCell({
   overdue?: boolean;
 }) {
   if (!value?.date) return <span className="text-cell" />;
-  // Pin the locale — `undefined` differs between the Node server (en-US) and a
-  // non-US-default browser ("Jan 1" vs "1 Jan") → hydration mismatch. "en-US"
-  // matches the rest of the board date formatters.
-  const formatted = new Date(value.date).toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-  // Keystone: dates read as mono, uppercase, wide-tracked metadata.
+  const formatted = formatCellDate(value.date);
+  // `text-cell` stays out of cn(): tailwind-merge reads it as a text colour.
   if (!overdue)
-    return <Kicker className="text-muted-foreground">{formatted}</Kicker>;
+    return (
+      <span className="text-cell text-muted-foreground whitespace-nowrap tabular-nums">
+        {formatted}
+      </span>
+    );
   // Negative margins cancel the padding so the date text does not shift when
-  // the tint appears. aria-label/title carry the state — never color alone.
+  // the tint appears. The hidden text carries the state for assistive tech; an
+  // aria-label here would replace the date instead of adding to it.
   return (
-    <Kicker
-      aria-label="Overdue"
+    <span
       title="Overdue"
-      className={cn(
+      className={`text-cell ${cn(
         statusToneClasses("red", "soft"),
-        "-mx-1.5 -my-0.5 rounded-sm px-1.5 py-0.5",
-      )}
+        "-mx-1.5 -my-0.5 rounded-sm px-1.5 py-0.5 whitespace-nowrap tabular-nums",
+      )}`}
     >
       {formatted}
-    </Kicker>
+      <span className="sr-only">, overdue</span>
+    </span>
   );
 }
 
@@ -384,7 +380,7 @@ export function PriorityCell({
     return (
       <StatusPill
         color="red"
-        variant="solid"
+        variant="soft"
         aria-label={label}
         title={label}
         className="gap-1"

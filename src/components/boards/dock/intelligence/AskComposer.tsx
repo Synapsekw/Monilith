@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useBoardIntelligenceStore } from "@/stores/board-intelligence";
@@ -130,22 +131,37 @@ export function AskComposer({
         </p>
       )}
 
-      <Textarea
-        aria-label="Ask about this board"
-        className="min-h-16"
-        placeholder="Ask about this board…"
-        value={draft}
-        disabled={disabled}
-        maxLength={500}
-        onChange={(e) => setDraft(e.target.value)}
-        // Enter sends, Shift+Enter is a newline — the dock composer's rule.
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            void submit();
-          }
-        }}
-      />
+      <div className="flex min-w-0 items-end gap-2">
+        <Textarea
+          aria-label="Ask about this board"
+          className="max-h-40 min-h-16 min-w-0 flex-1"
+          placeholder="Ask about this board…"
+          value={draft}
+          disabled={disabled}
+          maxLength={500}
+          onChange={(e) => setDraft(e.target.value)}
+          // Enter sends, Shift+Enter is a newline — the dock composer's rule.
+          onKeyDown={(e) => {
+            if (
+              e.key === "Enter" &&
+              !e.shiftKey &&
+              !e.nativeEvent.isComposing
+            ) {
+              e.preventDefault();
+              void submit();
+            }
+          }}
+        />
+        <Button
+          type="button"
+          size="icon"
+          aria-label="Send question"
+          disabled={disabled || !draft.trim()}
+          onClick={() => void submit()}
+        >
+          <ArrowUp aria-hidden />
+        </Button>
+      </div>
       {!runId && (
         <p className="text-muted-foreground text-3xs">
           Catch me up first — answers are grounded in the brief.

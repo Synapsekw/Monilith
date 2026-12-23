@@ -14,41 +14,38 @@ import {
   type FocusResult,
 } from "@/lib/focus/queries";
 import { requireAiEntitlement } from "@/lib/ai/entitlement";
+import { fail, type ActionResult } from "@/lib/actions/result";
+import { endOfWeek, type MyWorkItem } from "@/lib/my-work/bucket";
 import {
-  bucketMyWork,
-  type MyWorkGroup,
-  type MyWorkItem,
-} from "@/lib/my-work/bucket";
+  parseWorkPage,
+  WORK_PAGE,
+  type WorkPage,
+  type WorkView,
+} from "@/lib/my-work/view";
 
 /**
- * Hot-path cap (AGENTS.md: bounded reads over indexed columns). It bounds the
- * whole page and truncates silently AFTER ordering by due date, so what is cut
- * is the latest-due tail — raise alongside pagination if a user ever
- * approaches it (a single person assigned to 500 open items is already far
- * past useful).
+ * Cap of the assistant's flat list. It cuts AFTER ordering owned items first,
+ * then by due date. The My Work page pages instead: see getMyWorkPageCore.
  */
 export const MY_WORK_ITEM_LIMIT = 500;
 
 /**
- * Client-injected core. Takes the client as a parameter so both the RSC path
- * (cookie-bound) and the MCP path (OAuth-bridged) share ONE implementation —
- * the `upsertCellCore` precedent. The RPC is SECURITY INVOKER, so RLS scopes
+ * The flat list behind the `get_my_work` tool. The RPC is SECURITY INVOKER, so RLS scopes
  * rows to the caller; `auth.uid()` supplies the user.
  *
- * Open items assigned to the caller in ONE organization, earliest due first
- * (ordered before the limit in SQL), read from the shared `item_facts` view so
+ * Open items assigned to the caller in ONE organization, owned before
+ * supported, earliest due first (ordered before the limit in SQL), read from the shared `item_facts` view so
  * "open" and "due" mean the same thing here as in every other surface.
  *
  * Returns a discriminated result rather than swallowing RPC errors into `[]`:
  * the MCP path needs to tell a genuine failure apart from "no assigned items"
- * (surfaced as `isError: true` in `getMyWorkHandler`). The cookie-bound
- * `getMyWorkItems()` wrapper below maps `ok: false` back to `[]`.
+ * (surfaced as `isError: true` in `getMyWorkHandler`).
  */
 export async function getMyWorkItemsCore(
   supabase: SupabaseClient<Database>,
   args: { orgId: string; limit?: number },
 ): Promise<{ ok: true; items: MyWorkItem[] } | { ok: false; error: string }> {
-  const { data, error } = await typedRpc(supabase, "get_my_open_work", {
+  const { data, error } = await typedRpc(supabase, "get_my_open_work_v2", {
     p_org_id: args.orgId,
     p_limit: args.limit ?? MY_WORK_ITEM_LIMIT,
   });
@@ -64,19 +61,39 @@ export async function getMyWorkItemsCore(
         ? { label: r.status_label, color: r.status_color ?? "" }
         : null,
     dueDate: r.due_date,
+    role:
+      r.role === "supporting" ? ("supporting" as const) : ("owner" as const),
   }));
   return { ok: true, items };
 }
 
-/** Cookie-bound wrapper — the RSC entry point: the active org's open items. */
-export async function getMyWorkItems(): Promise<MyWorkItem[]> {
-  const user = await getUser();
-  if (!user) return [];
-  const org = await resolveActiveOrg();
-  if (!org) return [];
-  const supabase = await createClient();
-  const result = await getMyWorkItemsCore(supabase, { orgId: org.id });
-  return result.ok ? result.items : [];
+/**
+ * One page of the "All my work" list: searched, filtered, grouped and counted
+ * in SQL before the page is cut (`get_my_work_page`, SECURITY INVOKER). An
+ * unreadable answer is an error, never an empty list: "no work" must be true.
+ */
+export async function getMyWorkPageCore(
+  supabase: SupabaseClient<Database>,
+  args: { orgId: string; today: string; view: WorkView; offset: number },
+): Promise<ActionResult<WorkPage>> {
+  const { view } = args;
+  const { data, error } = await typedRpc(supabase, "get_my_work_page", {
+    p_org_id: args.orgId,
+    p_today: args.today,
+    p_week_end: endOfWeek(args.today),
+    p_search: view.q || null,
+    p_due: view.due,
+    p_board: view.board,
+    p_status: view.status,
+    p_group: view.group,
+    p_limit: WORK_PAGE,
+    p_offset: args.offset,
+  });
+  if (error) return fail(error.message);
+  const page = parseWorkPage(data, args.today);
+  return page
+    ? { ok: true, data: page }
+    : fail("The list came back in a form this version cannot read.");
 }
 
 /**
@@ -93,23 +110,8 @@ async function aiAvailable(orgId: string): Promise<boolean> {
   }
 }
 
-/**
- * Page-level read: the ranked Today list, the assigned items bucketed by due
- * date, and whether to offer "Ask about my day". `today` is the member's own
- * calendar day (profile zone, then org zone, then UTC) which the list uses to tint
- * overdue rows. The clock and the bucketing live here (a server module) so
- * the RSC page stays a pure render.
- *
- * One round of parallel reads on first paint: the list, the focus query and
- * the entitlement do not wait on each other. A failed focus read degrades to
- * `focus: null` (the block says so) and never takes the list down with it.
- */
-export async function getMyWorkPageData(): Promise<{
-  today: string;
-  groups: MyWorkGroup[];
-  focus: FocusResult | null;
-  canAsk: boolean;
-}> {
+/** Who is asking, for which organization, and what day it is for them. */
+export async function getMyWorkScope() {
   const user = await getUser();
   const org = user ? await resolveActiveOrg() : null;
   const tz = user ? await getUserTimeZoneCached(user.id) : null;
@@ -118,11 +120,30 @@ export async function getMyWorkPageData(): Promise<{
     effectiveTimeZone(tz, orgTimeZone),
     Date.now(),
   );
-  if (!user || !org) return { today, groups: [], focus: null, canAsk: false };
+  return { user, org, orgTimeZone, today };
+}
+
+/**
+ * Page-level read: the ranked Today list, the first page of the full list for
+ * the view in the URL, and whether to offer "Ask about my day". Days are the
+ * member's own (profile zone, then org zone, then UTC).
+ *
+ * One round of parallel reads on first paint. A failed read is `null` for that
+ * block alone, which says so; it never takes the other one down.
+ */
+export async function getMyWorkPageData(view: WorkView): Promise<{
+  orgId: string | null;
+  list: WorkPage | null;
+  focus: FocusResult | null;
+  canAsk: boolean;
+}> {
+  const { user, org, orgTimeZone, today } = await getMyWorkScope();
+  if (!user || !org)
+    return { orgId: null, list: null, focus: null, canAsk: false };
 
   const supabase = await createClient();
   const [list, focus, canAsk] = await Promise.all([
-    getMyWorkItemsCore(supabase, { orgId: org.id }),
+    getMyWorkPageCore(supabase, { orgId: org.id, today, view, offset: 0 }),
     getFocusTodayCore(supabase, {
       orgId: org.id,
       userId: user.id,
@@ -133,9 +154,10 @@ export async function getMyWorkPageData(): Promise<{
     }),
     aiAvailable(org.id),
   ]);
+  if (!list.ok) console.error("[my-work] list read failed:", list.error);
   return {
-    today,
-    groups: bucketMyWork(list.ok ? list.items : [], today),
+    orgId: org.id,
+    list: list.ok ? list.data : null,
     focus: focus.ok ? focus.data : null,
     canAsk,
   };

@@ -14,14 +14,14 @@ describe("BoardsIndexSkeleton", () => {
     render(<BoardsIndexSkeleton />);
     const status = screen.getByRole("status");
     expect(status.className).toContain("mx-auto");
-    expect(status.className).toContain("max-w-3xl");
+    expect(status.className).toContain("max-w-6xl");
     expect(status.className).toContain("flex-col");
   });
 
-  it("renders a heading block, ~5 board rows, and the archived section", () => {
+  it("renders a heading block, board cards, and the archived section", () => {
     render(<BoardsIndexSkeleton />);
     expect(screen.getByTestId("skeleton-header")).toBeInTheDocument();
-    expect(screen.getAllByTestId("board-row-skeleton").length).toBe(5);
+    expect(screen.getAllByTestId("board-card-skeleton").length).toBe(6);
     expect(screen.getByTestId("archived-section-skeleton")).toBeInTheDocument();
   });
 });

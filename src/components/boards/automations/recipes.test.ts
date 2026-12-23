@@ -1,8 +1,9 @@
-import { it, expect } from "vitest";
+import { describe, it, expect } from "vitest";
 import {
   recipeCompletedSetsPercent,
   recipeItemCreatedAssignPerson,
   recipePercentSetsCompleted,
+  recipeRoleColumns,
   recipeStatusChangedWebhook,
 } from "@/components/boards/automations/recipes";
 import { createAutomationSchema } from "@/lib/validations/automations";
@@ -56,5 +57,39 @@ it("builds a status-changed -> webhook draft", () => {
   expect(d).toEqual({
     trigger: { type: "status_changed", columnId: "col-1", toOptionId: null },
     actions: [{ type: "call_webhook", url: "https://hooks.example.com/x" }],
+  });
+});
+
+describe("recipeRoleColumns", () => {
+  const c = (id: string, name: string, kind: string, created_at: string) => ({
+    id,
+    name,
+    kind,
+    position: 0,
+    settings: {},
+    created_at,
+  });
+  const support = c("sup", "Support", "people", "2026-01-01T00:00:00Z");
+  const owner = c("own", "Owner", "people", "2026-01-02T00:00:00Z");
+  const start = c("start", "Start", "date", "2026-01-01T00:00:00Z");
+  const due = c("due", "Due", "date", "2026-01-02T00:00:00Z");
+
+  it("uses the board's owner and due columns, not the first ones", () => {
+    expect(recipeRoleColumns([support, owner, start, due], null)).toEqual({
+      ownerColumnId: "own",
+      dueColumnId: "due",
+    });
+    expect(
+      recipeRoleColumns([support, owner, start, due], {
+        work_owner_column_id: "sup",
+      }).ownerColumnId,
+    ).toBe("sup");
+  });
+
+  it("falls back to the first column of the kind", () => {
+    expect(recipeRoleColumns([support], null)).toEqual({
+      ownerColumnId: "sup",
+      dueColumnId: undefined,
+    });
   });
 });

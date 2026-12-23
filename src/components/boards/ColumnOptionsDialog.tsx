@@ -93,7 +93,7 @@ export function ColumnOptionsDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="flex flex-col sm:max-w-md">
         {/* Keyed on the column so reopening / switching columns remounts the
             editor — local state re-seeds via its useState initializer (no
             effect, so abandoned edits are discarded). */}
@@ -174,7 +174,7 @@ function OptionsEditor({
 
   return (
     <>
-      <DialogHeader>
+      <DialogHeader className="shrink-0">
         <DialogTitle>Edit labels</DialogTitle>
         <DialogDescription>
           Rename, recolor, reorder, add, or remove the options for “
@@ -192,7 +192,7 @@ function OptionsEditor({
           items={options.map((o) => o.id)}
           strategy={verticalListSortingStrategy}
         >
-          <ul className="flex flex-col gap-1.5">
+          <ul className="flex min-h-0 flex-col gap-1.5 overflow-y-auto overscroll-contain p-1 pointer-coarse:not-empty:min-h-14">
             {options.map((option) => (
               <OptionRow
                 key={option.id}
@@ -246,7 +246,7 @@ function OptionsEditor({
         </div>
       )}
 
-      <DialogFooter>
+      <DialogFooter className="shrink-0">
         <Button
           type="button"
           variant="outline"

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 // next/link needs app-router context in Next 16; render a plain anchor.
 vi.mock("next/link", () => ({
@@ -18,16 +18,23 @@ vi.mock("next/link", () => ({
 import UpdatesPage from "./page";
 
 describe("UpdatesPage", () => {
-  it("renders the heading and a back link to the public landing splash", () => {
+  it("renders the heading under the public navigation", () => {
     render(<UpdatesPage />);
     expect(
       screen.getByRole("heading", { level: 1, name: "What's new" }),
     ).toBeInTheDocument();
-    // `/landing` is the always-on splash so "back" reaches the landing even
-    // for a logged-in visitor (`/` would redirect them into the app).
-    expect(screen.getByRole("link", { name: /back to home/i })).toHaveAttribute(
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(within(nav).getByRole("link", { name: "Updates" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(nav).getByRole("link", { name: "Pricing" })).toHaveAttribute(
       "href",
-      "/landing",
+      "/pricing",
+    );
+    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute(
+      "href",
+      "/login",
     );
   });
 

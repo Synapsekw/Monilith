@@ -1,4 +1,5 @@
 "use client";
+import { useId } from "react";
 import { AlertTriangle, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Kicker } from "@/components/ui/kicker";
@@ -25,6 +26,7 @@ export function ActionConfirmCard({
   state: ConfirmState;
   resultNote?: string;
 }) {
+  const summaryId = useId();
   const showActions = state === "idle" || state === "running";
   return (
     <div
@@ -32,10 +34,12 @@ export function ActionConfirmCard({
       aria-label="Proposed action"
       // `chrome-reset`: an opaque card that also renders in the board dock,
       // inside its chrome scope (inert on the content card).
-      className="chrome-reset bg-surface hover:border-border-hover rounded-lg border p-3 text-sm transition-colors"
+      className="chrome-reset bg-surface hover:border-border-hover min-w-0 rounded-lg border p-3 text-sm [overflow-wrap:anywhere] transition-colors"
     >
       <Kicker>Proposed action</Kicker>
-      <p className="text-foreground mt-1.5 font-medium">{action.summary}</p>
+      <p id={summaryId} className="text-foreground mt-1.5 font-medium">
+        {action.summary}
+      </p>
 
       {action.warnings.map((w) => (
         <p
@@ -57,16 +61,22 @@ export function ActionConfirmCard({
       ) : null}
 
       {showActions ? (
-        <div className="mt-3 flex items-center justify-end gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
           <Button
             size="sm"
             variant="ghost"
+            aria-describedby={summaryId}
             onClick={onCancel}
             disabled={state === "running"}
           >
             <X className="size-3.5" /> Cancel
           </Button>
-          <Button size="sm" onClick={onApprove} disabled={state === "running"}>
+          <Button
+            size="sm"
+            aria-describedby={summaryId}
+            onClick={onApprove}
+            disabled={state === "running"}
+          >
             <Check className="size-3.5" />
             {state === "running" ? "Applying…" : "Approve"}
           </Button>

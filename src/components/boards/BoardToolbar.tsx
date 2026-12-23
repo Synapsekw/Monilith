@@ -98,7 +98,7 @@ function OptionRow({
       aria-selected={selected}
       onClick={onClick}
       className={cn(
-        "hover:bg-state-hover focus-visible:ring-ring flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none",
+        "hover:bg-state-hover focus-visible:ring-ring flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
         selected && "bg-accent",
       )}
     >
@@ -210,15 +210,27 @@ export function BoardToolbar({
   const dir = state.sort?.direction ?? "asc";
 
   return (
-    <div className="prism-tools flex flex-wrap items-center gap-2">
-      {/* Quick search */}
-      <InputGroup className="ease-keystone focus-within:border-border-bright h-7 w-52 rounded-full transition-colors">
+    <div className="prism-tools flex shrink-0 items-center justify-end gap-1.5">
+      {/* Quick search: an icon until it is used, so the header fits one row.
+          It stays open while it holds a search, so an active one is visible. */}
+      <InputGroup
+        className={cn(
+          "ease-keystone focus-within:border-border-bright h-7 overflow-hidden rounded-full transition-[width,border-color] duration-200 pointer-coarse:h-11",
+          searchDraft
+            ? "w-44 @6xl:w-52"
+            : "w-8 focus-within:w-44 @6xl:focus-within:w-52 pointer-coarse:w-11 pointer-coarse:focus-within:w-44",
+        )}
+      >
         <InputGroupAddon>
           <Search className="size-3.5" />
         </InputGroupAddon>
         <InputGroupInput
           aria-label="Search items"
-          placeholder="Search…"
+          placeholder="Find on this board"
+          className={cn(
+            // Collapsed to its icon: no sliver of placeholder beside it.
+            !searchDraft && "not-focus:placeholder:text-transparent",
+          )}
           value={searchDraft}
           onChange={(e) => {
             setSearchDraft(e.target.value);
@@ -253,7 +265,8 @@ export function BoardToolbar({
               facetCount > 0 ? `Filter (${facetCount} active)` : "Filter"
             }
           >
-            <ListFilter className="size-3.5" /> Filter
+            <ListFilter className="size-3.5" />
+            <span className="@max-6xl:hidden">Filter</span>
             {facetCount > 0 ? (
               <span className="bg-primary text-primary-foreground ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.65rem] font-semibold tabular-nums">
                 {facetCount}
@@ -365,7 +378,7 @@ export function BoardToolbar({
           >
             <ArrowDownUp className="size-3.5" />
             {state.sort ? (
-              <span className="flex items-center gap-1">
+              <span className="flex items-center gap-1 @max-6xl:max-w-24 @max-6xl:truncate">
                 <SortLabel field={state.sort.field} columns={columns} />
                 {dir === "asc" ? (
                   <ArrowUp className="size-3" />
@@ -374,7 +387,7 @@ export function BoardToolbar({
                 )}
               </span>
             ) : (
-              "Sort"
+              <span className="@max-6xl:hidden">Sort</span>
             )}
           </Button>
         </PopoverTrigger>
@@ -439,7 +452,8 @@ export function BoardToolbar({
           className="text-muted-foreground ease-keystone border-border hover:border-border-bright rounded-full border transition-colors"
           onClick={clearAll}
         >
-          <X className="size-3.5" /> Clear all
+          <X className="size-3.5" />
+          <span className="@max-6xl:sr-only">Clear all</span>
         </Button>
       ) : null}
     </div>

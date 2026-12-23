@@ -2401,3 +2401,94 @@
     color: inherit;
   }
 }
+
+/* <Select> (components/ui/select.tsx): the open list, where the browser lets a
+   page style it. Without support the native list opens instead. */
+@supports (appearance: base-select) {
+  [data-slot="select"],
+  [data-slot="select"]::picker(select) {
+    appearance: base-select;
+  }
+  [data-slot="select"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem;
+    white-space: nowrap;
+    cursor: default;
+  }
+  [data-slot="select"]::picker-icon {
+    content: "";
+    flex: none;
+    width: 0.375rem;
+    height: 0.375rem;
+    margin: 0 0.125rem 0.1875rem auto;
+    border-right: 1.5px solid var(--muted-foreground);
+    border-bottom: 1.5px solid var(--muted-foreground);
+    rotate: 45deg;
+  }
+  [data-slot="select"]::picker(select) {
+    margin-block: 0.25rem;
+    padding: 0.25rem;
+    max-height: min(20rem, 60vh);
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--color-popover);
+    color: var(--color-popover-foreground);
+    box-shadow: var(--shadow-panel);
+  }
+  [data-slot="select"] option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 1.75rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+  [data-slot="select"] option:is(:hover, :focus-visible) {
+    background: var(--color-accent);
+    outline: none;
+  }
+  [data-slot="select"] option:disabled {
+    opacity: 0.5;
+  }
+  [data-slot="select"] option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--primary);
+  }
+  @media (pointer: coarse) {
+    [data-slot="select"] option {
+      min-height: 2.75rem;
+    }
+  }
+}
+
+/* Keep focused editors legible without Safari magnifying the entire layout.
+   Browser zoom remains available. Embedded grids own their row heights. */
+@media (pointer: coarse) {
+  :where(
+    input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="file"],
+      [type="color"]
+    ),
+    select,
+    textarea,
+    [contenteditable="true"]
+  ) {
+    font-size: 1rem;
+  }
+
+  /* Native WebKit menus can ignore min-height even with a coarse pointer.
+     Leave multi-row list boxes and their scrolling area intact. */
+  :where(select:not([multiple]):is(:not([size]), [size="1"])) {
+    height: 2.75rem;
+    max-width: 100%;
+  }
+}

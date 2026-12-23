@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useMemo, useState, useTransition } from "react";
+import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import {
   ResponsiveGridLayout,
   useContainerWidth,
-  type Layout,
+  type EventCallback,
   type LayoutItem,
   type ResponsiveLayouts,
 } from "react-grid-layout";
@@ -91,19 +91,40 @@ export function DashboardCanvas({
     (rects: ({ id: string } & GridRect)[]) => persistLayout.mutate(rects),
     600,
   );
-  const onLayoutChange = useCallback(
-    (next: Layout) => {
-      if (!editing) return; // ignore layout events while in view mode
-      persistRects(
-        next.map((l) => ({ id: l.i, x: l.x, y: l.y, w: l.w, h: l.h })),
-      );
+  // ResponsiveGridLayout also emits layout changes on mount and rotation.
+  // Only a completed edit at the original width may change the shared layout.
+  const gestureWidth = useRef<number | null>(null);
+  const beginEdit = useCallback(() => {
+    gestureWidth.current = width;
+  }, [width]);
+  const endEdit = useCallback<EventCallback>(
+    (next, before, _item, _placeholder, event) => {
+      const startWidth = gestureWidth.current;
+      gestureWidth.current = null;
+      if (
+        !editing ||
+        startWidth !== width ||
+        !before ||
+        event.type.endsWith("cancel")
+      )
+        return;
+      const after = next.find((item) => item.i === before.i);
+      if (
+        !after ||
+        (before.x === after.x &&
+          before.y === after.y &&
+          before.w === after.w &&
+          before.h === after.h)
+      )
+        return;
+      persistRects(next.map(({ i, x, y, w, h }) => ({ id: i, x, y, w, h })));
     },
-    [editing, persistRects],
+    [editing, persistRects, width],
   );
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         {renaming ? (
           <Input
             autoFocus
@@ -132,7 +153,7 @@ export function DashboardCanvas({
             <button
               type="button"
               onClick={openRename}
-              className="hover:text-muted-foreground focus-visible:ring-ring rounded-sm text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="hover:text-muted-foreground focus-visible:ring-ring rounded-sm text-left wrap-anywhere transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11"
             >
               {dashboardName}
             </button>
@@ -177,9 +198,15 @@ export function DashboardCanvas({
                 cols={COLS}
                 rowHeight={80}
                 margin={[12, 12]}
-                dragConfig={{ enabled: editing }}
+                dragConfig={{
+                  enabled: editing,
+                  cancel: "button, input, select, textarea, a, [role=button]",
+                }}
                 resizeConfig={{ enabled: editing }}
-                onLayoutChange={onLayoutChange}
+                onDragStart={beginEdit}
+                onDragStop={endEdit}
+                onResizeStart={beginEdit}
+                onResizeStop={endEdit}
               >
                 {widgets.map((w) => (
                   <div key={w.id}>

@@ -13,11 +13,10 @@ consciously accepted before `develop` is promoted to `main`.
   unresolved proposal card), 9 (step limit) and 8 with a person in two
   organisations. Script and results:
   `docs/superpowers/plans/2026-11-13-unified-assistant-acceptance.md`.
-- Fix `create_goal` and `create_portfolio` in the database: both choose an
-  organisation with `limit 1` and ignore the one requested. The assistant
-  refuses these creates until then (`src/lib/assistant/unsupported.ts`). Check
-  whether the Goals and Portfolios pages are affected for people in more than
-  one organisation.
+- ~~Fix `create_goal` and `create_portfolio` in the database~~ Fixed 2026-12-22:
+  both take the organisation (`20261222175834_goals_portfolios_take_an_org`),
+  the pages were affected and now send the active one, and the assistant's
+  refusal is gone.
 - Decide whether cross-board semantic search, which the old chat offered
   through `semantic_search_items`, should return. The catalog's `search_items`
   needs a board id.
@@ -30,8 +29,10 @@ consciously accepted before `develop` is promoted to `main`.
   Today only calls that take an `orgId` are pinned; `list_boards` still returns
   boards from every organisation the person belongs to, and a dashboard create
   that names a workspace is refused outright.
-- Claim-first resolution of a batch, so a failure to record the result after
-  changes ran cannot leave the card open after a reload.
+- ~~Claim-first resolution of a batch~~ Done 2026-12-23: `claimProposal`
+  (`src/lib/ai/proposal-claim.ts`) takes a proposal before its first write, so
+  it can never run twice. Still open: if recording the result fails, the card
+  shows Apply again after a reload, and pressing it is refused with a message.
 - A bounded board read for the focus snapshot in place of the full payload.
 - Row labels for threads with no board in focus, and for tools the describer
   does not cover (`src/lib/assistant/describe.ts` returns null and the card

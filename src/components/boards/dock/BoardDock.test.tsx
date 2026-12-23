@@ -152,7 +152,12 @@ import { useBoardIntelligenceStore } from "@/stores/board-intelligence";
  *  no columns and no members ON PURPOSE, so `ruleDraftFor` maps nothing.
  *  Named rather than an inline `{}` literal so a reader sees a deliberate
  *  fixture choice, not an accidentally-empty board. */
-const NO_RULE_META_FIXTURE: RuleBoardMeta = { columns: [], memberIds: [] };
+const NO_RULE_META_FIXTURE: RuleBoardMeta = {
+  columns: [],
+  dueColumnId: null,
+  ownerColumnId: null,
+  memberIds: [],
+};
 
 const thread = (over: Record<string, unknown> = {}) => ({
   id: "c1",
@@ -180,10 +185,10 @@ const rememberOpen = () =>
     JSON.stringify({ open: true, width: 360 }),
   );
 
-/** Pretend the viewport is below `md`: `useNarrowViewport` reads exactly the
+/** Pretend the viewport is below `lg`: `useNarrowViewport` reads exactly the
  *  negated-md query, so only that query matches (a coarse pointer stays off). */
 function stubNarrow() {
-  const NARROW = "not all and (min-width: 48rem)";
+  const NARROW = "not all and (min-width: 64rem)";
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
@@ -1147,7 +1152,7 @@ describe("BoardDock — placement in the shell's dock slot", () => {
     expect(aside()).toHaveAttribute("data-open", "true");
   });
 
-  it("keeps the floating trigger and the Sheet below md — no portal there", async () => {
+  it("keeps the floating trigger and the Sheet below lg — no portal there", async () => {
     stubNarrow();
     mount();
     const trigger = screen.getByRole("button", {
@@ -1433,20 +1438,21 @@ describe("BoardDock — motion", () => {
     // Finding #4: the keyboard case alone doesn't exercise
     // pointerdown/pointermove/pointerup — drive the drag path explicitly,
     // since a real drag must stay just as instant.
-    fireEvent.pointerDown(grip, { clientX: 400 });
+    fireEvent.pointerDown(grip, {
+      isPrimary: true,
+      pointerId: 1,
+      clientX: 400,
+    });
     expect(aside()).not.toHaveAttribute("data-animating");
-    fireEvent(
-      window,
-      new (class extends Event {
-        clientX = 350;
-        constructor() {
-          super("pointermove");
-        }
-      })(),
-    );
+    fireEvent.pointerMove(window, { pointerId: 2, clientX: 300 });
+    expect(aside()!.style.width).toBe(`${DOCK_MIN_WIDTH + 16}px`);
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 350 });
+    expect(aside()!.style.width).toBe(`${DOCK_MIN_WIDTH + 66}px`);
     expect(aside()).not.toHaveAttribute("data-animating");
     expect(aside()!.className).not.toContain("transition-[width]");
-    fireEvent(window, new Event("pointerup"));
+    fireEvent.pointerCancel(window, { pointerId: 1 });
+    fireEvent.pointerUp(window, { pointerId: 2, clientX: 300 });
+    expect(aside()!.style.width).toBe(`${DOCK_MIN_WIDTH + 16}px`);
     expect(aside()).not.toHaveAttribute("data-animating");
   });
 

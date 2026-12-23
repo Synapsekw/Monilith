@@ -1,78 +1,111 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+import { ChevronsLeftRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { clampDragWidth, NAME_COL_MAX } from "@/lib/boards/name-column-width";
 import { useRafThrottle } from "@/lib/hooks/use-raf-callback";
 
-const NAME_DRAG_MIN = 80; // manual drag floor (matches ColumnHeader MIN)
-
-/**
- * Header for the built-in Name column: a sticky "Name" label plus a right-edge
- * resize handle that mirrors {@link ColumnHeader}. Drag resizes live (0 server
- * round-trips) and persists the px width on release; double-clicking the handle
- * clears the manual width so the column returns to auto-fit.
- */
-/**
- * The Name-column resize separator (drag to resize, double-click to auto-fit).
- * Lives on the right edge of each group header's frozen Name cell. Extracted
- * from the old global header's NameColumnHeader so every group can resize the
- * shared Name column.
- */
-export function NameResizeHandle({
-  width,
-  onResize,
-  onResizeEnd,
-  onAutoFit,
-  onResizeCancel,
-  min = NAME_DRAG_MIN,
-  max = NAME_COL_MAX,
-  label = "Resize Name column (double-click to auto-fit)",
-}: {
+type ResizeProps = {
   width: number;
   onResize: (w: number) => void;
   onResizeEnd: (w: number) => void;
-  onAutoFit: () => void;
-  /** The browser took the gesture (e.g. for scrolling): nothing is committed;
-   * the caller drops any live width. */
   onResizeCancel?: () => void;
-  /** Drag clamp. Defaults are the table Name column's bounds. */
+  onAutoFit?: () => void;
   min?: number;
   max?: number;
-  /** Accessible name. The default is the table Name column's. */
   label?: string;
-}) {
-  // Coalesce per-pixel live-width updates to one state update per frame so the
-  // drag stays smooth; the persist-on-release path (onResizeEnd) is unchanged.
-  const [throttledResize, cancelThrottledResize] = useRafThrottle(onResize);
+};
 
-  function onPointerDown(e: React.PointerEvent) {
+/** The frozen name rail has no column menu, so expose a separate fit button. */
+export function NameResizeHandle({
+  autoFitLabel = "Auto-fit Name column",
+  ...props
+}: ResizeProps & { onAutoFit: () => void; autoFitLabel?: string }) {
+  return (
+    <>
+      <Button
+        type="button"
+        size="icon"
+        variant="ghost"
+        aria-label={autoFitLabel}
+        title={autoFitLabel}
+        onClick={() => props.onAutoFit()}
+        className="absolute right-6 hidden pointer-coarse:inline-flex"
+      >
+        <ChevronsLeftRight aria-hidden />
+      </Button>
+      <ColumnResizeHandle {...props} />
+    </>
+  );
+}
+
+/** Only the initiating pointer may commit. Discard pending animation frames
+ * before releasing the preview so a stale frame never re-pins the column. */
+export function ColumnResizeHandle({
+  width,
+  onResize,
+  onResizeEnd,
+  onResizeCancel,
+  onAutoFit,
+  min = 80,
+  max = NAME_COL_MAX,
+  label = "Resize Name column (double-click to auto-fit)",
+}: ResizeProps) {
+  const [preview, cancelPreview] = useRafThrottle(onResize);
+  const active = useRef<(() => void) | null>(null);
+  useEffect(() => () => active.current?.(), []);
+
+  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (active.current || e.button !== 0 || (e.pointerType && !e.isPrimary))
+      return;
     e.preventDefault();
+    const handle = e.currentTarget;
+    const pointerId = e.pointerId ?? 0;
     const startX = e.clientX;
-    const startW = width;
-    let last = width;
-    const move = (ev: PointerEvent) => {
-      last = clampDragWidth(startW + (ev.clientX - startX), min, max);
-      throttledResize(last);
-    };
-    const cleanup = () => {
+    let last: number | null = null;
+
+    function move(event: PointerEvent) {
+      if ((event.pointerId ?? 0) !== pointerId) return;
+      const delta = event.clientX - startX;
+      if (last === null && Math.abs(delta) < 3) return;
+      last = clampDragWidth(width + delta, min, max);
+      preview(last);
+    }
+    function cleanup() {
+      active.current = null;
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", cancel);
-    };
-    const cancel = () => {
+      window.removeEventListener("blur", abort);
+      handle.removeEventListener("lostpointercapture", cancel);
+      if (handle.hasPointerCapture(pointerId))
+        handle.releasePointerCapture(pointerId);
+      cancelPreview();
+    }
+    function abort() {
       cleanup();
-      cancelThrottledResize();
-      onResizeCancel?.();
-    };
-    const up = () => {
+      if (last !== null) onResizeCancel?.();
+    }
+    function cancel(event: PointerEvent) {
+      if ((event.pointerId ?? 0) === pointerId) abort();
+    }
+    function up(event: PointerEvent) {
+      if ((event.pointerId ?? 0) !== pointerId) return;
       cleanup();
-      // Drop a still-pending live frame: it would land after onResizeEnd and
-      // re-pin the live width the release handler just cleared.
-      cancelThrottledResize();
+      // A tap or either press of a double-click must never pin a width.
+      if (last === null) return;
+      onResize(last);
       onResizeEnd(last);
-    };
+    }
+
+    active.current = abort;
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", cancel);
+    window.addEventListener("blur", abort);
+    handle.addEventListener("lostpointercapture", cancel);
+    if (e.isTrusted) handle.setPointerCapture(pointerId);
   }
 
   return (
@@ -82,7 +115,8 @@ export function NameResizeHandle({
       aria-label={label}
       onPointerDown={onPointerDown}
       onDoubleClick={onAutoFit}
-      className="hover:bg-primary/40 absolute top-0 right-0 h-full w-1 cursor-col-resize touch-none"
+      title="Drag to resize. Double-click to fit the content."
+      className="hover:before:bg-primary/40 pointer-coarse:before:bg-border-bright absolute top-0 right-0 z-10 h-full w-1 cursor-col-resize touch-none before:absolute before:inset-y-0 before:right-0 before:w-1 before:bg-transparent pointer-coarse:-right-5 pointer-coarse:w-11 pointer-coarse:before:inset-y-3 pointer-coarse:before:right-5 pointer-coarse:before:rounded-full"
     />
   );
 }

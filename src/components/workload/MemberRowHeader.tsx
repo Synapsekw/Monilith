@@ -48,10 +48,10 @@ export function MemberRowHeader({
   const isUnassigned = member === null;
   const showVariance = metric === "variance" && !isUnassigned;
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-1 @xl/schedule:gap-2.5">
       <div
         className={cn(
-          "text-2xs flex size-7 shrink-0 items-center justify-center rounded-full font-medium",
+          "text-2xs hidden size-7 shrink-0 items-center justify-center rounded-full font-medium @xl/schedule:flex",
           isUnassigned
             ? "border-border text-muted-foreground border border-dashed"
             : "bg-surface-muted text-foreground",
@@ -63,13 +63,13 @@ export function MemberRowHeader({
       <div className="min-w-0 flex-1">
         <p
           className={cn(
-            "truncate text-sm font-medium",
+            "text-sm font-medium wrap-anywhere",
             isUnassigned && "text-muted-foreground",
           )}
         >
           {displayName(member)}
         </p>
-        <p className="text-muted-foreground text-2xs tabular-nums">
+        <p className="text-muted-foreground text-2xs wrap-anywhere tabular-nums">
           {showVariance ? (
             <>
               {signedHours(varianceSecs(totalActualSecs, totalEffortSecs))}

@@ -28,7 +28,7 @@ export function AppearanceForm() {
         <label
           key={opt.value}
           className={cn(
-            "border-border ease-keystone flex-1 cursor-pointer rounded-sm border px-3 py-2 text-center text-sm transition-colors",
+            "border-border ease-keystone flex flex-1 cursor-pointer items-center justify-center rounded-sm border px-3 py-2 text-center text-sm transition-colors pointer-coarse:min-h-11",
             "has-[:focus-visible]:ring-ring/50 has-[:focus-visible]:ring-2",
             theme === opt.value
               ? "border-border-bright bg-surface-muted text-foreground font-medium"

@@ -12,6 +12,7 @@ import { deriveRenderData } from "@/lib/reports/render-data";
 import { saveReport, exportReportPdf } from "@/lib/reports/actions";
 import { draftReportNarrativeAction } from "@/lib/reports/ai-actions";
 import type { ReportNarrative } from "@/lib/reports/ai-draft-schema";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,7 +20,6 @@ import { Label } from "@/components/ui/label";
 import { Kicker } from "@/components/ui/kicker";
 import { FieldStatus, useFieldStatus } from "@/components/ui/field-status";
 import { useRestoreFocusAfterPending } from "@/lib/hooks/use-restore-focus-after-pending";
-import { selectClass } from "@/components/boards/automations/builder-utils";
 import { SectionRail } from "./SectionRail";
 import { PreviewPane } from "./PreviewPane";
 import { ChartBlockOptionsEditor } from "./ChartBlockOptions";
@@ -29,6 +29,7 @@ import {
   type ScopePortfolio,
 } from "./ReportScopePicker";
 import { TemplateActions } from "./TemplateActions";
+import { Select } from "@/components/ui/select";
 
 /**
  * Block types that carry a `boardScope` — the ones that render board-specific
@@ -198,6 +199,9 @@ export function ReportBuilder({
   pickableBoards: ScopeBoard[];
   portfolios: ScopePortfolio[];
 }) {
+  // Keep both panes mounted, including scope drafts and the preview iframe.
+  // At 56rem the 20rem rail leaves enough room to show the document beside it.
+  const [showPreview, setShowPreview] = useState(!canEdit);
   const [config, setConfig] = useState(initialConfig);
   const [name, setName] = useState(initialName);
   const [error, setError] = useState<string | null>(null);
@@ -304,10 +308,37 @@ export function ReportBuilder({
   const disabled = !canEdit;
 
   return (
-    <div className="grid h-full grid-cols-[320px_1fr]">
+    <div className="@container/report grid h-full min-w-0 grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]">
+      <div
+        role="group"
+        aria-label="Report view"
+        className="col-span-full flex gap-2 border-b px-4 py-2 @4xl/report:hidden"
+      >
+        <Button
+          type="button"
+          size="sm"
+          variant={showPreview ? "ghost" : "secondary"}
+          aria-pressed={!showPreview}
+          onClick={() => setShowPreview(false)}
+        >
+          Configuration
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={showPreview ? "secondary" : "ghost"}
+          aria-pressed={showPreview}
+          onClick={() => setShowPreview(true)}
+        >
+          Preview
+        </Button>
+      </div>
       <div
         data-scroll-container
-        className="flex flex-col gap-4 overflow-auto border-r p-4"
+        className={cn(
+          "col-span-full row-start-2 min-w-0 flex-col gap-4 overflow-auto p-4 wrap-anywhere @4xl/report:col-span-1 @4xl/report:flex @4xl/report:w-80 @4xl/report:border-r",
+          showPreview ? "hidden" : "flex",
+        )}
       >
         <div className="flex flex-col gap-1">
           <Kicker>Report</Kicker>
@@ -326,7 +357,7 @@ export function ReportBuilder({
 
         {/*
           One `disabled` fieldset gates every config control at once. A viewer
-          sees the whole builder — nothing is hidden — but cannot start an edit
+          can inspect the configuration but cannot start an edit
           they would not be allowed to save.
         */}
         <fieldset
@@ -391,9 +422,9 @@ export function ReportBuilder({
                   return (
                     <label key={type} className="text-sm">
                       {SCOPED_LABEL[type]}
-                      <select
+                      <Select
                         aria-label={`${SCOPED_LABEL[type]} board`}
-                        className={selectClass}
+                        className="mt-1 w-full"
                         value={value}
                         onChange={(e) =>
                           edit(
@@ -413,7 +444,7 @@ export function ReportBuilder({
                             {b.boardName}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                   );
                 })}
@@ -436,7 +467,7 @@ export function ReportBuilder({
           ) : null}
 
           <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Label htmlFor="report-summary">Executive summary</Label>
               <Button
                 type="button"
@@ -514,7 +545,12 @@ export function ReportBuilder({
           ) : null}
         </div>
       </div>
-      <div className="h-full">
+      <div
+        className={cn(
+          "col-span-full row-start-2 min-h-0 min-w-0 @4xl/report:col-start-2 @4xl/report:block",
+          !showPreview && "hidden",
+        )}
+      >
         <PreviewPane
           config={config}
           boards={renderBoards}

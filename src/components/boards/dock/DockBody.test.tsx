@@ -84,7 +84,12 @@ function props(over: Partial<DockBodyProps> = {}): DockBodyProps {
     canApply: true,
     runOnMount: false,
     onRanOnMount: vi.fn(),
-    ruleMeta: { columns: [], memberIds: [] },
+    ruleMeta: {
+      columns: [],
+      dueColumnId: null,
+      ownerColumnId: null,
+      memberIds: [],
+    },
     myMono: null,
     monoOnBoard: false,
     ownerName: null,

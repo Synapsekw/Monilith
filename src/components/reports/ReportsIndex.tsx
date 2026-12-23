@@ -5,6 +5,7 @@ import { formatDateTime } from "@/lib/datetime/format";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Kicker } from "@/components/ui/kicker";
 import { PageHeader } from "@/components/ui/page-header";
+import { PAGE_CLASS } from "@/components/ui/page-shell";
 
 /**
  * A row as the org index needs it: the query's `ReportRow`, plus an optional
@@ -83,7 +84,7 @@ export function ReportsIndex({
   templates: ReportIndexRow[];
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
+    <div className={PAGE_CLASS}>
       <PageHeader
         kicker="Planning"
         title="Reports"

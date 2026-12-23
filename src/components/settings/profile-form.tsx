@@ -67,7 +67,7 @@ export function ProfileForm({
     <>
       <SettingRow
         label="Photo"
-        description="PNG, JPEG, or WebP. Squared and resized automatically."
+        description="PNG, JPEG, or WebP up to 5 MB. Cropped to a square and resized automatically."
       >
         <AvatarUploader
           userId={userId}

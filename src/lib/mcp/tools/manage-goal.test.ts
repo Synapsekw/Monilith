@@ -26,6 +26,36 @@ describe("manage_goal org resolution", () => {
     expect(r.isError).toBeUndefined();
   });
 
+  // The named org is the DESTINATION: with two memberships, a goal must land in
+  // the one the caller asked for, not whichever the database finds first.
+  it("creates in the requested org for a caller in two", async () => {
+    let rpcArgs: Record<string, unknown> | undefined;
+    const orgs = [
+      { id: "11111111-1111-4111-8111-111111111111", name: "A" },
+      { id: "22222222-2222-4222-8222-222222222222", name: "B" },
+    ];
+    const r = await manageGoalDescriptor.invoke(
+      {
+        actorId: "u1",
+        getClient: async () =>
+          ({
+            from: () => ({
+              select: () => ({
+                order: async () => ({ data: orgs, error: null }),
+              }),
+            }),
+            rpc: async (_fn: string, args: Record<string, unknown>) => {
+              rpcArgs = args;
+              return { data: { id: "g1" }, error: null };
+            },
+          }) as never,
+      },
+      { action: "create", name: "Ship it", orgId: orgs[1]!.id },
+    );
+    expect(r.isError).toBeUndefined();
+    expect(rpcArgs?.p_org_id).toBe(orgs[1]!.id);
+  });
+
   // resolveToolOrg's deliberate difference from pickActiveOrg: a requested id
   // that is not a membership is REFUSED, never silently swapped for another
   // tenant's org.

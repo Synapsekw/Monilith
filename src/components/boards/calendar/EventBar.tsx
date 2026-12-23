@@ -2,7 +2,7 @@
 
 import { UpdateIndicator } from "@/components/boards/UpdateIndicator";
 import { useDraggable } from "@dnd-kit/core";
-import type { KeyboardEvent, MouseEvent } from "react";
+import type { CSSProperties, KeyboardEvent, MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import type { BoardCache, CacheColumn } from "@/lib/boards/cache";
 import { cellKey } from "@/lib/boards/cache";
@@ -20,6 +20,7 @@ import type { ColumnOption } from "@/lib/validations/boards";
 export type ChipDragData = {
   itemId: string;
   fromDayISO: string;
+  visibleDays: number;
   dateColumnId: string;
 };
 
@@ -67,6 +68,7 @@ export function EventBar({
 }) {
   const dragData: ChipDragData = {
     itemId: interval.itemId,
+    visibleDays: interval.endCol - interval.startCol + 1,
     fromDayISO,
     dateColumnId,
   };
@@ -89,7 +91,7 @@ export function EventBar({
   usePresenceFocus({ viewKind: "calendar", targetId: target }, isDragging);
   const intelMatch = useIntelMatch(interval.itemId);
 
-  const style = transform
+  const style: CSSProperties | undefined = transform
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
     : undefined;
 
@@ -109,10 +111,10 @@ export function EventBar({
   };
 
   const common = cn(
-    "relative flex h-[18px] min-w-0 items-center gap-1.5 text-2xs font-medium",
+    "relative flex h-5 min-w-0 items-center gap-1.5 text-2xs font-medium select-none pointer-coarse:h-11 pointer-coarse:text-xs pointer-coarse:[-webkit-touch-callout:none]",
     draggable ? "cursor-grab" : "cursor-pointer",
     "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
-    isDragging && "opacity-50",
+    isDragging && "z-10 opacity-50",
     intelRowClasses(intelMatch),
     roundLeft ? "rounded-l-sm" : "rounded-l-none",
     roundRight ? "rounded-r-sm" : "rounded-r-none",
@@ -130,7 +132,9 @@ export function EventBar({
     return (
       <div
         ref={setNodeRef}
-        style={style}
+        style={
+          { ...style, ...(color ? { "--pill": color } : null) } as CSSProperties
+        }
         {...listeners}
         {...attributes}
         role="button"
@@ -138,7 +142,15 @@ export function EventBar({
         aria-label={interval.name}
         onClick={onChipClick}
         onKeyDown={handleKeyDown}
-        className={cn(common, "bg-surface-muted border-border border px-1.5")}
+        // The status colour tints the fill and hairline; the name keeps the
+        // normal text colour, so any user-chosen hue stays readable.
+        className={cn(
+          common,
+          "border px-1.5",
+          color
+            ? "border-[color-mix(in_oklab,var(--pill)_35%,transparent)] bg-[color-mix(in_oklab,var(--pill)_16%,transparent)]"
+            : "bg-surface-muted border-border",
+        )}
       >
         <PresenceRing target={target} />
         {color && (

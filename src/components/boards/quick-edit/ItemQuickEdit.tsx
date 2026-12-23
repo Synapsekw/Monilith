@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { CacheColumn } from "@/lib/boards/cache";
 import type { ColumnOption } from "@/lib/validations/boards";
@@ -22,7 +22,7 @@ export type QuickEditTarget = { itemId: string; anchorRect: DOMRect };
  * The quick-edit "peek" for Calendar events and Gantt bars: edit Status and
  * % complete in place (one Server Action per commit, optimistic via the board
  * mutations), with an Open affordance to the full ItemPanel. Callers must not
- * render it when BOTH columns are null — fall back to opening the ItemPanel
+ * render it when neither column nor a calendar action is available — open the ItemPanel
  * directly (spec §4.1 empty-capability rule).
  *
  * No `autoFocus` anywhere inside: opening the peek must not pop the iPad
@@ -37,6 +37,7 @@ export function ItemQuickEdit({
   percentValue,
   setCell,
   clearCellValue,
+  children,
   onOpenItem,
   onClose,
 }: {
@@ -48,6 +49,7 @@ export function ItemQuickEdit({
   percentValue: { percent: number } | null;
   setCell: (vars: { itemId: string; columnId: string; value: unknown }) => void;
   clearCellValue: (vars: { itemId: string; columnId: string }) => void;
+  children?: ReactNode;
   onOpenItem: (itemId: string) => void;
   onClose: () => void;
 }) {
@@ -129,6 +131,8 @@ export function ItemQuickEdit({
             Open
           </Button>
         </div>
+
+        {children}
 
         {statusColumn && (
           <div className="flex flex-col gap-1">

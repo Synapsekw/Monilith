@@ -102,7 +102,7 @@ export function BoardFolderRow({
         }
       >
         {/* The chevron is the disclosure and nothing else. It keeps the same
-            24px column the board rows reserve for their grip, so the header
+            lead column the board rows reserve for their grip, so the header
             and its boards still line up, and it stays ONE rotated chevron
             rather than two swapped glyphs — a rotation animates, a swap
             cannot. It needs an explicit aria-label now that it no longer wraps
@@ -116,16 +116,6 @@ export function BoardFolderRow({
           className={cn(
             SIDEBAR_LEAD_CLASS,
             "focus-visible:ring-ring rounded focus-visible:ring-2 focus-visible:outline-none",
-            // Toggling used to be the whole row; it is a 24px glyph now, which
-            // is under the 44px touch minimum on the iPad this app targets.
-            // This used to be a `before:-inset-2.5` pseudo-element, but an
-            // overlay is not clipped by the row: it spilled 10px above and
-            // below into the NEIGHBOURING rows and swallowed their taps. A real
-            // 44px box with a -10px margin on each side keeps the same 24px
-            // LAYOUT footprint (44 − 2×10 = 24), so nothing shifts, while the
-            // hit area stays inside this row — which `pointer-coarse:min-h-11`
-            // on the row above makes tall enough to hold it.
-            "pointer-coarse:-mx-2.5 pointer-coarse:size-11",
           )}
         >
           <ChevronDown
@@ -144,7 +134,7 @@ export function BoardFolderRow({
             which the chevron button above already occupies. */}
         <Link
           href={`/folders/${folder.id}`}
-          className="focus-visible:ring-ring flex min-w-0 flex-1 items-center rounded py-1 pr-1 text-left text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
+          className="focus-visible:ring-ring flex min-w-0 flex-1 items-center rounded py-1 pr-1 text-left text-xs font-medium focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11"
         >
           {open ? (
             <FolderOpen className="mr-1.5 size-3.5 shrink-0" aria-hidden />

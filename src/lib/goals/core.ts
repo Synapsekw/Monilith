@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 
+import { boardsRefusal } from "@/lib/planning/board-org";
 import { typedRpc } from "@/lib/supabase/typed-rpc";
 import {
   createGoalSchema,
@@ -16,17 +17,20 @@ import { fail, type ActionResult } from "@/lib/actions/result";
  * (the `"use server"` wrappers in `./actions`, and `manage_goal` over MCP).
  * `revalidatePath` stays in the wrapper: an MCP call has no route to revalidate.
  *
- * ORG DERIVATION, stated because it is not obvious: `create_goal` is a
- * SECURITY DEFINER function that resolves the org from the caller's
- * `org_members` row itself — there is no `p_org_id`. So no core here takes an
- * `orgId`; the MCP tool resolves one only to REFUSE a caller who names an org
- * they are not in, and echoes the org the row actually landed in.
+ * Creating takes the destination `orgId` as a required argument, resolved by
+ * the transport: the active-org cookie in the app, the named or default org
+ * over MCP. `create_goal` checks the membership itself. The other cores
+ * address an existing goal, whose org is already fixed.
  */
 
 type Db = SupabaseClient<Database>;
 
+const NOT_EDITABLE =
+  "You cannot change this goal, or it no longer exists. Its owner or an organization admin can.";
+
 export async function createGoalCore(
   supabase: Db,
+  orgId: string,
   input: z.input<typeof createGoalSchema>,
 ): Promise<ActionResult<{ goal: Tables<"goals"> }>> {
   const parsed = createGoalSchema.safeParse(input);
@@ -48,6 +52,7 @@ export async function createGoalCore(
     p_percent: d.percent ?? null,
     p_start_date: d.startDate ?? null,
     p_due_date: d.dueDate ?? null,
+    p_org_id: orgId,
   });
   if (error || !data) return fail(error?.message ?? "Could not create goal.");
 
@@ -92,8 +97,9 @@ export async function updateGoalCore(
     .update(patch)
     .eq("id", d.goalId)
     .select()
-    .single();
-  if (error || !data) return fail(error?.message ?? "Could not update goal.");
+    .maybeSingle();
+  if (error) return fail(error.message);
+  if (!data) return fail(NOT_EDITABLE);
 
   return { ok: true, data: { goal: data as Tables<"goals"> } };
 }
@@ -106,11 +112,15 @@ export async function deleteGoalCore(
   if (!parsed.success)
     return fail(parsed.error.issues[0]?.message ?? "Invalid");
 
-  const { error } = await supabase
+  // RLS hides a goal the caller may not delete, so the database reports success
+  // on zero rows. Ask for the row back to tell the two apart.
+  const { data, error } = await supabase
     .from("goals")
     .delete()
-    .eq("id", parsed.data.goalId);
+    .eq("id", parsed.data.goalId)
+    .select("id");
   if (error) return fail(error.message);
+  if (!data || data.length === 0) return fail(NOT_EDITABLE);
 
   return { ok: true, data: null };
 }
@@ -123,6 +133,20 @@ export async function setGoalLinksCore(
   const parsed = setGoalLinksSchema.safeParse(input);
   if (!parsed.success)
     return fail(parsed.error.issues[0]?.message ?? "Invalid");
+
+  const { data: goal, error: goalError } = await supabase
+    .from("goals")
+    .select("org_id")
+    .eq("id", parsed.data.goalId)
+    .maybeSingle();
+  if (goalError) return fail(goalError.message);
+  if (!goal) return fail(NOT_EDITABLE);
+  const refusal = await boardsRefusal(
+    supabase,
+    goal.org_id,
+    parsed.data.links.map((l) => l.boardId),
+  );
+  if (refusal) return fail(refusal);
 
   const { error } = await typedRpc(supabase, "set_goal_links", {
     p_goal_id: parsed.data.goalId,

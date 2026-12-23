@@ -2,24 +2,8 @@
 
 import type { StatusColumn } from "@/lib/portfolios/queries";
 import { Label } from "@/components/ui/label";
-import { looksDoneLabel } from "@/lib/boards/work-guess";
+import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-
-const SELECT_CLASS =
-  "border-input bg-transparent focus-visible:border-ring focus-visible:ring-ring/50 h-8 w-full rounded-lg border px-2.5 text-sm transition-colors outline-none focus-visible:ring-3 disabled:opacity-50 dark:bg-input/30";
-
-/**
- * Default "done" option ids for a status column: the shared Work tracking
- * guess (`looksDoneLabel`), so the suggestion matches what boards, Today and
- * folders treat as done. Only a starting point: the user's saved mapping is
- * what counts afterwards.
- */
-export function defaultDoneOptionIds(
-  column: StatusColumn | undefined,
-): string[] {
-  if (!column) return [];
-  return column.options.filter((o) => looksDoneLabel(o.label)).map((o) => o.id);
-}
 
 export type DoneMappingFieldsProps = {
   idPrefix: string;
@@ -59,9 +43,8 @@ export function DoneMappingFields({
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={selectId}>Completion status</Label>
-      <select
+      <Select
         id={selectId}
-        className={SELECT_CLASS}
         value={doneColumnId ?? ""}
         onChange={(e) =>
           onColumnChange(e.target.value === "" ? null : e.target.value)
@@ -73,10 +56,10 @@ export function DoneMappingFields({
             {c.name}
           </option>
         ))}
-      </select>
+      </Select>
 
       {activeColumn ? (
-        <fieldset className="mt-1 flex flex-col gap-1.5">
+        <fieldset className="mt-1 flex min-w-0 flex-col gap-1.5">
           <legend className="text-muted-foreground mb-1 text-xs">
             Statuses that count as done
           </legend>
@@ -91,13 +74,13 @@ export function DoneMappingFields({
                 <label
                   key={o.id}
                   className={cn(
-                    "hover:bg-state-hover/40 flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
+                    "hover:bg-state-hover/40 flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm wrap-anywhere transition-colors pointer-coarse:min-h-11",
                     checked && "bg-accent/50",
                   )}
                 >
                   <input
                     type="checkbox"
-                    className="accent-primary size-3.5"
+                    className="accent-primary size-3.5 shrink-0"
                     checked={checked}
                     onChange={() => onToggleOption(o.id)}
                   />

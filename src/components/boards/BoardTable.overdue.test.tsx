@@ -185,7 +185,7 @@ describe("BoardTable overdue date tint", () => {
     renderBoard();
     // Exactly one Overdue cell: the done item's past date and the future date
     // must render untinted.
-    const tinted = screen.getAllByLabelText("Overdue");
+    const tinted = screen.getAllByTitle("Overdue");
     expect(tinted).toHaveLength(1);
     expect(tinted[0].className).toContain("text-status-red");
     expect(tinted[0].className).toContain("bg-status-red/15");
@@ -194,17 +194,17 @@ describe("BoardTable overdue date tint", () => {
     expect(
       screen
         .getByRole("button", { name: "Late and not done Due date" })
-        .querySelector('[aria-label="Overdue"]'),
+        .querySelector('[title="Overdue"]'),
     ).not.toBeNull();
     expect(
       screen
         .getByRole("button", { name: "Late but done Due date" })
-        .querySelector('[aria-label="Overdue"]'),
+        .querySelector('[title="Overdue"]'),
     ).toBeNull();
     expect(
       screen
         .getByRole("button", { name: "Due tomorrow Due date" })
-        .querySelector('[aria-label="Overdue"]'),
+        .querySelector('[title="Overdue"]'),
     ).toBeNull();
   });
 
@@ -214,7 +214,7 @@ describe("BoardTable overdue date tint", () => {
       expect(
         screen
           .getByRole("button", { name: `${name} Start` })
-          .querySelector('[aria-label="Overdue"]'),
+          .querySelector('[title="Overdue"]'),
       ).toBeNull();
   });
 
@@ -227,17 +227,17 @@ describe("BoardTable overdue date tint", () => {
       work_done_option_ids: [WORKING_OPT],
       work_due_column_id: START_COL,
     });
-    const tinted = screen.getAllByLabelText("Overdue");
+    const tinted = screen.getAllByTitle("Overdue");
     expect(tinted).toHaveLength(1);
     expect(
       screen
         .getByRole("button", { name: "Late but done Start" })
-        .querySelector('[aria-label="Overdue"]'),
+        .querySelector('[title="Overdue"]'),
     ).not.toBeNull();
     expect(
       screen
         .getByRole("button", { name: "Late and not done Due date" })
-        .querySelector('[aria-label="Overdue"]'),
+        .querySelector('[title="Overdue"]'),
     ).toBeNull();
   });
 });

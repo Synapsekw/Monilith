@@ -68,16 +68,16 @@ export function NavSection({
     </span>
   );
   const toggleBase =
-    "flex min-w-0 flex-1 items-center gap-2 rounded focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+    "flex min-w-0 flex-1 items-center gap-2 rounded pointer-coarse:min-h-11 pointer-coarse:min-w-11 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
   return (
     <div className="flex flex-col gap-0.5 px-2 pt-3.5">
-      <div className="group/sec flex h-6.5 items-center gap-2 pr-1 pl-7">
+      <div className="group/sec flex h-6.5 items-center gap-2 pr-1 pl-7 pointer-coarse:h-auto pointer-coarse:min-h-11 pointer-coarse:gap-1 pointer-coarse:pl-2">
         {titleHref ? (
           <>
             <Link
               href={titleHref}
-              className="focus-visible:ring-ring shrink-0 rounded focus-visible:ring-2 focus-visible:outline-none"
+              className="focus-visible:ring-ring shrink-0 rounded focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11 pointer-coarse:content-center"
             >
               {kicker}
             </Link>

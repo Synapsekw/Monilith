@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { ChevronDown, UsersRound } from "lucide-react";
+import { UsersRound } from "lucide-react";
 import {
   loadBoardFolderGrants,
   shareBoard,
@@ -20,6 +20,7 @@ import { useRestoreFocusAfterPending } from "@/lib/hooks/use-restore-focus-after
 import { memberLabel } from "@/lib/ui/member-label";
 import { GuestBadge } from "@/components/ui/guest-badge";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
 
 type Member = {
   userId: string;
@@ -185,7 +186,7 @@ export function ShareBoardDialog({
                     )}
                   </span>
                   <div className="relative shrink-0">
-                    <select
+                    <Select
                       ref={
                         m.userId === activeUserId ? activeSelectRef : undefined
                       }
@@ -199,9 +200,7 @@ export function ShareBoardDialog({
                       }
                       disabled={pending}
                       className={cn(
-                        "border-border bg-background text-foreground hover:bg-state-hover focus-visible:ring-ring/50 focus-visible:border-ring h-9 w-32 appearance-none rounded-md border pr-8 pl-3 text-sm capitalize transition-colors",
-                        "focus-visible:ring-3 focus-visible:outline-none",
-                        "disabled:pointer-events-none disabled:opacity-50",
+                        "w-32 capitalize",
                         current === "none" && "text-muted-foreground",
                       )}
                     >
@@ -210,11 +209,7 @@ export function ShareBoardDialog({
                       </option>
                       <option value="viewer">Viewer</option>
                       <option value="editor">Editor</option>
-                    </select>
-                    <ChevronDown
-                      aria-hidden
-                      className="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2"
-                    />
+                    </Select>
                   </div>
                 </div>
               );

@@ -14,8 +14,14 @@ vi.mock("next/cache", () => ({
   cacheTag: vi.fn(),
 }));
 
-import { getStatusColumnsForBoard } from "@/lib/goals/actions";
+const getActiveOrgId = vi.fn(async () => ORG_ID);
+vi.mock("@/lib/org/active", () => ({
+  getActiveOrgId: () => getActiveOrgId(),
+}));
 
+import { createGoal, getStatusColumnsForBoard } from "@/lib/goals/actions";
+
+const ORG_ID = "55555555-5555-4555-8555-555555555555";
 const BOARD_ID = "22222222-2222-4222-8222-222222222222";
 const COLUMN_ID = "44444444-4444-4444-8444-444444444444";
 
@@ -40,6 +46,28 @@ function columnsChain(result: { data: unknown; error: unknown }) {
     } as never;
   };
 }
+
+describe("createGoal", () => {
+  const input = { name: "Ship it", progressMode: "manual_percent" } as const;
+
+  it("creates in the active org and returns the row", async () => {
+    const goal = { id: "g-1", name: "Ship it" };
+    rpc.mockResolvedValue({ data: goal, error: null });
+    const res = await createGoal(input);
+    expect(rpc).toHaveBeenCalledWith(
+      "create_goal",
+      expect.objectContaining({ p_name: "Ship it", p_org_id: ORG_ID }),
+    );
+    expect(res).toEqual({ ok: true, data: { goal } });
+  });
+
+  it("fails without calling the RPC when there is no active org", async () => {
+    getActiveOrgId.mockResolvedValueOnce("");
+    const res = await createGoal(input);
+    expect(res).toEqual({ ok: false, error: "No organization." });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
 
 describe("getStatusColumnsForBoard", () => {
   it("rejects an invalid board id without touching the DB", async () => {

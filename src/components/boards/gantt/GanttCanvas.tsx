@@ -17,6 +17,7 @@ import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useCoarsePointer } from "@/lib/hooks/use-coarse-pointer";
 import { useTouchAwareSensors } from "@/lib/dnd/sensors";
 import { useTextMeasurer } from "@/lib/text-measure";
 import type { GanttDependency, GanttRow } from "@/lib/boards/gantt";
@@ -27,6 +28,8 @@ import {
   LABEL_W_MIN,
   MIN_BAR_W,
   ROW_H,
+  TOUCH_ROW_H,
+  TOUCH_TARGET,
   PX_PER_DAY,
   fittedDayW,
   buildMonthTicks,
@@ -143,6 +146,10 @@ export function GanttCanvas({
   handleRef,
 }: GanttCanvasProps) {
   const dndId = useId();
+  const coarse = useCoarsePointer();
+  const rowH = coarse ? TOUCH_ROW_H : ROW_H;
+  // Keep the resize target beyond a bar's end, even on the final day.
+  const gutter = coarse ? TOUCH_TARGET : 0;
   // dnd-kit sensors — shared touch-aware setup (PointerSensor 6px + TouchSensor
   // long-press lift) so a finger can move bars on iPad while a quick swipe scrolls.
   const sensors = useTouchAwareSensors();
@@ -170,8 +177,8 @@ export function GanttCanvas({
   // when it overflows, the base scale wins and the grid scrolls. trackWidth is
   // the measured width available to the timeline (scroller minus the name rail).
   const [trackWidth, setTrackWidth] = useState(0);
-  const dayW = fittedDayW(PX_PER_DAY[zoom], trackWidth, dayCount);
-  const totalW = dayCount * dayW;
+  const dayW = fittedDayW(PX_PER_DAY[zoom], trackWidth - gutter, dayCount);
+  const totalW = dayCount * dayW + gutter;
 
   // Row index lookup for SVG arrow geometry (over the visible, collapse-aware
   // row list — arrows to a hidden sub-item simply don't draw until expanded).
@@ -185,7 +192,7 @@ export function GanttCanvas({
   // (each with a draggable bar, a dependency menu, presence wiring) is a slow
   // first paint and janky scroll. Window the rows with react-virtual keyed to the
   // vertical scroll container, mirroring the Table view's config. Row geometry is
-  // unchanged (ROW_H per row); only the mounted node count drops.
+  // unchanged (rowH per row); only the mounted node count drops.
   const scrollRef = useRef<HTMLDivElement>(null);
   const rowsAreaRef = useRef<HTMLDivElement>(null);
   // Offset of the rows area within the scroll content (the sticky header sits
@@ -226,12 +233,14 @@ export function GanttCanvas({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
     scrollMargin: rowScrollMargin,
-    estimateSize: () => ROW_H,
+    estimateSize: () => rowH,
     overscan: 6,
-    // getBoundingClientRect().height returns 0 in jsdom — fall back to ROW_H so
-    // tests don't collapse every virtual row to 0px.
-    measureElement: (el) => el.getBoundingClientRect().height || ROW_H,
   });
+  // All rows are fixed height. Clear cached offsets on hydration and when
+  // switching pointer modes, including rows outside the mounted window.
+  useIsoLayoutEffect(() => {
+    rowVirtualizer.measure();
+  }, [rowH, rowVirtualizer]);
   const virtualRows = rowVirtualizer.getVirtualItems();
 
   // Build dependency arrow geometry data. Section rows carry no bar, so the
@@ -262,7 +271,7 @@ export function GanttCanvas({
 
   // B3b — clamp the arrow overlay to arrows with an endpoint inside the rendered
   // window (virtualRows already includes the overscan band). Endpoint→coordinate
-  // math still uses the absolute whole-set index (predIdx * ROW_H), so positions
+  // math still uses the absolute whole-set index (predIdx * rowH), so positions
   // stay correct regardless of what's mounted; this just skips drawing arrows
   // that are entirely off-window.
   const visibleFirst = virtualRows[0]?.index ?? 0;
@@ -348,11 +357,11 @@ export function GanttCanvas({
         >
           <div className="inline-block min-w-full">
             {/* Sticky header row */}
-            <div className="prism-timeline bg-background sticky top-0 z-20 flex border-b">
+            <div className="prism-timeline bg-surface sticky top-0 z-20 flex border-b">
               {/* Name rail header */}
               <div
                 data-testid="gantt-rail-header"
-                className="bg-background hover:border-border-hover sticky left-0 z-10 flex shrink-0 items-center border-r px-4 py-2.5"
+                className="bg-surface hover:border-border-hover sticky left-0 z-10 flex shrink-0 items-center border-r px-4 py-2.5"
                 style={{ width: labelW }}
               >
                 <Kicker>Item</Kicker>
@@ -362,6 +371,7 @@ export function GanttCanvas({
                     min={LABEL_W_MIN}
                     max={LABEL_W_MAX}
                     label="Resize name rail (double-click to reset)"
+                    autoFitLabel="Reset name rail width"
                     onResize={setLiveLabelW}
                     onResizeCancel={() => setLiveLabelW(null)}
                     onResizeEnd={(w) => {
@@ -382,7 +392,7 @@ export function GanttCanvas({
               <div
                 data-testid="gantt-track-header"
                 className="relative"
-                style={{ width: totalW, height: 38 }}
+                style={{ width: totalW, height: coarse ? rowH : 38 }}
               >
                 {/* Header tick labels (month, or quarter at Year zoom) */}
                 {headerTicks.map((tick) => (
@@ -411,7 +421,7 @@ export function GanttCanvas({
             <div
               ref={rowsAreaRef}
               className="relative"
-              style={{ height: rows.length * ROW_H }}
+              style={{ height: rows.length * rowH }}
             >
               {virtualRows.map((vr) => {
                 const row = rows[vr.index];
@@ -419,7 +429,6 @@ export function GanttCanvas({
                   <div
                     key={row.itemId}
                     data-index={vr.index}
-                    ref={rowVirtualizer.measureElement}
                     className="absolute top-0 left-0 w-full"
                     style={{
                       transform: `translateY(${vr.start - rowScrollMargin}px)`,
@@ -427,6 +436,7 @@ export function GanttCanvas({
                   >
                     {row.kind === "section" ? (
                       <SectionBand
+                        rowH={rowH}
                         row={row}
                         totalW={totalW}
                         labelW={labelW}
@@ -439,6 +449,8 @@ export function GanttCanvas({
                       />
                     ) : (
                       <GanttRowItem
+                        rowH={rowH}
+                        touchTarget={gutter}
                         row={row}
                         criticalLabel={criticalLabelFor?.(row.itemId) ?? null}
                         rowIdx={vr.index}
@@ -477,7 +489,7 @@ export function GanttCanvas({
                   className="pointer-events-none absolute inset-0"
                   style={{
                     width: labelW + totalW,
-                    height: rows.length * ROW_H,
+                    height: rows.length * rowH,
                   }}
                   aria-hidden
                 >
@@ -488,10 +500,10 @@ export function GanttCanvas({
                         labelW +
                         ((predRow.startCol ?? 0) + (predRow.spanCols ?? 1)) *
                           dayW;
-                      const predMidY = predIdx * ROW_H + ROW_H / 2;
+                      const predMidY = predIdx * rowH + rowH / 2;
                       const succStartX =
                         labelW + (succRow.startCol ?? 0) * dayW;
-                      const succMidY = succIdx * ROW_H + ROW_H / 2;
+                      const succMidY = succIdx * rowH + rowH / 2;
                       const mx = (predEndX + succStartX) / 2;
                       const d = `M${predEndX},${predMidY} C${mx},${predMidY} ${mx},${succMidY} ${succStartX},${succMidY}`;
                       return (
@@ -545,10 +557,11 @@ export function GanttCanvas({
  * becomes a collapse toggle when the canvas is given `onToggleExpand` (the
  * caller decides what a band id means). A band with a `summary` draws the span
  * of everything under it as a thin bar, filled to its done share, with
- * "35% · 8 late" in the rail. Always exactly ROW_H tall: the arrow overlay
+ * "35% · 8 late" in the rail. Always exactly rowH tall: the arrow overlay
  * computes y from the row index.
  */
 function SectionBand({
+  rowH,
   row,
   totalW,
   labelW,
@@ -559,6 +572,7 @@ function SectionBand({
   expanded,
   onToggle: onToggleProp,
 }: {
+  rowH: number;
   row: GanttRow;
   totalW: number;
   labelW: number;
@@ -604,7 +618,7 @@ function SectionBand({
         "flex border-b",
         isBoard ? "bg-surface-muted" : "bg-surface",
       )}
-      style={{ height: ROW_H, width: labelW + totalW }}
+      style={{ height: rowH, width: labelW + totalW }}
     >
       <div
         className={cn(
@@ -664,7 +678,7 @@ function SectionBand({
       <div
         data-testid="gantt-section-track"
         className="relative shrink-0"
-        style={{ width: totalW, height: ROW_H, ...trackStyle }}
+        style={{ width: totalW, height: rowH, ...trackStyle }}
       >
         {summary && (
           <div
@@ -674,7 +688,7 @@ function SectionBand({
             style={{
               left: summary.startCol * dayW,
               width: Math.max(MIN_BAR_W, summary.spanCols * dayW),
-              top: ROW_H / 2 - 4,
+              top: rowH / 2 - 4,
             }}
           >
             {summary.donePct !== null && (

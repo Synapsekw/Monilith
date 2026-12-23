@@ -51,6 +51,31 @@ function renderGrid(
 }
 
 describe("SmartFillGrid", () => {
+  it("lets a tap beside a checkbox toggle just that row", async () => {
+    renderGrid();
+    const first = screen.getByRole("checkbox", { name: /accept item one/i });
+    const hitArea = first.closest("label")!;
+    expect(hitArea).toHaveClass("pointer-coarse:size-11");
+    await userEvent.click(hitArea);
+    expect(first).not.toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: /accept item two/i }),
+    ).toBeChecked();
+    expect(
+      screen.getByRole("combobox", { name: /value for item one/i }),
+    ).toHaveClass("pointer-coarse:h-11");
+  });
+
+  it("keeps assignments stable while applying them", () => {
+    renderGrid({ applying: true });
+    expect(
+      screen.getByRole("checkbox", { name: /accept item one/i }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("combobox", { name: /value for item one/i }),
+    ).toBeDisabled();
+  });
+
   it("renders one row per preview item with source text and the proposed chip", () => {
     renderGrid();
     expect(screen.getByText("please start soon")).toBeInTheDocument();

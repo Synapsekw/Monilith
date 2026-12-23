@@ -1,6 +1,21 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeAll,
+  beforeEach,
+  afterEach,
+} from "vitest";
 import { usePresenceFocusStore } from "@/lib/boards/presence-focus-store";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+  act,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CalendarBoard } from "@/components/boards/CalendarBoard";
 
@@ -61,7 +76,7 @@ vi.mock("@/lib/dnd/sensors", async () => {
 const DATE_COL_ID = "d1d1d1d1-d1d1-4d1d-8d1d-d1d1d1d1d1d1";
 const VIEW_ID = "vvvvvvvv-vvvv-4vvv-8vvv-vvvvvvvvvvvv";
 
-function payloadFixture() {
+function payloadFixture(end?: string) {
   return {
     board: { id: "b1", org_id: "o1", name: "My Board" },
     groups: [{ id: "g1", board_id: "b1" }],
@@ -84,7 +99,7 @@ function payloadFixture() {
       {
         item_id: "i1",
         column_id: DATE_COL_ID,
-        value: { date: "2026-06-10" },
+        value: { date: "2026-06-10", end },
         board_id: "b1",
         org_id: "o1",
         updated_at: "2026-06-01T00:00:00Z",
@@ -106,12 +121,12 @@ function payloadFixture() {
   } as never;
 }
 
-function renderCalendar() {
+function renderCalendar(end?: string) {
   const qc = new QueryClient();
   return render(
     <QueryClientProvider client={qc}>
       <CalendarBoard
-        payload={payloadFixture()}
+        payload={payloadFixture(end)}
         members={[]}
         selectedViewId={VIEW_ID}
       />
@@ -573,4 +588,164 @@ describe("CalendarBoard view-only access", () => {
       screen.getByRole("dialog", { name: "Edit Dated Item" }),
     ).toBeInTheDocument();
   });
+});
+
+describe("CalendarBoard rescheduling", () => {
+  // As in TimeTrackingCell, load react-day-picker outside the timed gestures.
+  beforeAll(async () => {
+    await import("@/components/ui/calendar");
+  }, 60_000);
+  afterEach(() => vi.restoreAllMocks());
+
+  function touchLayout() {
+    const query = window.matchMedia("(pointer: coarse)");
+    vi.spyOn(window, "matchMedia").mockImplementation((media) => ({
+      ...query,
+      matches: media === "(pointer: coarse)",
+    }));
+  }
+
+  it.each(["Month", "Week", "Agenda"])(
+    "lets a touch editor move an event from %s even without status or percent",
+    async (mode) => {
+      touchLayout();
+      renderCalendar("2026-06-12");
+      fireEvent.click(screen.getByRole("tab", { name: mode }));
+      fireEvent.click(screen.getAllByText("Dated Item")[0]);
+      fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
+      const picker = await screen.findByRole("grid");
+      fireEvent.click(within(picker).getByText("15"));
+      expect(setCell).toHaveBeenCalledExactlyOnceWith({
+        itemId: "i1",
+        columnId: DATE_COL_ID,
+        value: { date: "2026-06-15", end: "2026-06-17" },
+      });
+      expect(addItem).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not offer rescheduling to a touch viewer", () => {
+    touchLayout();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CalendarBoard
+          payload={payloadFixture()}
+          selectedViewId={VIEW_ID}
+          access="viewer"
+        />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByLabelText("Dated Item"));
+    expect(screen.queryByRole("button", { name: "Reschedule" })).toBeNull();
+    expect(screen.queryByLabelText(/^Add item on /)).toBeNull();
+    expect(setCell).not.toHaveBeenCalled();
+  });
+
+  it.each(["Month", "Week"])(
+    "drops onto an actual %s date, preserving the grabbed day within a span",
+    async (mode) => {
+      renderCalendar("2026-06-12");
+      fireEvent.click(screen.getByRole("tab", { name: mode }));
+      // Start over the middle of a Wed–Fri bar (Thu), move exactly one day
+      // right to Fri. Use dnd-kit's real measurement and collision pipeline.
+      const chip = screen.getByLabelText("Dated Item");
+      const day = screen.getByLabelText("Add item on 2026-06-12");
+      vi.spyOn(chip, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, 10, 300, 44),
+      );
+      vi.spyOn(day, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(200, 0, 100, 100),
+      );
+      fireEvent(
+        chip,
+        Object.assign(
+          new MouseEvent("pointerdown", {
+            bubbles: true,
+            clientX: 150,
+            clientY: 25,
+          }),
+          { isPrimary: true, pointerType: "mouse" },
+        ),
+      );
+      fireEvent.pointerMove(document, { clientX: 170, clientY: 25 });
+      fireEvent.pointerMove(document, { clientX: 250, clientY: 25 });
+      fireEvent.pointerUp(document, { clientX: 250, clientY: 25 });
+      await waitFor(() =>
+        expect(setCell).toHaveBeenCalledExactlyOnceWith({
+          itemId: "i1",
+          columnId: DATE_COL_ID,
+          value: { date: "2026-06-11", end: "2026-06-13" },
+        }),
+      );
+      expect(addItem).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["swipe", "cancel", "second finger", "hold"])(
+    "handles a touch %s without accidental writes",
+    (gesture) => {
+      vi.useFakeTimers();
+      try {
+        touchLayout();
+        renderCalendar();
+        const chip = screen.getByLabelText("Dated Item");
+        const day = screen.getByLabelText("Add item on 2026-06-11");
+        vi.spyOn(chip, "getBoundingClientRect").mockReturnValue(
+          new DOMRect(0, 10, 100, 44),
+        );
+        vi.spyOn(day, "getBoundingClientRect").mockReturnValue(
+          new DOMRect(100, 0, 100, 100),
+        );
+        const contact = (x: number) => ({
+          identifier: 1,
+          clientX: x,
+          clientY: 25,
+        });
+        function start() {
+          fireEvent(
+            chip,
+            Object.assign(
+              new MouseEvent("pointerdown", {
+                bubbles: true,
+                clientX: 50,
+                clientY: 25,
+              }),
+              { pointerType: "touch", isPrimary: true },
+            ),
+          );
+          fireEvent.touchStart(chip, { touches: [contact(50)] });
+        }
+        start();
+        if (gesture === "swipe") {
+          fireEvent.pointerMove(document, { clientX: 61, clientY: 25 });
+          fireEvent.touchMove(chip, { touches: [contact(61)] });
+        }
+        act(() => vi.advanceTimersByTime(199));
+        expect(chip).not.toHaveAttribute("aria-pressed", "true");
+        act(() => vi.advanceTimersByTime(1));
+        if (gesture !== "swipe")
+          expect(chip).toHaveAttribute("aria-pressed", "true");
+        if (gesture === "second finger") {
+          fireEvent.touchStart(document, {
+            touches: [contact(50), { ...contact(150), identifier: 2 }],
+          });
+        }
+        fireEvent.touchMove(chip, { touches: [contact(150)] });
+        if (gesture === "cancel") fireEvent.touchCancel(chip);
+        fireEvent.touchEnd(chip, { changedTouches: [contact(150)] });
+        fireEvent.pointerUp(document, { clientX: 150, clientY: 25 });
+        if (gesture !== "hold") {
+          expect(setCell).not.toHaveBeenCalled();
+          return;
+        }
+        expect(setCell).toHaveBeenCalledExactlyOnceWith({
+          itemId: "i1",
+          columnId: DATE_COL_ID,
+          value: { date: "2026-06-11", end: "2026-06-11" },
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 });
