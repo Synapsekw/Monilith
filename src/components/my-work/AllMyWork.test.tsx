@@ -10,6 +10,9 @@ import {
   type WorkView,
 } from "@/lib/my-work/view";
 import { AllMyWork } from "./AllMyWork";
+// Load the real calendar with the test module so Vitest transforms its lazy
+// dependencies before timing the status and due-date interaction.
+import "@/components/ui/calendar";
 
 const actions = vi.hoisted(() => ({
   loadMyWork: vi.fn(),
