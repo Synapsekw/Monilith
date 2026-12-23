@@ -5,10 +5,10 @@ import type { ChangelogEntry } from "./types";
 export const GENERATED: ChangelogEntry[] = [
   {
     date: "2026-12-23",
-    kind: "fixed",
-    title: "Safer assistant changes",
+    kind: "improved",
+    title: "Touch controls across Monolith",
     description:
-      "The assistant no longer offers changes you don't have access to make, and pressing Apply twice makes a change only once.",
+      "Move calendar items, edit labels and save automations on iPad. Rotating the screen keeps your dashboard layout intact.",
   },
   {
     date: "2026-12-22",
@@ -16,6 +16,13 @@ export const GENERATED: ChangelogEntry[] = [
     title: "Add Monolith to your iPad Home Screen",
     description:
       "Find Safari setup steps on the download page or in Settings under Desktop & iPad.",
+  },
+  {
+    date: "2026-12-23",
+    kind: "fixed",
+    title: "Safer assistant changes",
+    description:
+      "The assistant no longer offers changes you don't have access to make, and pressing Apply twice makes a change only once.",
   },
   {
     date: "2026-12-22",
