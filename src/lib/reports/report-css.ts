@@ -77,6 +77,7 @@ export const REPORT_CSS = `
   .r-kpi .n { font-size:34px; line-height:1; font-weight:700; letter-spacing:-.02em; color:var(--ink); }
   .r-kpi:nth-child(2) .n { color:var(--peri); }
   .r-kpi .l { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-top:8px; }
+  .r-kpi .s { font-size:10px; color:var(--muted); margin-top:3px; }
 
   /* ---- table ---- */
   .r-grp { margin-bottom:16px; }

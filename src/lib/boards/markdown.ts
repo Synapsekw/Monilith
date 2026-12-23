@@ -168,9 +168,14 @@ export function stripMarkdown(md: string): string {
  * cutting cleanly before or after it.
  */
 export function previewMarkdown(text: string, maxChars: number): string {
-  const stripped = stripMarkdown(text);
-  const codePoints = Array.from(stripped);
-  if (codePoints.length <= maxChars) return stripped;
+  return clipText(stripMarkdown(text), maxChars);
+}
+
+/** The bounding half of {@link previewMarkdown}, for text that is not
+ *  Markdown (item names): cut at `maxChars` code points, with a "…". */
+export function clipText(text: string, maxChars: number): string {
+  const codePoints = Array.from(text);
+  if (codePoints.length <= maxChars) return text;
   return `${codePoints.slice(0, maxChars).join("").trimEnd()}…`;
 }
 

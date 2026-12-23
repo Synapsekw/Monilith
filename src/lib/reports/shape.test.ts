@@ -161,6 +161,44 @@ describe("shapeReport", () => {
     });
   });
 
+  it("counts only TOP-LEVEL items as overdue, unlike the leaf-based totals", () => {
+    const f = fixture();
+    f.columns = [
+      ...f.columns,
+      { id: "d1", board_id: "b1", kind: "date", name: "Due", position: 2 },
+    ] as unknown as BoardPayload["columns"];
+    const item = (id: string, parent_id: string | null) =>
+      ({
+        id,
+        board_id: "b1",
+        group_id: "g1",
+        parent_id,
+        name: id,
+        position: 1,
+      }) as BoardPayload["items"][number];
+    // Two late parents (one also has late children), one parent on time with a
+    // late child.
+    f.items = [
+      item("late", null),
+      item("late-parent", null),
+      item("late-child-1", "late-parent"),
+      item("late-child-2", "late-parent"),
+      item("fine-parent", null),
+      item("late-child-3", "fine-parent"),
+    ];
+    f.cellValues = f.items.map(
+      (i) =>
+        ({
+          item_id: i.id,
+          column_id: "d1",
+          value: { date: i.id === "fine-parent" ? "2026-12-31" : "2026-01-10" },
+        }) as unknown as BoardPayload["cellValues"][number],
+    );
+    const kpis = computeKpis(f, new Map(), "2026-06-01");
+    expect(kpis.overdueCount).toBe(2);
+    expect(kpis.itemCount).toBe(4);
+  });
+
   it("counts LEAF items — a status-less parent header doesn't dilute completion", () => {
     // Board shape like QCC: a header parent (no status) with two subitems that
     // carry the status. KPIs should count the 2 leaves, not the header.
@@ -316,5 +354,58 @@ describe("shapeReport fullText (Appendix full-data-dump)", () => {
     const statusCell = model.groups[0].rows[0].cells.get("c1");
     expect(statusCell?.fullText).toBe(statusCell?.text);
     expect(statusCell?.fullText).toBe("Done");
+  });
+});
+
+describe("shapeReport linked names", () => {
+  function linked(names: (string | null)[]): BoardPayload {
+    const f = fixture();
+    f.columns = [
+      ...f.columns,
+      {
+        id: "rel",
+        board_id: "b1",
+        kind: "relation",
+        name: "Milestone",
+        settings: { target_board_id: "b2" },
+        position: 2,
+      },
+    ] as unknown as BoardPayload["columns"];
+    f.relationLinks = names.map((linkedItemName, n) => ({
+      id: `l${n}`,
+      itemId: "i1",
+      columnId: "rel",
+      linkedItemId: `t${n}`,
+      linkedItemName,
+      // Reverse of array order, so the test sees the sort.
+      position: names.length - n,
+    }));
+    return f;
+  }
+  const cellOf = (f: BoardPayload, row = 0) =>
+    shapeReport(f, new Map()).groups[0].rows[row].cells.get("rel");
+
+  it("shows linked item names in link order", () => {
+    const cell = cellOf(linked(["Go live", "Pilot readiness"]));
+    expect(cell?.text).toBe("Pilot readiness, Go live");
+    expect(cell?.fullText).toBe("Pilot readiness, Go live");
+  });
+
+  it("leaves out a link the reader cannot open, and an item without links blank", () => {
+    const f = linked(["Pilot readiness", null]);
+    expect(cellOf(f)?.text).toBe("Pilot readiness");
+    expect(cellOf(f, 1)?.text).toBe("");
+  });
+
+  it("prints names as written: a name is not Markdown", () => {
+    expect(cellOf(linked(["*Phase* _1_"]))?.text).toBe("*Phase* _1_");
+  });
+
+  it("bounds a long list in the table but not in the appendix", () => {
+    const names = Array.from({ length: 60 }, (_, n) => `Milestone ${n}`);
+    const cell = cellOf(linked(names));
+    expect(cell!.text.length).toBeLessThanOrEqual(201);
+    expect(cell!.text.endsWith("…")).toBe(true);
+    expect(cell!.fullText.split(", ")).toHaveLength(60);
   });
 });

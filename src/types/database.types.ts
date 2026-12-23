@@ -5272,6 +5272,7 @@ export type Database = {
         Args: { p_portfolio_ids: string[]; p_today: string };
         Returns: {
           board_id: string;
+          due_date: string;
           is_done: boolean;
           is_overdue: boolean;
           item_end: string;

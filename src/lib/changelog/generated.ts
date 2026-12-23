@@ -4,6 +4,20 @@ import type { ChangelogEntry } from "./types";
 // Do not edit by hand. CI (develop) fails if this file drifts from git history.
 export const GENERATED: ChangelogEntry[] = [
   {
+    date: "2026-12-23",
+    kind: "improved",
+    title: "Reports show linked items",
+    description:
+      "Columns that link to another board now print the linked item names, in the report and in the PDF.",
+  },
+  {
+    date: "2026-12-23",
+    kind: "improved",
+    title: "Overdue means the same in reports",
+    description:
+      "Reports count top-level items as overdue, the same as folders and portfolios.",
+  },
+  {
     date: "2026-12-22",
     kind: "improved",
     title: "Goals show pace at a glance",

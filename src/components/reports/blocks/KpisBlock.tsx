@@ -16,6 +16,7 @@ export function KpisBlock({ kpis }: { kpis: Kpis }) {
         <div className="r-kpi">
           <div className="n">{kpis.overdueCount}</div>
           <div className="l">Overdue</div>
+          <div className="s">Top-level items</div>
         </div>
       </div>
     </section>
