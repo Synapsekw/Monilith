@@ -6,7 +6,12 @@ vi.mock("@/lib/boards/actions/cell-core", () => ({
   upsertCellCore: (...a: unknown[]) => upsertCellCore(...a),
 }));
 
-import { markItemDoneCore, setItemDueDateCore } from "./row-actions-core";
+import {
+  markItemDoneCore,
+  setItemDueDateCore,
+  setItemStatusCore,
+  undoCellCore,
+} from "./row-actions-core";
 
 type Row = Record<string, unknown>;
 
@@ -44,7 +49,11 @@ const OTHER_BOARD_STATUS = { ...STATUS, id: "sx", board_id: "b2" };
  * PostgREST double that applies `.eq` and `.in`, so reading the wrong board's
  * columns or the wrong cell returns nothing. Records every table read.
  */
-function client(tables: Record<string, Row[]>) {
+function client(
+  tables: Record<string, Row[]>,
+  /** RLS lets the member read the cells, not delete them. */
+  locked = false,
+) {
   const reads: string[] = [];
   const from = (table: string) => {
     reads.push(table);
@@ -53,6 +62,16 @@ function client(tables: Record<string, Row[]>) {
       (tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
     const q: Record<string, unknown> = {
       select: () => q,
+      delete: () => {
+        q.then = (resolve: (v: { data: Row[]; error: null }) => unknown) => {
+          const gone = locked ? [] : rows();
+          tables[table] = (tables[table] ?? []).filter(
+            (r) => !gone.includes(r),
+          );
+          resolve({ data: gone, error: null });
+        };
+        return q;
+      },
       eq: (k: string, v: unknown) => {
         filters.push((r) => r[k] === v);
         return q;
@@ -96,7 +115,7 @@ describe("markItemDoneCore", () => {
   it("writes the guessed done option to the guessed status column, through the one cell-write path", async () => {
     const { supabase } = client(tables());
     const res = await markItemDoneCore(supabase, { itemId: ITEM }, ACTOR);
-    expect(res).toEqual({ ok: true, data: { optionLabel: "Done" } });
+    expect(res).toMatchObject({ ok: true, data: { optionLabel: "Done" } });
     expect(upsertCellCore).toHaveBeenCalledTimes(1);
     expect(upsertCellCore).toHaveBeenCalledWith(
       supabase,
@@ -120,7 +139,7 @@ describe("markItemDoneCore", () => {
       }),
     );
     const res = await markItemDoneCore(supabase, { itemId: ITEM }, ACTOR);
-    expect(res).toEqual({ ok: true, data: { optionLabel: "Shipped" } });
+    expect(res).toMatchObject({ ok: true, data: { optionLabel: "Shipped" } });
     expect(upsertCellCore.mock.calls[0][1]).toEqual({
       itemId: ITEM,
       columnId: "s2",
@@ -191,7 +210,7 @@ describe("markItemDoneCore", () => {
   it("costs a fixed number of reads, whatever the board holds", async () => {
     const { supabase, reads } = client(tables());
     await markItemDoneCore(supabase, { itemId: ITEM }, ACTOR);
-    expect(reads.sort()).toEqual(["boards", "columns", "items"]);
+    expect(reads.sort()).toEqual(["boards", "cell_values", "columns", "items"]);
   });
 });
 
@@ -203,7 +222,7 @@ describe("setItemDueDateCore", () => {
       { itemId: ITEM, dueDate: "2026-11-20" },
       ACTOR,
     );
-    expect(res).toEqual({ ok: true, data: { dueDate: "2026-11-20" } });
+    expect(res).toMatchObject({ ok: true, data: { dueDate: "2026-11-20" } });
     expect(upsertCellCore).toHaveBeenCalledWith(
       supabase,
       { itemId: ITEM, columnId: "d1", value: { date: "2026-11-20" } },
@@ -283,5 +302,136 @@ describe("setItemDueDateCore", () => {
         ACTOR,
       ),
     ).toEqual({ ok: false, error: "denied" });
+  });
+});
+
+const dueCell = (value: unknown) => ({
+  item_id: ITEM,
+  column_id: "d1",
+  value,
+});
+
+describe("clearing a due date", () => {
+  it("empties the cell and remembers the whole value, range included", async () => {
+    const range = { date: "2026-11-10", end: "2026-11-14" };
+    const data = tables({ cell_values: [dueCell(range)] });
+    const res = await setItemDueDateCore(
+      client(data).supabase,
+      { itemId: ITEM, dueDate: null },
+      ACTOR,
+    );
+    expect(res).toEqual({
+      ok: true,
+      data: {
+        dueDate: null,
+        undo: { itemId: ITEM, columnId: "d1", previous: range, written: null },
+      },
+    });
+    expect(data.cell_values).toEqual([]);
+    expect(upsertCellCore).not.toHaveBeenCalled();
+  });
+
+  it("is a refusal, not a success, when nothing was deleted", async () => {
+    const data = tables({ cell_values: [dueCell({ date: "2026-11-10" })] });
+    const res = await setItemDueDateCore(
+      client(data, true).supabase,
+      { itemId: ITEM, dueDate: null },
+      ACTOR,
+    );
+    expect(res.ok).toBe(false);
+  });
+});
+
+describe("setItemStatusCore", () => {
+  it("writes one of the board's own options and says how to undo it", async () => {
+    upsertCellCore.mockResolvedValue({
+      ok: true,
+      data: { cell: { value: { optionId: "o3" } } },
+    });
+    const { supabase } = client(
+      tables({
+        cell_values: [
+          { item_id: ITEM, column_id: "s1", value: { optionId: "o1" } },
+        ],
+      }),
+    );
+    const res = await setItemStatusCore(
+      supabase,
+      { itemId: ITEM, optionId: "o3" },
+      ACTOR,
+    );
+    expect(res).toEqual({
+      ok: true,
+      data: {
+        optionLabel: "Shipped",
+        undo: {
+          itemId: ITEM,
+          columnId: "s1",
+          previous: { optionId: "o1" },
+          written: { optionId: "o3" },
+        },
+      },
+    });
+  });
+
+  it("refuses an option the board does not have", async () => {
+    const { supabase } = client(tables());
+    const res = await setItemStatusCore(
+      supabase,
+      { itemId: ITEM, optionId: "nope" },
+      ACTOR,
+    );
+    expect(res.ok).toBe(false);
+    expect(upsertCellCore).not.toHaveBeenCalled();
+  });
+});
+
+describe("undoCellCore", () => {
+  const before = { date: "2026-11-10", end: "2026-11-14" };
+  const undo = {
+    itemId: ITEM,
+    columnId: "d1",
+    previous: before,
+    written: { date: "2026-11-10", end: "2026-11-20" },
+  };
+
+  it("puts the earlier value back, whatever order the keys come in", async () => {
+    const { supabase } = client(
+      tables({
+        cell_values: [dueCell({ end: "2026-11-20", date: "2026-11-10" })],
+      }),
+    );
+    expect((await undoCellCore(supabase, undo, ACTOR)).ok).toBe(true);
+    expect(upsertCellCore.mock.calls[0]).toEqual([
+      supabase,
+      { itemId: ITEM, columnId: "d1", value: before },
+      ACTOR,
+    ]);
+  });
+
+  it("never overwrites a change made since", async () => {
+    const { supabase } = client(
+      tables({ cell_values: [dueCell({ date: "2026-12-01" })] }),
+    );
+    const res = await undoCellCore(supabase, undo, ACTOR);
+    expect(!res.ok && res.error).toMatch(/changed again/);
+    expect(upsertCellCore).not.toHaveBeenCalled();
+  });
+
+  it("empties a cell that was empty before", async () => {
+    const data = tables({ cell_values: [dueCell(undo.written)] });
+    const res = await undoCellCore(
+      client(data).supabase,
+      { ...undo, previous: null },
+      ACTOR,
+    );
+    expect(res.ok).toBe(true);
+    expect(data.cell_values).toEqual([]);
+  });
+
+  it("restores a cleared cell", async () => {
+    const { supabase } = client(tables());
+    await undoCellCore(supabase, { ...undo, written: null }, ACTOR);
+    expect(upsertCellCore.mock.calls[0][1]).toMatchObject({ value: before });
   });
 });

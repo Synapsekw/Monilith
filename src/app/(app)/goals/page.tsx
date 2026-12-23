@@ -1,15 +1,16 @@
-import { requireUser } from "@/lib/auth/session";
+import { getUserOrgs, requireUser } from "@/lib/auth/session";
+import { getActiveOrgId } from "@/lib/org/active";
 import { isActiveOrgGuest } from "@/lib/org/guest";
 import { GuestUnavailable } from "@/components/shell/guest-unavailable";
 import {
+  getAdminOrgIds,
   getGoalLinks,
   getGoalOwners,
   getGoalsTree,
+  goalsToday,
   listReadableBoardsCached,
 } from "@/lib/goals/queries";
 import { GoalsView } from "@/components/goals/GoalsView";
-import { NewGoalDialog } from "@/components/goals/NewGoalDialog";
-import { PageHeader } from "@/components/ui/page-header";
 
 export default async function GoalsIndex() {
   // Identity read OUTSIDE the cache scope (9.3 rule) — the user id keys the
@@ -20,31 +21,29 @@ export default async function GoalsIndex() {
   // buttons the database refuses. Same cached role read as the shell.
   if (await isActiveOrgGuest(user.id))
     return <GuestUnavailable title="Goals" />;
-  const [tree, ownerMap, boards, linkMap] = await Promise.all([
-    getGoalsTree(),
-    getGoalOwners(),
-    listReadableBoardsCached(user.id),
-    getGoalLinks(),
-  ]);
-  const members = [...ownerMap.values()];
-  const boardOptions = boards.map((b) => ({ id: b.id, name: b.name }));
-  const links = Object.fromEntries(linkMap);
+  const [tree, ownerMap, boards, linkMap, orgs, activeOrgId, adminOrgIds] =
+    await Promise.all([
+      getGoalsTree(),
+      getGoalOwners(),
+      listReadableBoardsCached(user.id),
+      getGoalLinks(),
+      // Both already read by the shell in this request (React cache).
+      getUserOrgs(),
+      getActiveOrgId(),
+      getAdminOrgIds(user.id),
+    ]);
 
   return (
-    <div className="flex h-full flex-col">
-      <PageHeader
-        className="px-6 py-3"
-        kicker="Planning"
-        title="Goals"
-        description="Measurable objectives that roll up across your org."
-        actions={<NewGoalDialog members={members} />}
-      />
-      <GoalsView
-        tree={tree}
-        members={members}
-        boards={boardOptions}
-        links={links}
-      />
-    </div>
+    <GoalsView
+      tree={tree}
+      members={[...ownerMap.values()]}
+      boards={boards.map((b) => ({ id: b.id, name: b.name, orgId: b.orgId }))}
+      links={Object.fromEntries(linkMap)}
+      today={goalsToday()}
+      currentUserId={user.id}
+      activeOrgId={activeOrgId}
+      adminOrgIds={adminOrgIds}
+      orgNames={Object.fromEntries(orgs.map((o) => [o.id, o.name]))}
+    />
   );
 }

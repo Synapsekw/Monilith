@@ -121,6 +121,13 @@ export function buildGoalTree(
         today,
       }),
       owner: owners.get(rowNode.ownerId) ?? null,
+      ...(rowNode.progressMode === "auto_boards"
+        ? {
+            boardCounts: boardAggs
+              .filter((a) => a.goalId === rowNode.id)
+              .map(({ boardId, total, done }) => ({ boardId, total, done })),
+          }
+        : {}),
     };
   }
 

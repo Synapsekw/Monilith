@@ -13,6 +13,7 @@ type Row = { data: unknown; error: unknown };
 function client(opts: {
   orgs?: { id: string; name: string }[];
   placement?: Row;
+  boardOrg?: string;
   rpc?: (fn: string, args: Record<string, unknown>) => Row;
   onDelete?: (id: unknown) => void;
   onUpdate?: (patch: Record<string, unknown>) => void;
@@ -23,6 +24,23 @@ function client(opts: {
         return {
           select: () => ({
             order: async () => ({ data: opts.orgs ?? [], error: null }),
+          }),
+        };
+      if (table === "portfolios")
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { org_id: ORG }, error: null }),
+            }),
+          }),
+        };
+      if (table === "boards")
+        return {
+          select: () => ({
+            in: async (_col: string, ids: string[]) => ({
+              data: ids.map((id) => ({ id, org_id: opts.boardOrg ?? ORG })),
+              error: null,
+            }),
           }),
         };
       // portfolio_boards: the placement lookup, the delete and the update.
@@ -36,16 +54,20 @@ function client(opts: {
           }),
         }),
         delete: () => ({
-          eq: async (_col: string, id: unknown) => {
-            opts.onDelete?.(id);
-            return { error: null };
-          },
+          eq: (_col: string, id: unknown) => ({
+            select: async () => {
+              opts.onDelete?.(id);
+              return { data: [{ id }], error: null };
+            },
+          }),
         }),
         update: (patch: Record<string, unknown>) => ({
-          eq: async () => {
-            opts.onUpdate?.(patch);
-            return { error: null };
-          },
+          eq: (_col: string, id: unknown) => ({
+            select: async () => {
+              opts.onUpdate?.(patch);
+              return { data: [{ id }], error: null };
+            },
+          }),
         }),
       };
     },
@@ -138,6 +160,24 @@ describe("manage_portfolio board placement", () => {
       p_done_column_id: COLUMN,
       p_done_option_ids: ["done"],
     });
+  });
+
+  it("refuses a board of another organization", async () => {
+    let called = false;
+    const supabase = client({
+      boardOrg: USER,
+      rpc: () => {
+        called = true;
+        return { data: { id: PLACEMENT }, error: null };
+      },
+    });
+    const r = await managePortfolioDescriptor.invoke(ctx(supabase), {
+      action: "add_board",
+      portfolioId: PORTFOLIO,
+      boardId: BOARD,
+    });
+    expect(r.isError).toBe(true);
+    expect(called).toBe(false);
   });
 
   it("defaults the done column to null and the options to empty", async () => {

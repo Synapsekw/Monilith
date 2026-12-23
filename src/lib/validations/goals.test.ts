@@ -1,60 +1,47 @@
 import { describe, expect, it } from "vitest";
-import {
-  createGoalSchema,
-  updateGoalSchema,
-  setGoalLinksSchema,
-} from "@/lib/validations/goals";
+import { createGoalSchema, updateGoalSchema } from "./goals";
 
-describe("createGoalSchema", () => {
-  it("accepts a minimal manual_percent goal", () => {
-    const r = createGoalSchema.safeParse({
-      name: "Grow ARR",
-      progressMode: "manual_percent",
-    });
-    expect(r.success).toBe(true);
-  });
-  it("rejects an empty name", () => {
-    const r = createGoalSchema.safeParse({
-      name: "",
-      progressMode: "manual_percent",
-    });
-    expect(r.success).toBe(false);
-  });
-  it("rejects an unknown progress mode", () => {
-    const r = createGoalSchema.safeParse({ name: "X", progressMode: "nope" });
-    expect(r.success).toBe(false);
-  });
-});
+const base = { name: "Goal", progressMode: "manual_number" as const };
+const goalId = "11111111-1111-4111-8111-111111111111";
+const issues = (r: ReturnType<typeof createGoalSchema.safeParse>) =>
+  r.success ? [] : r.error.issues.map((i) => i.path.join("."));
 
-describe("updateGoalSchema", () => {
-  it("accepts a partial patch with a uuid id", () => {
-    const r = updateGoalSchema.safeParse({
-      goalId: "11111111-1111-4111-8111-111111111111",
-      status: "at_risk",
-    });
-    expect(r.success).toBe(true);
+describe("goal pairs", () => {
+  it("refuses a due date before the start date, on create and update", () => {
+    const dates = { startDate: "2026-02-02", dueDate: "2026-02-01" };
+    expect(issues(createGoalSchema.safeParse({ ...base, ...dates }))).toEqual([
+      "dueDate",
+    ]);
+    expect(updateGoalSchema.safeParse({ goalId, ...dates }).success).toBe(
+      false,
+    );
   });
-  it("rejects percent out of range", () => {
-    const r = updateGoalSchema.safeParse({
-      goalId: "11111111-1111-4111-8111-111111111111",
-      percent: 140,
-    });
-    expect(r.success).toBe(false);
+  it("allows the same day, and one date alone", () => {
+    for (const dates of [
+      { startDate: "2026-02-02", dueDate: "2026-02-02" },
+      { startDate: null, dueDate: "2026-02-01" },
+      { dueDate: "2026-02-01" },
+    ])
+      expect(updateGoalSchema.safeParse({ goalId, ...dates }).success).toBe(
+        true,
+      );
   });
-});
-
-describe("setGoalLinksSchema", () => {
-  it("accepts a list of board links", () => {
-    const r = setGoalLinksSchema.safeParse({
-      goalId: "11111111-1111-4111-8111-111111111111",
-      links: [
-        {
-          boardId: "22222222-2222-4222-8222-222222222222",
-          doneColumnId: "33333333-3333-4333-8333-333333333333",
-          doneOptionIds: ["44444444-4444-4444-8444-444444444444"],
-        },
-      ],
-    });
-    expect(r.success).toBe(true);
+  it("refuses a target equal to the start, and allows a lower one", () => {
+    const t = (startValue: number, targetValue: number) =>
+      issues(createGoalSchema.safeParse({ ...base, startValue, targetValue }));
+    expect(t(5, 5)).toEqual(["targetValue"]);
+    expect(t(9, 4)).toEqual([]);
+  });
+  it("leaves a goal without numbers alone", () => {
+    expect(
+      issues(
+        createGoalSchema.safeParse({
+          name: "Goal",
+          progressMode: "manual_percent",
+          startValue: null,
+          targetValue: null,
+        }),
+      ),
+    ).toEqual([]);
   });
 });

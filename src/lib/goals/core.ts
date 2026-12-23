@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 
+import { boardsRefusal } from "@/lib/planning/board-org";
 import { typedRpc } from "@/lib/supabase/typed-rpc";
 import {
   createGoalSchema,
@@ -23,6 +24,9 @@ import { fail, type ActionResult } from "@/lib/actions/result";
  */
 
 type Db = SupabaseClient<Database>;
+
+const NOT_EDITABLE =
+  "You cannot change this goal, or it no longer exists. Its owner or an organization admin can.";
 
 export async function createGoalCore(
   supabase: Db,
@@ -93,8 +97,9 @@ export async function updateGoalCore(
     .update(patch)
     .eq("id", d.goalId)
     .select()
-    .single();
-  if (error || !data) return fail(error?.message ?? "Could not update goal.");
+    .maybeSingle();
+  if (error) return fail(error.message);
+  if (!data) return fail(NOT_EDITABLE);
 
   return { ok: true, data: { goal: data as Tables<"goals"> } };
 }
@@ -107,11 +112,15 @@ export async function deleteGoalCore(
   if (!parsed.success)
     return fail(parsed.error.issues[0]?.message ?? "Invalid");
 
-  const { error } = await supabase
+  // RLS hides a goal the caller may not delete, so the database reports success
+  // on zero rows. Ask for the row back to tell the two apart.
+  const { data, error } = await supabase
     .from("goals")
     .delete()
-    .eq("id", parsed.data.goalId);
+    .eq("id", parsed.data.goalId)
+    .select("id");
   if (error) return fail(error.message);
+  if (!data || data.length === 0) return fail(NOT_EDITABLE);
 
   return { ok: true, data: null };
 }
@@ -124,6 +133,20 @@ export async function setGoalLinksCore(
   const parsed = setGoalLinksSchema.safeParse(input);
   if (!parsed.success)
     return fail(parsed.error.issues[0]?.message ?? "Invalid");
+
+  const { data: goal, error: goalError } = await supabase
+    .from("goals")
+    .select("org_id")
+    .eq("id", parsed.data.goalId)
+    .maybeSingle();
+  if (goalError) return fail(goalError.message);
+  if (!goal) return fail(NOT_EDITABLE);
+  const refusal = await boardsRefusal(
+    supabase,
+    goal.org_id,
+    parsed.data.links.map((l) => l.boardId),
+  );
+  if (refusal) return fail(refusal);
 
   const { error } = await typedRpc(supabase, "set_goal_links", {
     p_goal_id: parsed.data.goalId,

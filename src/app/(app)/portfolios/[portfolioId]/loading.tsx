@@ -1,6 +1,6 @@
-import { PortfolioGridSkeleton } from "@/components/portfolios/PortfolioGridSkeleton";
+import { PortfolioSkeleton } from "@/components/portfolios/PortfoliosSkeleton";
 
 /** Instant loading fallback for a portfolio. Static Server Component. */
 export default function PortfolioLoading() {
-  return <PortfolioGridSkeleton />;
+  return <PortfolioSkeleton />;
 }

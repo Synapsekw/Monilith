@@ -43,11 +43,13 @@ beforeEach(() => {
 });
 
 import {
-  getMyWorkItems,
   getMyWorkItemsCore,
   getMyWorkPageData,
+  getMyWorkPageCore,
   MY_WORK_ITEM_LIMIT,
 } from "./queries";
+import { workPageWire } from "./fixtures";
+import { DEFAULT_VIEW } from "./view";
 
 type Row = {
   item_id: string;
@@ -92,78 +94,6 @@ function serveRows(rows: Row[]) {
   );
 }
 
-describe("getMyWorkItems (RPC)", () => {
-  it("returns [] for a logged-out caller without calling the RPC", async () => {
-    rpc.mockReset();
-    getUser.mockResolvedValue(null);
-    expect(await getMyWorkItems()).toEqual([]);
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it("returns [] when the user has no active org, without calling the RPC", async () => {
-    rpc.mockReset();
-    getUser.mockResolvedValue({ id: "u1" });
-    resolveActiveOrg.mockResolvedValue(null);
-    expect(await getMyWorkItems()).toEqual([]);
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it("fetches the ACTIVE org in ONE rpc call and maps to MyWorkItem", async () => {
-    rpc.mockReset();
-    getUser.mockResolvedValue({ id: "u1" });
-    resolveActiveOrg.mockResolvedValue({ id: "o1" });
-    serveRows([ROW, { ...ROW, item_id: "other-org", org_id: "o2" }]);
-    const items = await getMyWorkItems();
-    expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith("get_my_open_work_v2", {
-      p_org_id: "o1",
-      p_limit: MY_WORK_ITEM_LIMIT,
-    });
-    expect(items).toEqual([
-      {
-        itemId: "i1",
-        itemName: "Ship it",
-        boardId: "b1",
-        boardName: "Launch",
-        groupName: "Sprint 1",
-        status: { label: "Working on it", color: "#e8a33d" },
-        dueDate: "2026-07-10",
-        role: "owner",
-      },
-    ]);
-  });
-
-  it("degrades gracefully: no status, missing board name, rpc error", async () => {
-    rpc.mockReset();
-    getUser.mockResolvedValue({ id: "u1" });
-    resolveActiveOrg.mockResolvedValue({ id: "o1" });
-    serveRows([
-      {
-        ...ROW,
-        board_name: null,
-        group_name: null,
-        due_date: null,
-        status_label: null,
-        status_color: null,
-      },
-    ]);
-    expect(await getMyWorkItems()).toEqual([
-      {
-        itemId: "i1",
-        itemName: "Ship it",
-        boardId: "b1",
-        boardName: "Unknown board",
-        groupName: null,
-        status: null,
-        dueDate: null,
-        role: "owner",
-      },
-    ]);
-    rpc.mockResolvedValueOnce({ data: null, error: { message: "boom" } });
-    expect(await getMyWorkItems()).toEqual([]);
-  });
-});
-
 describe("getMyWorkItemsCore", () => {
   const client = { rpc } as never;
 
@@ -183,6 +113,21 @@ describe("getMyWorkItemsCore", () => {
       "first",
       "second",
     ]);
+  });
+
+  it("asks for the default cap and fills what is missing", async () => {
+    rpc.mockReset();
+    serveRows([
+      { ...ROW, board_name: null, status_label: null, status_color: null },
+    ]);
+    const result = await getMyWorkItemsCore(client, { orgId: "o1" });
+    expect(rpc.mock.calls[0][1]).toMatchObject({
+      p_limit: MY_WORK_ITEM_LIMIT,
+    });
+    expect(result.ok && result.items[0]).toMatchObject({
+      boardName: "Unknown board",
+      status: null,
+    });
   });
 
   it("carries the caller's role on each item", async () => {
@@ -205,64 +150,59 @@ describe("getMyWorkItemsCore", () => {
   });
 });
 
-describe("getMyWorkPageData", () => {
-  it("buckets by the member's own 'today', not the server's", async () => {
+describe("getMyWorkPageCore", () => {
+  const client = { rpc } as never;
+  const view = {
+    ...DEFAULT_VIEW,
+    q: "50%",
+    due: "week" as const,
+    status: "",
+    group: "board" as const,
+  };
+
+  it("sends the whole view, so nothing is filtered after the page is cut", async () => {
     rpc.mockReset();
-    getUser.mockResolvedValue({ id: "u1" });
-    resolveActiveOrg.mockResolvedValue({ id: "o1" });
-    getUserTimeZoneCached.mockResolvedValue("Asia/Tokyo");
-    serveRows([{ ...ROW, due_date: "2026-11-14" }]);
-    vi.useFakeTimers();
-    vi.setSystemTime(Date.UTC(2026, 10, 14, 22, 30)); // the 15th in Tokyo
-    try {
-      const { today, groups } = await getMyWorkPageData();
-      expect(getUserTimeZoneCached).toHaveBeenCalledWith("u1");
-      expect(today).toBe("2026-11-15");
-      expect(groups.map((g) => g.bucket)).toEqual(["overdue"]);
-    } finally {
-      vi.useRealTimers();
-    }
+    rpc.mockResolvedValue({ data: workPageWire(), error: null });
+    // A Tuesday: the week ends on Sunday the 27th.
+    const res = await getMyWorkPageCore(client, {
+      orgId: "o1",
+      today: "2026-12-22",
+      view,
+      offset: 200,
+    });
+    expect(rpc).toHaveBeenCalledWith("get_my_work_page", {
+      p_org_id: "o1",
+      p_today: "2026-12-22",
+      p_week_end: "2026-12-27",
+      p_search: "50%",
+      p_due: "week",
+      p_board: null,
+      p_status: "",
+      p_group: "board",
+      p_limit: 100,
+      p_offset: 200,
+    });
+    expect(res.ok && res.data.today).toBe("2026-12-22");
   });
 
-  it("uses the org's zone when the member has none (review I5)", async () => {
+  it.each([
+    { data: null, error: { message: "boom" } },
+    { data: null, error: null },
+    { data: { rows: [] }, error: null },
+  ])("reports %j as a failure, never as no work", async (answer) => {
     rpc.mockReset();
-    getUser.mockResolvedValue({ id: "u1" });
-    resolveActiveOrg.mockResolvedValue({ id: "o1", timezone: "Asia/Tokyo" });
-    getUserTimeZoneCached.mockResolvedValue(null);
-    serveRows([{ ...ROW, due_date: "2026-11-14" }]);
-    vi.useFakeTimers();
-    vi.setSystemTime(Date.UTC(2026, 10, 14, 22, 30)); // the 15th in Tokyo
-    try {
-      const { today, groups } = await getMyWorkPageData();
-      expect(today).toBe("2026-11-15");
-      expect(groups.map((g) => g.bucket)).toEqual(["overdue"]);
-      expect(getFocusTodayCore.mock.calls[0][1]).toMatchObject({
-        orgTimeZone: "Asia/Tokyo",
-      });
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("falls back to the UTC date when the member has no zone", async () => {
-    rpc.mockReset();
-    getUser.mockResolvedValue({ id: "u1" });
-    resolveActiveOrg.mockResolvedValue({ id: "o1" });
-    getUserTimeZoneCached.mockResolvedValue(null);
-    serveRows([]);
-    vi.useFakeTimers();
-    vi.setSystemTime(Date.UTC(2026, 10, 14, 22, 30));
-    try {
-      const { today, groups } = await getMyWorkPageData();
-      expect(today).toBe("2026-11-14");
-      expect(groups).toEqual([]);
-    } finally {
-      vi.useRealTimers();
-    }
+    rpc.mockResolvedValue(answer);
+    const res = await getMyWorkPageCore(client, {
+      orgId: "o1",
+      today: "2026-12-22",
+      view: DEFAULT_VIEW,
+      offset: 0,
+    });
+    expect(res.ok).toBe(false);
   });
 });
 
-describe("getMyWorkPageData focus and ask", () => {
+describe("getMyWorkPageData", () => {
   const FOCUS = {
     today: "2026-11-14",
     timezoneAssumed: false,
@@ -270,64 +210,82 @@ describe("getMyWorkPageData focus and ask", () => {
     totals: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
     ordering: "current",
   };
+  const load = () => getMyWorkPageData(DEFAULT_VIEW);
 
-  function arrange() {
+  beforeEach(() => {
     rpc.mockReset();
-    getFocusTodayCore.mockReset();
-    requireAiEntitlement.mockReset();
+    rpc.mockResolvedValue({ data: workPageWire(), error: null });
     getUser.mockResolvedValue({ id: "u1" });
     resolveActiveOrg.mockResolvedValue({ id: "o1" });
     getUserTimeZoneCached.mockResolvedValue("UTC");
-    serveRows([ROW]);
-    requireAiEntitlement.mockResolvedValue(undefined);
-  }
-
-  it("returns the focus result and asks it for this org and user", async () => {
-    arrange();
     getFocusTodayCore.mockResolvedValue({ ok: true, data: FOCUS });
-    const page = await getMyWorkPageData();
+  });
+
+  it.each([
+    ["the member's own zone", "Asia/Tokyo", undefined, "2026-11-15"],
+    [
+      "the organization's when they have none",
+      null,
+      "Asia/Tokyo",
+      "2026-11-15",
+    ],
+    ["UTC when neither is set", null, undefined, "2026-11-14"],
+  ])("takes the day from %s", async (_n, own, org, day) => {
+    getUserTimeZoneCached.mockResolvedValue(own);
+    resolveActiveOrg.mockResolvedValue({ id: "o1", timezone: org });
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.UTC(2026, 10, 14, 22, 30));
+    try {
+      expect((await load()).list?.today).toBe(day);
+      expect(rpc.mock.calls[0][1]).toMatchObject({ p_today: day });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reads the list, Today and the entitlement once each", async () => {
+    const page = await load();
+    expect(page).toMatchObject({ orgId: "o1", canAsk: true });
     expect(page.focus).toBe(FOCUS);
-    expect(getFocusTodayCore).toHaveBeenCalledTimes(1);
-    expect(getFocusTodayCore.mock.calls[0][1]).toEqual({
-      orgId: "o1",
-      userId: "u1",
-      orgTimeZone: null,
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(getFocusTodayCore.mock.calls.map((c) => c[1])).toEqual([
       // The function's own maximum: "Show more" reveals rows from memory.
-      limit: 50,
-    });
-  });
-
-  it("returns focus null when the focus read fails but still returns the list", async () => {
-    arrange();
-    getFocusTodayCore.mockResolvedValue({ ok: false, error: "boom" });
-    const page = await getMyWorkPageData();
-    expect(page.focus).toBeNull();
-    expect(page.groups.flatMap((g) => g.items.map((i) => i.itemId))).toEqual([
-      "i1",
+      { orgId: "o1", userId: "u1", orgTimeZone: null, limit: 50 },
     ]);
-  });
-
-  it("canAsk is true when the entitlement check passes, for the ask_pulse feature", async () => {
-    arrange();
-    getFocusTodayCore.mockResolvedValue({ ok: true, data: FOCUS });
-    expect((await getMyWorkPageData()).canAsk).toBe(true);
     expect(requireAiEntitlement).toHaveBeenCalledWith("o1", "ask_pulse");
   });
 
-  it("canAsk is false when the entitlement check throws, and the page still renders", async () => {
-    arrange();
+  it("keeps the list when Today fails, and Today when the list fails", async () => {
+    getFocusTodayCore.mockResolvedValue({ ok: false, error: "boom" });
+    let page = await load();
+    expect(page.focus).toBeNull();
+    expect(page.list?.rows).toHaveLength(1);
+
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     getFocusTodayCore.mockResolvedValue({ ok: true, data: FOCUS });
+    rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
+    page = await load();
+    expect(page.list).toBeNull();
+    expect(page.focus).toBe(FOCUS);
+    log.mockRestore();
+  });
+
+  it("does not offer Ask when the entitlement check throws", async () => {
     requireAiEntitlement.mockRejectedValue(new Error("disabled"));
-    const page = await getMyWorkPageData();
+    const page = await load();
     expect(page.canAsk).toBe(false);
     expect(page.focus).toBe(FOCUS);
   });
 
-  it("makes no focus or entitlement call for a logged-out caller", async () => {
-    arrange();
+  it("reads nothing for a signed-out caller", async () => {
     getUser.mockResolvedValue(null);
-    const page = await getMyWorkPageData();
-    expect(page).toMatchObject({ groups: [], focus: null, canAsk: false });
+    expect(await load()).toEqual({
+      orgId: null,
+      list: null,
+      focus: null,
+      canAsk: false,
+    });
+    expect(rpc).not.toHaveBeenCalled();
     expect(getFocusTodayCore).not.toHaveBeenCalled();
     expect(requireAiEntitlement).not.toHaveBeenCalled();
   });

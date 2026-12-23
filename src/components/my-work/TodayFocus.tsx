@@ -2,31 +2,20 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  CalendarDays,
-  Check,
-  ChevronDown,
-  Globe,
-} from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Globe } from "lucide-react";
 import { toast } from "sonner";
 import { AskAiMark } from "@/components/brand/ask-ai-mark";
 import { fireDoneBurst } from "@/components/ui/done-burst";
 import { Kicker } from "@/components/ui/kicker";
-import { LazyCalendar, preloadCalendar } from "@/components/ui/lazy-calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { STATUS_SOFT_TEXT } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
-import { addDaysISO } from "@/lib/boards/calendar";
-import { isoToLocalDate, localDateToISO } from "@/lib/boards/iso-date";
+import { attempt } from "@/lib/actions/attempt";
 import { markFocusItemDone, setFocusItemDueDate } from "@/lib/focus/actions";
 import type { FocusItem, FocusResult } from "@/lib/focus/queries";
 import { FOCUS_TIERS, focusTotal, type FocusTier } from "@/lib/focus/reason";
 import { formatDue } from "@/lib/my-work/format";
+import { DoneButton, DueControl } from "./RowControls";
+import { toastWithUndo } from "./undo-toast";
 import { armAskStart, startPromptFor } from "@/lib/ai/ask/start-prompts";
 
 /** Rows shown at first. The database already limited the list. */
@@ -147,111 +136,6 @@ export function applyRowAction(state: Shown, action: RowAction): Shown {
   };
 }
 
-function DoneButton({
-  item,
-  onDone,
-}: {
-  item: ShownItem;
-  onDone: (el: HTMLElement) => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={`Mark done: ${item.itemName}`}
-      title="Mark done"
-      disabled={item.pending}
-      onClick={(e) => onDone(e.currentTarget)}
-      className="group/done focus-visible:ring-ring -m-1 grid size-7 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 disabled:pointer-events-none pointer-coarse:-m-3 pointer-coarse:size-11"
-    >
-      <span className="border-border-bright group-hover/done:border-status-green group-hover/done:bg-status-green/15 ease-keystone grid size-[1.125rem] place-items-center rounded-full border transition-[border-color,background-color,transform] duration-200 group-active/done:scale-90">
-        <Check
-          aria-hidden="true"
-          strokeWidth={3}
-          className={cn(
-            "size-2.5 opacity-0 transition-opacity duration-200 group-hover/done:opacity-100 group-focus-visible/done:opacity-100",
-            STATUS_SOFT_TEXT.green,
-          )}
-        />
-      </span>
-    </button>
-  );
-}
-
-function DueControl({
-  item,
-  today,
-  overdue,
-  onPick,
-}: {
-  item: ShownItem;
-  today: string;
-  overdue: boolean;
-  onPick: (dueDate: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const pick = (iso: string) => {
-    setOpen(false);
-    if (iso !== item.dueDate) onPick(iso);
-  };
-  const selected = item.dueDate ? isoToLocalDate(item.dueDate) : undefined;
-  const quick: { label: string; iso: string }[] = [
-    { label: "Today", iso: today },
-    { label: "Tomorrow", iso: addDaysISO(today, 1) },
-    { label: "In a week", iso: addDaysISO(today, 7) },
-  ];
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={
-            item.dueDate
-              ? `Change due date for ${item.itemName}, now ${formatDue(item.dueDate)}`
-              : `Set a due date for ${item.itemName}`
-          }
-          disabled={item.pending}
-          onPointerEnter={preloadCalendar}
-          onFocus={preloadCalendar}
-          className={cn(
-            "hover:bg-state-hover hover:border-border-hover focus-visible:ring-ring inline-flex h-7 shrink-0 items-center gap-1.5 rounded-sm border border-transparent px-1.5 text-xs tabular-nums transition-colors outline-none focus-visible:ring-2 disabled:pointer-events-none pointer-coarse:h-11 pointer-coarse:px-2.5",
-            overdue ? "text-destructive" : "text-muted-foreground",
-          )}
-        >
-          <CalendarDays aria-hidden="true" className="size-3.5 opacity-70" />
-          {item.dueDate ? formatDue(item.dueDate) : "Set date"}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        aria-label="Change due date"
-        align="end"
-        className="max-h-(--radix-popover-content-available-height) w-auto overflow-y-auto p-2"
-      >
-        <div className="mb-1 flex gap-1 border-b pb-2">
-          {quick.map((q) => (
-            <button
-              key={q.label}
-              type="button"
-              onClick={() => pick(q.iso)}
-              className="bg-surface-muted hover:border-border-hover focus-visible:ring-ring flex-1 rounded-sm border px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 pointer-coarse:min-h-11"
-            >
-              {q.label}
-            </button>
-          ))}
-        </div>
-        <LazyCalendar
-          mode="single"
-          autoFocus
-          defaultMonth={selected}
-          selected={selected}
-          onSelect={(picked) => {
-            if (picked) pick(localDateToISO(picked));
-          }}
-        />
-      </PopoverContent>
-    </Popover>
-  );
-}
-
 function Row({
   item,
   today,
@@ -357,7 +241,7 @@ function Row({
  * date. Each is one Server Action round trip. The row reacts at once
  * (`useOptimistic`), and the action revalidates this page, so the response
  * carries the database's fresh list and the optimistic state gives way to it.
- * A failure puts the row back and says why. "Ask about my day" is a plain link
+ * A saved change offers Undo; a failure puts the row back and says why. "Ask about my day" is a plain link
  * into /ask, which starts the thread there.
  */
 export function TodayFocus({
@@ -379,7 +263,10 @@ export function TodayFocus({
 
   if (focus === null) {
     return (
-      <section aria-labelledby="today-focus-h" className="px-6 pt-6">
+      <section
+        aria-labelledby="today-focus-h"
+        className="px-6 pt-6 max-sm:px-4"
+      >
         <div className="mx-auto max-w-3xl">
           <h2 id="today-focus-h" className="sr-only">
             Today
@@ -396,16 +283,25 @@ export function TodayFocus({
     fireDoneBurst(el);
     startTransition(async () => {
       applyOptimistic({ type: "done", itemId: item.itemId });
-      const res = await markFocusItemDone({ itemId: item.itemId });
-      if (!res.ok)
-        toast.error(`"${item.itemName}" was not marked done. ${res.error}`);
+      const res = await attempt(markFocusItemDone({ itemId: item.itemId }));
+      if (res.ok)
+        toastWithUndo(`Done: ${item.itemName}`, item.itemName, res.data.undo);
+      else toast.error(`"${item.itemName}" was not marked done. ${res.error}`);
     });
   };
   const onDue = (item: ShownItem, dueDate: string) => {
     startTransition(async () => {
       applyOptimistic({ type: "due", itemId: item.itemId, dueDate });
-      const res = await setFocusItemDueDate({ itemId: item.itemId, dueDate });
-      if (!res.ok)
+      const res = await attempt(
+        setFocusItemDueDate({ itemId: item.itemId, dueDate }),
+      );
+      if (res.ok)
+        toastWithUndo(
+          `"${item.itemName}" is now due ${formatDue(dueDate)}`,
+          item.itemName,
+          res.data.undo,
+        );
+      else
         toast.error(
           `The due date of "${item.itemName}" was not changed. ${res.error}`,
         );
@@ -430,7 +326,7 @@ export function TodayFocus({
   }
 
   return (
-    <section aria-labelledby="today-focus-h" className="px-6 pt-6">
+    <section aria-labelledby="today-focus-h" className="px-6 pt-6 max-sm:px-4">
       <div className="mx-auto max-w-3xl">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-3 px-1">
           <div className="min-w-0">

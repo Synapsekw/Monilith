@@ -4,6 +4,27 @@ import type { ChangelogEntry } from "./types";
 // Do not edit by hand. CI (develop) fails if this file drifts from git history.
 export const GENERATED: ChangelogEntry[] = [
   {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "Goals show pace at a glance",
+    description:
+      "See how far each goal is against the time used, filter to what needs attention, and view every goal on a timeline.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "Portfolios lead with what needs you",
+    description:
+      "Each portfolio has a card with its progress, health and overdue items, and its own page has an overview, a board list and a timeline.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "All your work in one list",
+    description:
+      "My Work lists every open item you are on. Search, filter and group it, and change a status or due date in the row, with Undo.",
+  },
+  {
     date: "2026-12-23",
     kind: "improved",
     title: "Touch controls across Monolith",

@@ -74,4 +74,28 @@ describe("KpiCard", () => {
     // The card may shrink to its grid track instead of overflowing it.
     expect(pill.closest("[data-testid='kpi-card']")).toHaveClass("min-w-0");
   });
+
+  it("is a toggle, not a disclosure, when its action filters", () => {
+    render(
+      <KpiCard
+        label="Needs attention"
+        value="3"
+        valueSuffix="of 9"
+        action={{
+          label: "Show only goals that need attention",
+          pressed: true,
+          onToggle: () => {},
+        }}
+        footer={<span>footer</span>}
+      />,
+    );
+    const button = screen.getByRole("button", {
+      name: "Show only goals that need attention",
+    });
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(button).not.toHaveAttribute("aria-expanded");
+    expect(button).not.toHaveAttribute("aria-controls");
+    expect(screen.getByText("of 9")).toBeInTheDocument();
+    expect(screen.getByText("footer")).toBeInTheDocument();
+  });
 });

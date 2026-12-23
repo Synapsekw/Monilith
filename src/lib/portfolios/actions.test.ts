@@ -21,8 +21,12 @@ vi.mock("@/lib/org/active", () => ({
 
 import {
   createPortfolio,
-  addBoardToPortfolio,
+  addBoardsToPortfolio,
+  deletePortfolio,
+  getPortfolioOverdueItems,
   removePortfolioBoard,
+  restorePortfolioBoard,
+  updatePortfolio,
   updatePortfolioPlacement,
   getStatusColumnsForBoard,
 } from "@/lib/portfolios/actions";
@@ -38,31 +42,44 @@ beforeEach(() => {
   from.mockReset();
 });
 
-/** `.delete().eq("id", …)` on `portfolio_boards`, awaited for `{ error }`. */
-function deleteChain(error: unknown, onDelete?: (id: unknown) => void) {
+/** `.delete().eq("id", …).select("id")` on `portfolio_boards`. `matched: false`
+ *  is what RLS answers for a row the caller may not write: no row, no error. */
+function deleteChain(
+  error: unknown,
+  onDelete?: (id: unknown) => void,
+  matched = true,
+) {
   return (table: string) => {
     if (table !== "portfolio_boards") return {} as never;
     return {
       delete: () => ({
-        eq: async (_col: string, id: unknown) => {
-          onDelete?.(id);
-          return { error };
-        },
+        eq: (_col: string, id: unknown) => ({
+          select: async () => {
+            onDelete?.(id);
+            return { data: error ? null : matched ? [{ id }] : [], error };
+          },
+        }),
       }),
     } as never;
   };
 }
 
-/** `.update(patch).eq("id", …)` on `portfolio_boards`, awaited for `{ error }`. */
-function updateChain(error: unknown, onUpdate?: (patch: unknown) => void) {
+/** `.update(patch).eq("id", …).select("id")`. */
+function updateChain(
+  error: unknown,
+  onUpdate?: (patch: unknown) => void,
+  { matched = true, on = "portfolio_boards" } = {},
+) {
   return (table: string) => {
-    if (table !== "portfolio_boards") return {} as never;
+    if (table !== on) return {} as never;
     return {
       update: (patch: unknown) => ({
-        eq: async () => {
-          onUpdate?.(patch);
-          return { error };
-        },
+        eq: (_col: string, id: unknown) => ({
+          select: async () => {
+            onUpdate?.(patch);
+            return { data: error ? null : matched ? [{ id }] : [], error };
+          },
+        }),
       }),
     } as never;
   };
@@ -101,7 +118,10 @@ describe("createPortfolio", () => {
       p_name: "Q3",
       p_org_id: ORG_ID,
     });
-    expect(res).toEqual({ ok: true, data: { portfolio } });
+    expect(res).toEqual({
+      ok: true,
+      data: { portfolio, notAdded: [], descriptionLost: false },
+    });
   });
 
   it("fails without calling the RPC when there is no active org", async () => {
@@ -118,37 +138,260 @@ describe("createPortfolio", () => {
   });
 });
 
-describe("addBoardToPortfolio", () => {
-  const valid = {
-    portfolioId: PORTFOLIO_ID,
-    boardId: BOARD_ID,
-    doneColumnId: COLUMN_ID,
-    doneOptionIds: ["opt-1"],
-  };
+const OTHER_BOARD = "66666666-6666-4666-8666-666666666666";
 
-  it("rejects an invalid board id without calling the RPC", async () => {
-    const res = await addBoardToPortfolio({ ...valid, boardId: "nope" });
-    expect(res.ok).toBe(false);
+/** The portfolio head read plus the boards read `addBoardsToPortfolio` makes. */
+function addClient(boards: unknown[]) {
+  return (table: string) => {
+    const result =
+      table === "portfolios"
+        ? { data: { org_id: ORG_ID }, error: null }
+        : { data: boards, error: null };
+    const chain: Record<string, unknown> = {
+      maybeSingle: async () => result,
+      then: (f: (r: typeof result) => unknown) =>
+        Promise.resolve(result).then(f),
+    };
+    for (const m of ["select", "eq", "in"]) chain[m] = () => chain;
+    return chain as never;
+  };
+}
+const statusColumn = {
+  id: COLUMN_ID,
+  name: "Status",
+  kind: "status",
+  position: 0,
+  settings: {
+    options: [
+      { id: "o1", label: "Working", color: "#111111" },
+      { id: "o2", label: "Done", color: "#222222" },
+    ],
+  },
+};
+const guessing = {
+  work_status_column_id: null,
+  work_done_option_ids: null,
+  work_due_column_id: null,
+};
+
+describe("addBoardsToPortfolio", () => {
+  it("rejects an empty or invalid choice without touching the DB", async () => {
+    for (const boardIds of [[], ["nope"]]) {
+      const res = await addBoardsToPortfolio({
+        portfolioId: PORTFOLIO_ID,
+        boardIds,
+      });
+      expect(res.ok).toBe(false);
+    }
+    expect(from).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("calls add_portfolio_board with the mapped args", async () => {
-    const placement = { id: PLACEMENT_ID, board_id: BOARD_ID };
-    rpc.mockResolvedValue({ data: placement, error: null });
-    const res = await addBoardToPortfolio(valid);
-    expect(rpc).toHaveBeenCalledWith("add_portfolio_board", {
-      p_portfolio_id: PORTFOLIO_ID,
-      p_board_id: BOARD_ID,
-      p_done_column_id: COLUMN_ID,
-      p_done_option_ids: ["opt-1"],
+  it("starts from the board's own done rule: guessed, or as configured", async () => {
+    from.mockImplementation(
+      addClient([
+        { id: BOARD_ID, ...guessing, columns: [statusColumn] },
+        {
+          id: OTHER_BOARD,
+          ...guessing,
+          work_status_column_id: COLUMN_ID,
+          work_done_option_ids: ["o1"],
+          columns: [statusColumn],
+        },
+      ]),
+    );
+    rpc.mockResolvedValue({ data: { id: PLACEMENT_ID }, error: null });
+    const res = await addBoardsToPortfolio({
+      portfolioId: PORTFOLIO_ID,
+      boardIds: [BOARD_ID, OTHER_BOARD],
     });
-    expect(res).toEqual({ ok: true, data: { placement } });
+    expect(res).toEqual({ ok: true, data: { added: 2, failed: [] } });
+    expect(rpc.mock.calls.map(([, args]) => args)).toEqual([
+      {
+        p_portfolio_id: PORTFOLIO_ID,
+        p_board_id: BOARD_ID,
+        p_done_column_id: COLUMN_ID,
+        p_done_option_ids: ["o2"],
+      },
+      {
+        p_portfolio_id: PORTFOLIO_ID,
+        p_board_id: OTHER_BOARD,
+        p_done_column_id: COLUMN_ID,
+        p_done_option_ids: ["o1"],
+      },
+    ]);
   });
 
-  it("surfaces an RPC error as a typed failure", async () => {
-    rpc.mockResolvedValue({ data: null, error: { message: "duplicate" } });
-    const res = await addBoardToPortfolio(valid);
-    expect(res).toEqual({ ok: false, error: "duplicate" });
+  it("adds what it can and names the rest", async () => {
+    // The second board is not readable or sits in another organisation: the
+    // read, scoped to the portfolio's organisation, does not return it.
+    from.mockImplementation(
+      addClient([{ id: BOARD_ID, ...guessing, columns: [] }]),
+    );
+    rpc.mockResolvedValue({ data: { id: PLACEMENT_ID }, error: null });
+    const res = await addBoardsToPortfolio({
+      portfolioId: PORTFOLIO_ID,
+      boardIds: [OTHER_BOARD, BOARD_ID],
+    });
+    expect(res).toMatchObject({
+      ok: true,
+      data: { added: 1, failed: [{ boardId: OTHER_BOARD }] },
+    });
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("updatePortfolio and deletePortfolio", () => {
+  it("saves the name and clears an empty description", async () => {
+    const onUpdate = vi.fn();
+    from.mockImplementation(updateChain(null, onUpdate, { on: "portfolios" }));
+    const res = await updatePortfolio({
+      portfolioId: PORTFOLIO_ID,
+      name: " Launch ",
+      description: "  ",
+    });
+    expect(onUpdate).toHaveBeenCalledWith({
+      name: "Launch",
+      description: null,
+    });
+    expect(res.ok).toBe(true);
+  });
+
+  it("asks for a name in words", async () => {
+    expect(
+      await updatePortfolio({
+        portfolioId: PORTFOLIO_ID,
+        name: " ",
+        description: null,
+      }),
+    ).toEqual({ ok: false, error: "Give the portfolio a name." });
+  });
+
+  it("reports a write the database hid instead of claiming success", async () => {
+    from.mockImplementation(
+      updateChain(null, undefined, { on: "portfolios", matched: false }),
+    );
+    expect(
+      await updatePortfolio({
+        portfolioId: PORTFOLIO_ID,
+        name: "Launch",
+        description: null,
+      }),
+    ).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("cannot change this portfolio"),
+    });
+
+    from.mockImplementation(() => ({
+      delete: () => ({
+        eq: () => ({ select: async () => ({ data: [], error: null }) }),
+      }),
+    }));
+    expect((await deletePortfolio({ portfolioId: PORTFOLIO_ID })).ok).toBe(
+      false,
+    );
+  });
+});
+
+describe("restorePortfolioBoard", () => {
+  const removed = {
+    portfolioId: PORTFOLIO_ID,
+    boardId: BOARD_ID,
+    position: 2,
+    ownerUserId: null,
+    priority: "high" as const,
+    budget: 500,
+    healthOverride: "at_risk" as const,
+    statusNote: "Waiting on legal",
+    doneColumnId: COLUMN_ID,
+    doneOptionIds: ["o2"],
+  };
+  const restoreClient = (error: unknown, onInsert = vi.fn()) => {
+    from.mockImplementation((table: string) =>
+      table === "portfolios"
+        ? addClient([])("portfolios")
+        : {
+            insert: async (row: unknown) => {
+              onInsert(row);
+              return { error };
+            },
+          },
+    );
+    return onInsert;
+  };
+
+  it("puts back every field at the same position", async () => {
+    const onInsert = restoreClient(null);
+    expect((await restorePortfolioBoard(removed)).ok).toBe(true);
+    expect(onInsert).toHaveBeenCalledWith({
+      org_id: ORG_ID,
+      portfolio_id: PORTFOLIO_ID,
+      board_id: BOARD_ID,
+      position: 2,
+      owner_user_id: null,
+      priority: "high",
+      budget: 500,
+      health_override: "at_risk",
+      status_note: "Waiting on legal",
+      done_column_id: COLUMN_ID,
+      done_option_ids: ["o2"],
+    });
+  });
+
+  it("says so when the board was added again meanwhile", async () => {
+    restoreClient({ code: "23505", message: "duplicate key" });
+    expect(await restorePortfolioBoard(removed)).toEqual({
+      ok: false,
+      error: "The board was already added again, with its fields empty.",
+    });
+  });
+});
+
+describe("getPortfolioOverdueItems", () => {
+  it("reads one bounded page", async () => {
+    rpc.mockResolvedValue({
+      data: {
+        total: 1,
+        rows: [
+          {
+            item_id: "i1",
+            item_name: "Contract",
+            board_id: "b1",
+            board_name: "Legal",
+            due_on: "2026-12-01",
+          },
+        ],
+      },
+      error: null,
+    });
+    const res = await getPortfolioOverdueItems({ portfolioId: PORTFOLIO_ID });
+    expect(rpc).toHaveBeenCalledWith(
+      "portfolio_overdue_items",
+      expect.objectContaining({ p_limit: 50, p_offset: 0 }),
+    );
+    expect(res).toEqual({
+      ok: true,
+      data: {
+        total: 1,
+        rows: [
+          {
+            itemId: "i1",
+            itemName: "Contract",
+            boardId: "b1",
+            boardName: "Legal",
+            dueOn: "2026-12-01",
+          },
+        ],
+      },
+    });
+    expect(
+      (
+        await getPortfolioOverdueItems({
+          portfolioId: PORTFOLIO_ID,
+          limit: 101,
+        })
+      ).ok,
+    ).toBe(false);
   });
 });
 
@@ -171,7 +414,10 @@ describe("removePortfolioBoard", () => {
     });
     expect(from).toHaveBeenCalledWith("portfolio_boards");
     expect(onDelete).toHaveBeenCalledWith(PLACEMENT_ID);
-    expect(res).toEqual({ ok: true, data: null });
+    expect(res).toEqual({
+      ok: true,
+      data: { placement: { id: PLACEMENT_ID } },
+    });
   });
 
   it("surfaces a delete error as a typed failure", async () => {
@@ -210,6 +456,31 @@ describe("updatePortfolioPlacement", () => {
       owner_user_id: null,
     });
     expect(res).toEqual({ ok: true, data: null });
+  });
+
+  it("saves what counts as done", async () => {
+    const onUpdate = vi.fn();
+    from.mockImplementation(updateChain(null, onUpdate));
+    await updatePortfolioPlacement({
+      placementId: PLACEMENT_ID,
+      portfolioId: PORTFOLIO_ID,
+      doneColumnId: COLUMN_ID,
+      doneOptionIds: ["o2"],
+    });
+    expect(onUpdate).toHaveBeenCalledWith({
+      done_column_id: COLUMN_ID,
+      done_option_ids: ["o2"],
+    });
+  });
+
+  it("reports a write the database hid", async () => {
+    from.mockImplementation(updateChain(null, undefined, { matched: false }));
+    const res = await updatePortfolioPlacement({
+      placementId: PLACEMENT_ID,
+      portfolioId: PORTFOLIO_ID,
+      budget: 100,
+    });
+    expect(res.ok).toBe(false);
   });
 
   it("surfaces an update error as a typed failure", async () => {

@@ -7,9 +7,11 @@ import {
 import type { BoardAgg, GoalRow } from "@/lib/goals/types";
 
 const base: Omit<GoalRow, "id" | "progressMode"> = {
+  orgId: "o1",
   parentGoalId: null,
   name: "G",
   description: null,
+  createdBy: null,
   ownerId: "u1",
   workspaceId: null,
   status: "on_track",
@@ -194,4 +196,19 @@ describe("buildGoalTree", () => {
     const tree = buildGoalTree([root, orphan], [], new Map(), "2026-07-02");
     expect(tree.map((n) => n.id)).toEqual(["g1"]);
   });
+});
+
+it("keeps done and total per linked board, for board goals only", () => {
+  const aggs: BoardAgg[] = [
+    { goalId: "a", boardId: "b1", total: 4, done: 1 },
+    { goalId: "other", boardId: "b2", total: 9, done: 9 },
+  ];
+  const [auto, manual] = buildGoalTree(
+    [row({ id: "a", progressMode: "auto_boards" }), row({ id: "m" })],
+    aggs,
+    new Map(),
+    "2026-01-01",
+  );
+  expect(auto!.boardCounts).toEqual([{ boardId: "b1", total: 4, done: 1 }]);
+  expect(manual!.boardCounts).toBeUndefined();
 });

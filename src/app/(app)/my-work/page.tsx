@@ -1,30 +1,33 @@
 import { requireUser } from "@/lib/auth/session";
-import { nextOwnedDue } from "@/lib/my-work/bucket";
 import { getMyWorkPageData } from "@/lib/my-work/queries";
-import { MyWorkList } from "@/components/my-work/MyWorkList";
+import { parseWorkView } from "@/lib/my-work/view";
+import { AllMyWork } from "@/components/my-work/AllMyWork";
 import { TodayFocus } from "@/components/my-work/TodayFocus";
 import { PageHeader } from "@/components/ui/page-header";
 
 /**
- * "My Work" — the primary persona's #1 job: what to do first today, then
- * everything assigned to me across every board, grouped by when it's due. Both
- * come from ONE server read (RSC) on first paint. The grouped list is a pure
- * server render; the Today block above it is a client component: "Show more"
- * reveals rows already loaded (no refetch), and its row actions (mark done,
- * change due date) are Server Actions that revalidate this page, so the fresh
- * render of both the block and the list comes back with the action itself.
- * Each row deep-links to the item on its board via `?item=` (opens the
- * ItemPanel) — see MyWorkList and TodayFocus.
+ * "My Work": what to do first today, then everything open the person is on.
+ * Both come from one round of parallel server reads. The list renders the view
+ * in the URL, so a reload or a shared link opens on the same filters; changing
+ * them afterwards reads only the list (see AllMyWork).
  */
-export default async function MyWorkPage() {
+export default async function MyWorkPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await requireUser();
-  const { today, groups, focus, canAsk } = await getMyWorkPageData();
-  const firstDated = nextOwnedDue(groups);
+  const params = await searchParams;
+  const view = parseWorkView((key) => {
+    const value = params[key];
+    return typeof value === "string" ? value : null;
+  });
+  const { orgId, list, focus, canAsk } = await getMyWorkPageData(view);
 
   return (
     <div className="flex h-full flex-col">
       <PageHeader
-        className="px-6 py-3"
+        className="px-6 py-3 max-sm:px-4"
         title="My Work"
         description="What to do first, then everything open that is assigned to you."
       />
@@ -32,13 +35,16 @@ export default async function MyWorkPage() {
         <TodayFocus
           focus={focus}
           canAsk={canAsk}
-          nextDue={
-            firstDated?.dueDate
-              ? { name: firstDated.itemName, dueDate: firstDated.dueDate }
-              : null
-          }
+          nextDue={list?.nextDue ?? null}
         />
-        <MyWorkList groups={groups} today={today} />
+        {orgId ? (
+          <AllMyWork
+            key={orgId}
+            orgId={orgId}
+            initial={list}
+            initialView={view}
+          />
+        ) : null}
       </div>
     </div>
   );

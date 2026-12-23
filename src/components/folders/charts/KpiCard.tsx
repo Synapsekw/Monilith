@@ -1,4 +1,5 @@
-import { ChevronDown } from "lucide-react";
+import type { ReactNode } from "react";
+import { ChevronDown, ListFilter, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sparkline } from "@/components/folders/charts/Sparkline";
 import { Kicker } from "@/components/ui/kicker";
@@ -16,21 +17,26 @@ import {
  * behind its number, in place: a real <button> stretched over the card (the
  * card's content stays ordinary markup, so nothing invalid nests inside a
  * button), a chevron that turns when open, and the bright hairline while it
- * is.
+ * is. An action with `pressed` instead of `expanded` filters the list under the
+ * cards: a toggle button, with a filter mark that becomes a clear mark.
  */
 export function KpiCard({
   label,
   value,
+  valueSuffix,
   badge,
   subFact,
   progress = null,
   barColor = "blue",
   trend,
   action,
+  footer,
   className,
 }: {
   label: string;
   value: string;
+  /** Quiet text after the value: the "of 12" in "9 of 12". */
+  valueSuffix?: string;
   badge?: { text: string; color: StatusColor };
   subFact?: string;
   progress?: number | null;
@@ -42,16 +48,28 @@ export function KpiCard({
     label: string;
     change: { text: string; color: StatusColor };
   };
-  action?: {
-    /** What the control does, in words: "Show the 402 overdue items". */
-    label: string;
-    expanded: boolean;
-    /** id of the region the card opens. */
-    controls: string;
-    onToggle: () => void;
-  };
+  action?:
+    | {
+        /** What the control does, in words: "Show the 402 overdue items". */
+        label: string;
+        expanded: boolean;
+        /** id of the region the card opens. */
+        controls: string;
+        onToggle: () => void;
+      }
+    | {
+        /** What is filtered, in words: "Show only goals due in 30 days". */
+        label: string;
+        pressed: boolean;
+        onToggle: () => void;
+      };
+  /** Drawn under everything else, e.g. a mix bar. */
+  footer?: ReactNode;
   className?: string;
 }) {
+  const opens = action && "expanded" in action ? action : null;
+  const filters = action && "pressed" in action ? action : null;
+  const on = opens?.expanded || filters?.pressed;
   const pct = progress === null ? null : Math.max(0, Math.min(100, progress));
   return (
     <div
@@ -59,7 +77,7 @@ export function KpiCard({
       data-prism-tone={badge?.color ?? trend?.color ?? barColor}
       className={cn(
         "bg-surface hover:border-border-hover relative flex min-w-0 flex-col gap-2 rounded-lg border p-4",
-        action?.expanded && "border-border-bright hover:border-border-bright",
+        on && "border-border-bright hover:border-border-bright",
         className,
       )}
     >
@@ -68,20 +86,34 @@ export function KpiCard({
           type="button"
           data-testid="kpi-open"
           aria-label={action.label}
-          aria-expanded={action.expanded}
-          aria-controls={action.controls}
+          aria-expanded={opens?.expanded}
+          aria-controls={opens?.controls}
+          aria-pressed={filters?.pressed}
           onClick={action.onToggle}
           className="focus-visible:ring-ring absolute inset-0 cursor-pointer rounded-lg outline-none focus-visible:ring-2"
         />
       ) : null}
       <div className="flex items-center justify-between gap-2">
         <Kicker data-testid="kpi-label">{label}</Kicker>
-        {action ? (
+        {filters ? (
+          filters.pressed ? (
+            <X
+              aria-hidden
+              className="text-muted-foreground size-3.5 shrink-0"
+            />
+          ) : (
+            <ListFilter
+              aria-hidden
+              className="text-muted-foreground size-3.5 shrink-0"
+            />
+          )
+        ) : null}
+        {opens ? (
           <ChevronDown
             aria-hidden
             className={cn(
               "text-muted-foreground size-3.5 shrink-0 transition-transform",
-              action.expanded && "rotate-180",
+              opens.expanded && "rotate-180",
             )}
           />
         ) : null}
@@ -89,6 +121,12 @@ export function KpiCard({
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-heading text-2xl font-semibold tracking-tight tabular-nums">
           {value}
+          {valueSuffix ? (
+            <span className="text-muted-foreground text-base font-medium">
+              {" "}
+              {valueSuffix}
+            </span>
+          ) : null}
         </span>
         {badge ? (
           <StatusPill color={badge.color} variant="soft">
@@ -135,6 +173,7 @@ export function KpiCard({
           />
         </div>
       )}
+      {footer}
     </div>
   );
 }

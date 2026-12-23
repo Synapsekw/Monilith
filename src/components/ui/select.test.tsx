@@ -8,9 +8,6 @@ import { Select } from "./select";
 
 /** Not yet moved to <Select>: these files are being rebuilt separately. */
 const PENDING = [
-  "src/components/goals/",
-  "src/components/portfolios/",
-  "src/components/planning/",
   "src/components/boards/WorkTrackingDialog.tsx",
 ];
 

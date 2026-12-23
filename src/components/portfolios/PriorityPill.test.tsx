@@ -19,8 +19,8 @@ describe("PriorityPill", () => {
     expect(pill.className).toMatch(/bg-status-red\/15/);
   });
 
-  it("renders an em dash for a null priority", () => {
+  it("says None without a priority", () => {
     render(<PriorityPill priority={null} />);
-    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.getByText("None")).toBeInTheDocument();
   });
 });

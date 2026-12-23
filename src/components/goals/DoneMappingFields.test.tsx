@@ -1,10 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import {
-  DoneMappingFields,
-  defaultDoneOptionIds,
-} from "@/components/goals/DoneMappingFields";
+import { DoneMappingFields } from "@/components/goals/DoneMappingFields";
+import { defaultDoneOptionIds } from "@/lib/goals/default-link";
 import type { StatusColumn } from "@/lib/portfolios/queries";
 
 const columns: StatusColumn[] = [

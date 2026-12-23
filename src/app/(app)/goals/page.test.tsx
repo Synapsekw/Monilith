@@ -7,7 +7,9 @@ const { isActiveOrgGuest, getGoalsTree } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth/session", () => ({
   requireUser: async () => ({ id: "u1" }),
+  getUserOrgs: async () => [{ id: "o1", name: "Acme", timezone: "UTC" }],
 }));
+vi.mock("@/lib/org/active", () => ({ getActiveOrgId: async () => "o1" }));
 vi.mock("@/lib/org/guest", () => ({
   isActiveOrgGuest: (userId: string) => isActiveOrgGuest(userId),
 }));
@@ -16,11 +18,10 @@ vi.mock("@/lib/goals/queries", () => ({
   getGoalOwners: async () => new Map(),
   listReadableBoardsCached: async () => [],
   getGoalLinks: async () => new Map(),
+  getAdminOrgIds: async () => [],
+  goalsToday: () => "2026-12-22",
 }));
 vi.mock("@/components/goals/GoalsView", () => ({ GoalsView: () => null }));
-vi.mock("@/components/goals/NewGoalDialog", () => ({
-  NewGoalDialog: () => null,
-}));
 
 import GoalsIndex from "./page";
 import { GuestUnavailable } from "@/components/shell/guest-unavailable";
