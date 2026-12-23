@@ -424,6 +424,38 @@ export type Database = {
           },
         ];
       };
+      ai_proposal_claims: {
+        Row: {
+          created_at: string;
+          decision: string;
+          org_id: string;
+          proposal_id: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          decision: string;
+          org_id: string;
+          proposal_id: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          decision?: string;
+          org_id?: string;
+          proposal_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_proposal_claims_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       ai_providers: {
         Row: {
           adapter_kind: string;

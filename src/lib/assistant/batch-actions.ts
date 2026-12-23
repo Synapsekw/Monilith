@@ -10,9 +10,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/types/database.types";
 import { getMonoClient } from "@/lib/mono/session";
 import { loadOwnedMono } from "@/lib/monos/turn";
+import { claimProposal } from "@/lib/ai/proposal-claim";
 import { findDescriptor } from "./catalog";
 import { takesOrgId } from "./org-pin";
 import { unsupportedReason } from "./unsupported";
+import { checkWriteAccess, type AccessCache } from "./write-access";
 import { MAX_STAGED_CALLS, type StagedCall, type StagedResult } from "./staged";
 
 const idsSchema = z.object({
@@ -78,7 +80,8 @@ async function loadBatch(
     .eq("conversation_id", conversationId)
     .eq("tool_trace->>resolvesProposal", messageId)
     .limit(1);
-  // Fail closed: this query is the only guard against a double write.
+  // Answers a card resolved earlier, including before claims existed. It
+  // cannot stop two presses at once: `claimProposal` does that. Fail closed.
   if (prior.error)
     return {
       ok: false,
@@ -137,10 +140,10 @@ async function insertOutcome(
 /**
  * The apply path's outcome insert. By now the rows have RUN, so a failure
  * here must not read as "nothing happened": the card would reopen and a second
- * Apply would duplicate every create. Retry once; if it still fails, log it
- * and report success under a local id so the card locks and boards resync in
- * this session. The durable fix (claim the batch before running it) is
- * tracked for Plan B.
+ * Apply would be offered. Retry once; if it still fails, log it and report
+ * success under a local id so the card locks and boards resync in this
+ * session. After a reload the card is open again, but the claim taken before
+ * the rows ran refuses a second Apply.
  */
 async function insertAppliedOutcome(
   supabase: Supabase,
@@ -188,6 +191,7 @@ async function runCall(
   actorId: string,
   orgId: string,
   call: StagedCall,
+  accessCache: AccessCache,
 ): Promise<StagedResult> {
   const descriptor = findDescriptor(call.tool);
   if (!descriptor)
@@ -207,6 +211,17 @@ async function runCall(
   // into org B after the user switches.
   if (takesOrgId(descriptor) && input.data.orgId !== orgId)
     return { id: call.id, ok: false, error: ORG_ROW_MISMATCH };
+  // Asked again here, not trusted from staging: access may have been taken
+  // away since, and an RLS-filtered update can report success for no rows.
+  const access = await checkWriteAccess({
+    client: supabase,
+    actorId,
+    orgId,
+    descriptor,
+    input: input.data,
+    cache: accessCache,
+  });
+  if (access.refusal) return { id: call.id, ok: false, error: access.refusal };
   try {
     const r = await descriptor.invoke(
       { getClient: async () => supabase, actorId },
@@ -293,6 +308,17 @@ export async function applyBatch(input: {
     const selected = new Set(selectedIds);
     if (!loaded.calls.some((c) => selected.has(c.id)))
       return fail("Pick at least one change to apply.");
+
+    // The last step before the first write: from here on this batch can never
+    // run again, whatever happens below.
+    const claim = await claimProposal(supabase, {
+      proposalId: messageId,
+      orgId: org.id,
+      decision: "applied",
+    });
+    if (!claim.ok) return fail(claim.error);
+
+    const accessCache: AccessCache = new Map();
     const results: StagedResult[] = [];
     const seen = new Set<string>();
     const touched = new Set<string>();
@@ -302,7 +328,13 @@ export async function applyBatch(input: {
         continue;
       }
       seen.add(call.id);
-      const result = await runCall(actingClient, actorId, org.id, call);
+      const result = await runCall(
+        actingClient,
+        actorId,
+        org.id,
+        call,
+        accessCache,
+      );
       results.push(result);
       if (result.ok && call.boardId) touched.add(call.boardId);
     }
@@ -349,6 +381,12 @@ export async function dismissBatch(input: {
       messageId,
     );
     if (!loaded.ok) return fail(loaded.error);
+    const claim = await claimProposal(supabase, {
+      proposalId: messageId,
+      orgId: org.id,
+      decision: "dismissed",
+    });
+    if (!claim.ok) return fail(claim.error);
     return await insertOutcome(
       supabase,
       conversationId,

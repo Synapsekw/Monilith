@@ -7,6 +7,8 @@ import { assertToolLoopCapable } from "@/lib/ai/tool-capability";
 import { requireAiEntitlement, getAiEntitlement } from "@/lib/ai/entitlement";
 import { proposeLoop } from "./propose";
 import { executeAction } from "./execute";
+import { claimProposal } from "@/lib/ai/proposal-claim";
+import { createClient } from "@/lib/supabase/server";
 // Type-only: this is a `"use server"` module, where a non-async export fails
 // only at `pnpm build`. BoardEffect lives in a plain module both sides import.
 import type { BoardEffect } from "./effects";
@@ -60,6 +62,8 @@ export async function proposeActions(input: {
   history?: unknown;
 }): Promise<
   ActionResult<{
+    /** Names this proposal when it is applied, so it is applied once. */
+    proposalId: string;
     actions: ValidatedAction[];
     clarification?: string;
     history: AiConversationTurn[];
@@ -107,6 +111,7 @@ export async function proposeActions(input: {
     return {
       ok: true,
       data: {
+        proposalId: crypto.randomUUID(),
         actions: result.actions,
         clarification: result.clarification,
         history: result.messages,
@@ -123,9 +128,11 @@ export async function proposeActions(input: {
  * Execute human-approved actions. Re-validates every action against
  * `ValidatedAction` server-side (never trusts the client array) and re-checks
  * the org can still use AI, then runs each via the canonical Server Actions.
+ * `proposalId` is claimed first, so a double press or a retry runs nothing.
  * No new entitlement charge — execution is deterministic DB work, not a model call.
  */
 export async function executeActions(input: {
+  proposalId: string;
   actions: unknown[];
 }): Promise<
   ActionResult<{ results: ExecutionResult[]; effects: BoardEffect[] }>
@@ -135,15 +142,26 @@ export async function executeActions(input: {
     .min(1)
     .max(10)
     .safeParse(input.actions);
-  if (!parsed.success) return fail("Nothing valid to apply.");
+  const proposalId = z.string().uuid().safeParse(input.proposalId);
+  if (!parsed.success || !proposalId.success)
+    return fail("Nothing valid to apply.");
 
   try {
+    await requireUser();
     const org = await resolveActiveOrg();
     if (!org) return fail("No organization.");
     // Re-check the org can still use AI (a disabled org shouldn't execute a stale proposal).
     const ent = await getAiEntitlement(org.id);
     if (ent.mode === "off")
       return fail("AI is turned off for your organization.");
+
+    // The last step before the first write.
+    const claim = await claimProposal(await createClient(), {
+      proposalId: proposalId.data,
+      orgId: org.id,
+      decision: "applied",
+    });
+    if (!claim.ok) return fail(claim.error);
 
     // `results` is what the thread records; `effects` are the rows the writes
     // produced, handed straight back so the acting client can render its own

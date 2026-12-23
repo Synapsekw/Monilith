@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const { proposeActions, executeActions } = vi.hoisted(() => ({
@@ -28,6 +28,7 @@ describe("QuickAction", () => {
     proposeActions.mockResolvedValue({
       ok: true,
       data: {
+        proposalId: "p-1",
         actions: [
           {
             kind: "create_item",
@@ -56,8 +57,44 @@ describe("QuickAction", () => {
     ).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /approve/i }));
-    expect(executeActions).toHaveBeenCalled();
+    expect(executeActions).toHaveBeenCalledWith({
+      proposalId: "p-1",
+      actions: [expect.objectContaining({ name: "Ship v2" })],
+    });
     expect(await screen.findByText(/created/i)).toBeInTheDocument();
+  });
+
+  it("sends one request for a double press", async () => {
+    proposeActions.mockResolvedValue({
+      ok: true,
+      data: {
+        proposalId: "p-1",
+        actions: [
+          {
+            kind: "create_group",
+            boardId: "b1",
+            name: "X",
+            summary: "Create group",
+            warnings: [],
+          },
+        ],
+      },
+    });
+    executeActions.mockResolvedValue({
+      ok: true,
+      data: { results: [{ ok: true }], effects: [] },
+    });
+    render(<QuickAction onClose={() => {}} />);
+    await userEvent.type(screen.getByLabelText(/command/i), "make a group");
+    await userEvent.click(screen.getByRole("button", { name: /^run$/i }));
+    const approve = await screen.findByRole("button", { name: /approve/i });
+    // Both presses land before React renders the disabled button.
+    act(() => {
+      approve.click();
+      approve.click();
+    });
+    expect(await screen.findByText("Done.")).toBeInTheDocument();
+    expect(executeActions).toHaveBeenCalledTimes(1);
   });
 
   it("renders a clarification when no actions are proposed", async () => {
@@ -103,6 +140,7 @@ describe("QuickAction", () => {
       .mockResolvedValueOnce({
         ok: true,
         data: {
+          proposalId: "p-1",
           actions: [
             {
               kind: "create_item",
@@ -147,6 +185,7 @@ describe("QuickAction", () => {
     proposeActions.mockResolvedValue({
       ok: true,
       data: {
+        proposalId: "p-1",
         actions: [
           {
             kind: "move_item",
@@ -183,6 +222,7 @@ describe("QuickAction", () => {
     proposeActions.mockResolvedValue({
       ok: true,
       data: {
+        proposalId: "p-1",
         actions: [
           {
             kind: "move_item",
@@ -224,6 +264,7 @@ describe("QuickAction", () => {
     proposeActions.mockResolvedValue({
       ok: true,
       data: {
+        proposalId: "p-1",
         actions: [
           {
             kind: "create_item",

@@ -5,6 +5,7 @@ import { resolveActiveOrg } from "@/lib/org/active";
 import { createClient } from "@/lib/supabase/server";
 import { getAiEntitlement } from "@/lib/ai/entitlement";
 import { executeAction } from "@/lib/ai/write/execute";
+import { claimProposal } from "@/lib/ai/proposal-claim";
 import type { ValidatedAction, ExecutionResult } from "@/lib/ai/write/schema";
 // Type-only: this is a `"use server"` module, where a non-async export fails
 // only at `pnpm build`. BoardEffect lives in a plain module both sides import.
@@ -41,10 +42,13 @@ export type ProposalOutcome = {
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
 type Loaded =
-  { ok: true; actions: ValidatedAction[] } | { ok: false; error: string };
+  | { ok: true; actions: ValidatedAction[]; orgId: string }
+  | { ok: false; error: string };
 
 /**
- * Read a proposal turn back through RLS and refuse anything already resolved.
+ * Read a proposal turn back through RLS and refuse it when the thread is not
+ * the caller's own, or when it is already resolved. The owner check is needed:
+ * a thread shared with a board is READABLE by everyone on that board.
  *
  * The CLIENT NEVER SENDS THE ACTIONS — it sends two ids, and the payload is
  * re-read from a row the caller could only reach via their own RLS scope. That
@@ -55,9 +59,18 @@ type Loaded =
  */
 async function loadProposal(
   supabase: SupabaseClient,
+  userId: string,
   conversationId: string,
   messageId: string,
 ): Promise<Loaded> {
+  const owner = await supabase
+    .from("ai_conversations")
+    .select("user_id, org_id")
+    .eq("id", conversationId)
+    .maybeSingle();
+  if (owner.error || !owner.data || owner.data.user_id !== userId)
+    return { ok: false, error: "Proposal not found." };
+
   const row = await supabase
     .from("ai_messages")
     .select("tool_trace")
@@ -71,18 +84,24 @@ async function loadProposal(
   if (actions.length === 0)
     return { ok: false, error: "That turn has nothing to apply." };
 
-  // Idempotency: two tabs, or a double click, must not double-write. Scoped by
-  // the indexed conversation_id over a thread already capped at 200 rows.
+  // Answers a card resolved earlier. Two presses at once are stopped by
+  // `claimProposal`, not by this read. Fail closed. Scoped by the indexed
+  // conversation_id over a thread already capped at 200 rows.
   const prior = await supabase
     .from("ai_messages")
     .select("id")
     .eq("conversation_id", conversationId)
     .eq("tool_trace->>resolvesProposal", messageId)
     .limit(1);
+  if (prior.error)
+    return {
+      ok: false,
+      error: "Couldn't check that proposal. Please try again.",
+    };
   if (prior.data?.length)
     return { ok: false, error: "This proposal was already resolved." };
 
-  return { ok: true, actions };
+  return { ok: true, actions, orgId: owner.data.org_id };
 }
 
 /**
@@ -178,7 +197,7 @@ export async function applyAskProposal(input: {
   const { conversationId, messageId } = parsed.data;
 
   try {
-    await requireUser();
+    const user = await requireUser();
     const org = await resolveActiveOrg();
     if (!org) return fail("No organization.");
     const ent = await getAiEntitlement(org.id);
@@ -186,12 +205,25 @@ export async function applyAskProposal(input: {
       return fail("AI is turned off for your organization.");
 
     const supabase = await createClient();
-    const loaded = await loadProposal(supabase, conversationId, messageId);
+    const loaded = await loadProposal(
+      supabase,
+      user.id,
+      conversationId,
+      messageId,
+    );
     if (!loaded.ok) return fail(loaded.error);
     const personaAgentId = await resolvePersonaAgentId(
       supabase,
       conversationId,
     );
+
+    // The last step before the first write: this proposal can never run again.
+    const claim = await claimProposal(supabase, {
+      proposalId: messageId,
+      orgId: loaded.orgId,
+      decision: "applied",
+    });
+    if (!claim.ok) return fail(claim.error);
 
     // `results` is persisted in the trace; `effects` are the rows the writes
     // produced, returned transiently so the client can render them with NO
@@ -232,14 +264,26 @@ export async function cancelAskProposal(input: {
   const { conversationId, messageId } = parsed.data;
 
   try {
-    await requireUser();
+    const user = await requireUser();
     const supabase = await createClient();
-    const loaded = await loadProposal(supabase, conversationId, messageId);
+    const loaded = await loadProposal(
+      supabase,
+      user.id,
+      conversationId,
+      messageId,
+    );
     if (!loaded.ok) return fail(loaded.error);
     const personaAgentId = await resolvePersonaAgentId(
       supabase,
       conversationId,
     );
+
+    const claim = await claimProposal(supabase, {
+      proposalId: messageId,
+      orgId: loaded.orgId,
+      decision: "dismissed",
+    });
+    if (!claim.ok) return fail(claim.error);
 
     return await insertOutcome(
       supabase,

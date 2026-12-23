@@ -44,6 +44,10 @@ export function QuickAction({ onClose }: { onClose: () => void }) {
   const [turns, setTurns] = useState<DisplayTurn[]>([]);
   const [history, setHistory] = useState<AiConversationTurn[]>([]);
   const [actions, setActions] = useState<ValidatedAction[]>([]);
+  const [proposalId, setProposalId] = useState<string | null>(null);
+  // `pending` is a render behind a fast double press; a ref is not. The server
+  // refuses the second press anyway, but its refusal must not replace "Done".
+  const approving = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
   const [state, setState] = useState<ConfirmState>("idle");
@@ -79,7 +83,10 @@ export function QuickAction({ onClose }: { onClose: () => void }) {
       setThinking(false);
       if (!res.ok) return setError(res.error);
       setHistory(res.data.history ?? []);
-      if (res.data.actions.length > 0) return setActions(res.data.actions);
+      if (res.data.actions.length > 0) {
+        setProposalId(res.data.proposalId);
+        return setActions(res.data.actions);
+      }
       setTurns((prev) => [
         ...prev,
         {
@@ -91,11 +98,12 @@ export function QuickAction({ onClose }: { onClose: () => void }) {
   }
 
   function approve() {
-    if (pending) return;
+    if (pending || approving.current || !proposalId) return;
+    approving.current = true;
     setState("running");
     setError(null);
     start(async () => {
-      const res = await executeActions({ actions });
+      const res = await executeActions({ proposalId, actions });
       if (!res.ok) {
         setState("error");
         setNote(res.error);

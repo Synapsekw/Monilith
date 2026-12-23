@@ -62,7 +62,19 @@ const { executeAction } = vi.hoisted(() => ({
 }));
 vi.mock("./execute", () => ({ executeAction }));
 
+const { claimProposal } = vi.hoisted(() => ({
+  claimProposal: vi.fn(
+    async (): Promise<{ ok: true } | { ok: false; error: string }> => ({
+      ok: true,
+    }),
+  ),
+}));
+vi.mock("@/lib/ai/proposal-claim", () => ({ claimProposal }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
+
 import { proposeActions, executeActions } from "./actions";
+
+const PROPOSAL = "44444444-4444-4444-8444-444444444444";
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -77,6 +89,7 @@ describe("proposeActions", () => {
     expect(res).toEqual({
       ok: true,
       data: {
+        proposalId: expect.stringMatching(/^[0-9a-f-]{36}$/),
         actions: [expect.objectContaining({ kind: "create_group" })],
         clarification: undefined,
         history: GROWN_TRANSCRIPT,
@@ -132,6 +145,7 @@ describe("proposeActions", () => {
 describe("executeActions", () => {
   it("re-validates and rejects a tampered action", async () => {
     const res = await executeActions({
+      proposalId: PROPOSAL,
       actions: [{ kind: "wipe_db" } as never],
     });
     expect(res.ok).toBe(false);
@@ -140,6 +154,7 @@ describe("executeActions", () => {
 
   it("runs each valid action", async () => {
     const res = await executeActions({
+      proposalId: PROPOSAL,
       actions: [
         {
           kind: "create_group",
@@ -158,6 +173,7 @@ describe("executeActions", () => {
 
   it("returns the board effects alongside the persisted results", async () => {
     const res = await executeActions({
+      proposalId: PROPOSAL,
       actions: [
         {
           kind: "create_group",
@@ -181,6 +197,7 @@ describe("executeActions", () => {
       effect: null,
     } as never);
     const res = await executeActions({
+      proposalId: PROPOSAL,
       actions: [
         {
           kind: "create_group",
@@ -201,6 +218,7 @@ describe("executeActions", () => {
     const { getAiEntitlement } = await import("@/lib/ai/entitlement");
     vi.mocked(getAiEntitlement).mockResolvedValueOnce({ mode: "off" } as never);
     const res = await executeActions({
+      proposalId: PROPOSAL,
       actions: [
         {
           kind: "create_group",
@@ -212,6 +230,29 @@ describe("executeActions", () => {
       ],
     });
     expect(res.ok).toBe(false);
+    expect(executeAction).not.toHaveBeenCalled();
+  });
+
+  it("runs nothing when the proposal was already claimed", async () => {
+    claimProposal.mockResolvedValueOnce({ ok: false, error: "handled" });
+    const res = await executeActions({
+      proposalId: PROPOSAL,
+      actions: [
+        {
+          kind: "create_group",
+          boardId: "b1",
+          name: "Backlog",
+          summary: "s",
+          warnings: [],
+        },
+      ],
+    });
+    expect(res).toEqual({ ok: false, error: "handled" });
+    expect(claimProposal).toHaveBeenCalledWith(expect.anything(), {
+      proposalId: PROPOSAL,
+      orgId: "org1",
+      decision: "applied",
+    });
     expect(executeAction).not.toHaveBeenCalled();
   });
 });

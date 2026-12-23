@@ -29,8 +29,10 @@ consciously accepted before `develop` is promoted to `main`.
   Today only calls that take an `orgId` are pinned; `list_boards` still returns
   boards from every organisation the person belongs to, and a dashboard create
   that names a workspace is refused outright.
-- Claim-first resolution of a batch, so a failure to record the result after
-  changes ran cannot leave the card open after a reload.
+- ~~Claim-first resolution of a batch~~ Done 2026-12-23: `claimProposal`
+  (`src/lib/ai/proposal-claim.ts`) takes a proposal before its first write, so
+  it can never run twice. Still open: if recording the result fails, the card
+  shows Apply again after a reload, and pressing it is refused with a message.
 - A bounded board read for the focus snapshot in place of the full payload.
 - Row labels for threads with no board in focus, and for tools the describer
   does not cover (`src/lib/assistant/describe.ts` returns null and the card

@@ -10,6 +10,7 @@ import {
   ORG_MISMATCH_ERROR,
   STAGE_INVALID_ERROR,
 } from "./tools";
+import { VIEW_ONLY_ERROR } from "./write-access";
 
 function descriptor(over: Partial<ToolDescriptor>): ToolDescriptor {
   return {
@@ -31,7 +32,8 @@ const ORG = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const OTHER_ORG = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const client = {} as never;
+// Only guest creates ask it anything in these tests: nobody here is a guest.
+const client = { rpc: async () => ({ data: false, error: null }) } as never;
 
 describe("buildAssistantTools", () => {
   it("runs a read tool and returns its text", async () => {
@@ -328,7 +330,8 @@ describe("buildAssistantTools · staged call validation", () => {
     const stage = vi.fn(() => true);
     const tools = buildAssistantTools({
       ctx,
-      client,
+      // May edit, so the call gets as far as the shape check.
+      client: { rpc: async () => ({ data: true, error: null }) } as never,
       orgId: ORG,
       stage,
       descriptors: [write],
@@ -433,5 +436,54 @@ describe("buildAssistantTools · pinned to the active org", () => {
     });
     await executeAgentTool(tools, "read_it", { id: "x" });
     expect(read.invoke).toHaveBeenCalledWith(ctx, { id: "x" });
+  });
+});
+
+describe("buildAssistantTools · view-only access", () => {
+  const BOARD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const build = (canEdit: boolean, d: ToolDescriptor) => {
+    const staged: StagedCall[] = [];
+    const rpc = vi.fn(async () => ({ data: canEdit, error: null }));
+    const tools = buildAssistantTools({
+      ctx,
+      client: { rpc } as never,
+      orgId: ORG,
+      stage: (c) => (staged.push(c), true),
+      descriptors: [d],
+    });
+    return { tools, staged, rpc };
+  };
+  const group = () =>
+    descriptor({
+      name: "manage_group",
+      capability: "board.structure",
+      scope: "boardId",
+      inputSchema: { boardId: z.string() },
+    });
+
+  it("never stages a change to a board the person can only view", async () => {
+    const { tools, staged, rpc } = build(false, group());
+    expect(
+      await executeAgentTool(tools, "manage_group", { boardId: BOARD }),
+    ).toEqual({ error: VIEW_ONLY_ERROR });
+    expect(rpc).toHaveBeenCalledWith("can_edit_board", { p_board_id: BOARD });
+    expect(staged).toHaveLength(0);
+  });
+
+  it("stages it for someone who can edit", async () => {
+    const { tools, staged } = build(true, group());
+    await executeAgentTool(tools, "manage_group", { boardId: BOARD });
+    expect(staged[0]).toMatchObject({ boardId: BOARD });
+  });
+
+  it("still lets a viewer read", async () => {
+    const { tools, rpc } = build(
+      false,
+      descriptor({ name: "get_board", scope: "boardId" }),
+    );
+    expect(await executeAgentTool(tools, "get_board", { boardId: BOARD })).toBe(
+      "ok",
+    );
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

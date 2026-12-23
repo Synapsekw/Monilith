@@ -61,6 +61,11 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+const mockClaim = vi.fn();
+vi.mock("@/lib/ai/proposal-claim", () => ({
+  claimProposal: (...a: unknown[]) => mockClaim(...a),
+}));
+
 import { applyAskProposal, cancelAskProposal } from "./proposal-actions";
 
 const CONV = "11111111-1111-4111-8111-111111111111";
@@ -76,6 +81,7 @@ const ACTION = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockClaim.mockResolvedValue({ ok: true });
   mockGetAiEntitlement.mockResolvedValue({ mode: "managed" });
   mockMaybeSingle.mockResolvedValue({
     data: { tool_trace: { proposedActions: [ACTION] } },
@@ -86,7 +92,7 @@ beforeEach(() => {
   // Default: no persona anywhere in the thread — matches the pre-fix behavior
   // for every test below that doesn't care about attribution.
   mockConvMaybeSingle.mockResolvedValue({
-    data: { agent_id: null },
+    data: { user_id: "u1", org_id: "org1", agent_id: null },
     error: null,
   });
   mockGetMessages.mockResolvedValue([]);
@@ -307,7 +313,7 @@ describe("applyAskProposal / cancelAskProposal — persist who answered", () => 
   it("writes the conversation's own agent_id — the column the switcher sets", async () => {
     const AGENT_ID = "44444444-4444-4444-8444-444444444444";
     mockConvMaybeSingle.mockResolvedValue({
-      data: { agent_id: AGENT_ID },
+      data: { user_id: "u1", org_id: "org1", agent_id: AGENT_ID },
       error: null,
     });
     const res = await cancelAskProposal({
@@ -334,7 +340,7 @@ describe("applyAskProposal / cancelAskProposal — persist who answered", () => 
   it("takes the conversation column over a stamped user turn", async () => {
     const SWITCHED_IN = "55555555-5555-4555-8555-555555555555";
     mockConvMaybeSingle.mockResolvedValue({
-      data: { agent_id: SWITCHED_IN },
+      data: { user_id: "u1", org_id: "org1", agent_id: SWITCHED_IN },
       error: null,
     });
     mockGetMessages.mockResolvedValue([
@@ -365,7 +371,7 @@ describe("applyAskProposal / cancelAskProposal — persist who answered", () => 
   it("returns the agent it stamped, so the client never has to guess", async () => {
     const AGENT_ID = "77777777-7777-4777-8777-777777777777";
     mockConvMaybeSingle.mockResolvedValue({
-      data: { agent_id: AGENT_ID },
+      data: { user_id: "u1", org_id: "org1", agent_id: AGENT_ID },
       error: null,
     });
     const applied = await applyAskProposal({
@@ -378,5 +384,50 @@ describe("applyAskProposal / cancelAskProposal — persist who answered", () => 
     });
     expect(applied.ok && applied.data.agentId).toBe(AGENT_ID);
     expect(cancelled.ok && cancelled.data.agentId).toBe(AGENT_ID);
+  });
+});
+
+describe("one owner, one apply", () => {
+  const args = { conversationId: CONV, messageId: MSG };
+
+  // A thread shared with a board is readable by everyone on that board.
+  it.each([
+    ["apply", applyAskProposal],
+    ["cancel", cancelAskProposal],
+  ])("refuses to %s a proposal in someone else's thread", async (_n, act) => {
+    mockConvMaybeSingle.mockResolvedValue({
+      data: { user_id: "u2", org_id: "org1", agent_id: null },
+      error: null,
+    });
+    const res = await act(args);
+    expect(res).toEqual({ ok: false, error: "Proposal not found." });
+    expect(mockClaim).not.toHaveBeenCalled();
+    expect(mockExecuteAction).not.toHaveBeenCalled();
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it("claims before it writes, and writes nothing without the claim", async () => {
+    mockClaim.mockResolvedValue({ ok: false, error: "handled" });
+    expect(await applyAskProposal(args)).toEqual({
+      ok: false,
+      error: "handled",
+    });
+    expect(mockClaim).toHaveBeenCalledWith(expect.anything(), {
+      proposalId: MSG,
+      orgId: "org1",
+      decision: "applied",
+    });
+    expect(mockExecuteAction).not.toHaveBeenCalled();
+    expect(await cancelAskProposal(args)).toEqual({
+      ok: false,
+      error: "handled",
+    });
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the already-resolved read errors", async () => {
+    mockPriorLimit.mockResolvedValue({ data: null, error: { message: "x" } });
+    expect((await applyAskProposal(args)).ok).toBe(false);
+    expect(mockExecuteAction).not.toHaveBeenCalled();
   });
 });

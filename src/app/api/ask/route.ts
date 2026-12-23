@@ -22,6 +22,7 @@ import {
 import { languageModelFor } from "@/lib/ai/providers/language-model";
 import { anthropicReasoningOptions } from "@/lib/ai/providers/anthropic-options";
 import { getBoardPayload } from "@/lib/boards/queries";
+import { boardEditRefusal, VIEW_ONLY_ERROR } from "@/lib/boards/edit-access";
 import { visibleOrgMembersFor } from "@/lib/org/visible-roster";
 import type { Member } from "@/lib/collaboration/activity";
 import { sanitizeInline } from "@/lib/ai/prompt-sanitize";
@@ -32,7 +33,10 @@ import {
 } from "@/lib/assistant/runtime";
 import { buildAssistantTools } from "@/lib/assistant/tools";
 import { MAX_STAGED_CALLS, type StagedCall } from "@/lib/assistant/staged";
-import { renderFocusBlock } from "@/lib/assistant/focus/types";
+import {
+  FOCUS_VIEW_ONLY_LINE,
+  renderFocusBlock,
+} from "@/lib/assistant/focus/types";
 import { buildBoardFocus } from "@/lib/assistant/focus/board";
 import {
   buildDescribeContext,
@@ -296,12 +300,18 @@ export async function POST(req: Request) {
       let describeCtx: DescribeContext | null = null;
       if (wantsFocus) {
         let focusText: string | null = null;
+        let viewOnly = false;
         if (focusBoardId) {
           try {
             const payload = await getBoardPayload(focusBoardId);
             if (payload && payload.board.org_id === org.id) {
               focusText = buildBoardFocus({ payload, members });
               describeCtx = buildDescribeContext(payload, members);
+              // Said up front so the model does not suggest changes in words
+              // either. The tools refuse them whatever this read answers.
+              viewOnly =
+                (await boardEditRefusal(actingClient, focusBoardId)) ===
+                VIEW_ONLY_ERROR;
             }
           } catch (e) {
             console.error("[ask] board focus read failed:", e);
@@ -310,6 +320,7 @@ export async function POST(req: Request) {
           }
         }
         system = `${system}\n\n${renderFocusBlock(focusText)}`;
+        if (viewOnly) system = `${system}\n\n${FOCUS_VIEW_ONLY_LINE}`;
       }
 
       const allRows = await getMessages(conversationId);

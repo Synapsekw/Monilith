@@ -145,6 +145,9 @@ export function AskChat({
   // would have no conversation to address.
   const [activeId, setActiveId] = useState<string | null>(conversationId);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // `busyId` is a render behind a fast double press; a ref is not. The server
+  // applies a proposal once whatever happens here.
+  const resolving = useRef(false);
   const [dropState, setDropState] = useState<DropState>("none");
   const [, startTransition] = useTransition();
   const { streaming, send } = useAskStream();
@@ -357,12 +360,18 @@ export function AskChat({
   /** Approve or decline a proposal. Both append the server's outcome turn,
    *  which is what flips the card out of `idle` (see resolveProposalStates). */
   function resolve(messageId: string, approve: boolean) {
-    if (!activeId || busyId) return;
+    if (!activeId || busyId || resolving.current) return;
+    resolving.current = true;
     setBusyId(messageId);
     setStatus(null);
     startTransition(async () => {
       const action = approve ? applyAskProposal : cancelAskProposal;
-      const res = await action({ conversationId: activeId, messageId });
+      const res = await action({
+        conversationId: activeId,
+        messageId,
+      }).finally(() => {
+        resolving.current = false;
+      });
       setBusyId(null);
       if (!res.ok) {
         setStatus(res.error);
@@ -384,18 +393,18 @@ export function AskChat({
   /** Apply the ticked rows of a staged batch, or dismiss it. Both append the
    *  server's outcome turn, which is what flips the card out of `idle`. */
   function resolveBatch(messageId: string, selectedIds: string[] | null) {
-    if (!activeId || busyId) return;
+    if (!activeId || busyId || resolving.current) return;
+    resolving.current = true;
     setBusyId(messageId);
     setStatus(null);
     startTransition(async () => {
-      const res =
+      const res = await (
         selectedIds === null
-          ? await dismissBatch({ conversationId: activeId, messageId })
-          : await applyBatch({
-              conversationId: activeId,
-              messageId,
-              selectedIds,
-            });
+          ? dismissBatch({ conversationId: activeId, messageId })
+          : applyBatch({ conversationId: activeId, messageId, selectedIds })
+      ).finally(() => {
+        resolving.current = false;
+      });
       setBusyId(null);
       if (!res.ok) {
         setStatus(res.error);

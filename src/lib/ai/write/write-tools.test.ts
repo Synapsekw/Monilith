@@ -19,6 +19,12 @@ vi.mock("@/lib/org/visible-roster", () => ({
   ]),
 }));
 
+const { boardEditRefusal } = vi.hoisted(() => ({
+  boardEditRefusal: vi.fn(async (): Promise<string | null> => null),
+}));
+vi.mock("@/lib/boards/edit-access", () => ({ boardEditRefusal }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
+
 import { createWriteToolExecutor, WRITE_TOOLS } from "./write-tools";
 
 describe("createWriteToolExecutor", () => {
@@ -68,6 +74,21 @@ describe("createWriteToolExecutor", () => {
       due_date: "Friday",
     });
     expect(res.content).toContain("error");
+    expect(exec.collected()).toHaveLength(0);
+  });
+});
+
+describe("view-only access", () => {
+  it.each([
+    ["propose_create_item", { group_id: "g1", name: "X" }],
+    ["propose_set_item_fields", { item_id: "i-qysea", due_date: "2026-07-17" }],
+    ["propose_create_group", { name: "X" }],
+    ["propose_move_item", { item_id: "i-qysea", group_id: "g-software" }],
+  ])("%s records nothing", async (tool, input) => {
+    boardEditRefusal.mockResolvedValueOnce("view only");
+    const exec = createWriteToolExecutor({ orgId: "o1", workspaceId: "w1" });
+    const res = await exec.execute(tool, { board_id: "b1", ...input });
+    expect(JSON.parse(res.content)).toEqual({ error: "view only" });
     expect(exec.collected()).toHaveLength(0);
   });
 });

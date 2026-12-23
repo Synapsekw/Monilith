@@ -28,6 +28,7 @@ function systemPrompt(now: string, timezone: string): string {
     "To change or move an EXISTING item you need its item_id: call query_items on that board and take the `id` field of the matching row (semantic_search_items also returns item ids when the board is unknown).",
     "Then call a propose_* tool with the resolved ids. NEVER assume ids you haven't read.",
     "The propose_* tools do NOT write — the user confirms before anything happens.",
+    "If a tool says this account can only view the board, tell the user that in one sentence and do not offer the change.",
     "If the target board/group is ambiguous or you can't find it, DO NOT propose — reply with a short question instead.",
     "Ask exactly ONE focused question at a time; never batch multiple questions. The user will reply and you can ask the next one.",
   ].join("\n");
