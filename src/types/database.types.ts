@@ -5268,6 +5268,18 @@ export type Database = {
       };
       _parse_iso_date: { Args: { p: string }; Returns: string };
       _personal_agent_sweep: { Args: { p_now?: string }; Returns: undefined };
+      _portfolio_item_flags: {
+        Args: { p_portfolio_ids: string[]; p_today: string };
+        Returns: {
+          board_id: string;
+          is_done: boolean;
+          is_overdue: boolean;
+          item_end: string;
+          item_id: string;
+          item_start: string;
+          portfolio_id: string;
+        }[];
+      };
       _reassign_authorship_target: {
         Args: { p_leaving: string; p_org_id: string };
         Returns: string;
@@ -6133,6 +6145,21 @@ export type Database = {
           status_settings: Json;
         }[];
       };
+      get_my_work_page: {
+        Args: {
+          p_board?: string;
+          p_due?: string;
+          p_group?: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_org_id: string;
+          p_search?: string;
+          p_status?: string;
+          p_today: string;
+          p_week_end: string;
+        };
+        Returns: Json;
+      };
       get_org_billing_status: {
         Args: { p_org: string };
         Returns: {
@@ -6368,6 +6395,15 @@ export type Database = {
         Args: { p_org_id: string; p_portfolio_id: string };
         Returns: boolean;
       };
+      portfolio_overdue_items: {
+        Args: {
+          p_limit?: number;
+          p_offset?: number;
+          p_portfolio_id: string;
+          p_today: string;
+        };
+        Returns: Json;
+      };
       portfolio_rollup: {
         Args: { p_portfolio_id: string; p_today: string };
         Returns: {
@@ -6380,6 +6416,7 @@ export type Database = {
           total_items: number;
         }[];
       };
+      portfolios_rollup_packed: { Args: { p_today: string }; Returns: Json };
       provision_account: {
         Args: { p_org_name: string };
         Returns: {
