@@ -1,7 +1,8 @@
 import type { BoardPayload, Column, Group, Item } from "@/lib/boards/queries";
 import type { ColumnKind } from "@/lib/validations/boards";
 import { cellToText } from "@/lib/boards/spreadsheet/cell-codec";
-import { previewMarkdown } from "@/lib/boards/markdown";
+import { clipText, previewMarkdown } from "@/lib/boards/markdown";
+import { relationCellTexts } from "@/lib/boards/relations";
 import {
   boardWorkRule,
   isOverdue,
@@ -13,9 +14,9 @@ import {
  *  table/spotlight blocks, `fullText` is always the complete, untruncated
  *  value — the same string `cellToText` produced, before any preview
  *  bounding — for consumers like the Appendix block that are a genuine
- *  full-data dump and must never truncate. For non-"text" kinds the two are
- *  identical (only "text"-kind cells are ever bounded, see `reportTextPreview`
- *  below). `color` carries the selected option's raw hex for option-bearing
+ *  full-data dump and must never truncate. For other kinds the two are
+ *  identical, except for "relation" (linked item names), which is bounded the
+ *  same way (see `cellPreview` below). `color` carries the selected option's raw hex for option-bearing
  *  kinds (status/dropdown/priority) so blocks can render a colored pill;
  *  undefined for plain cells. */
 export type ReportCell = { text: string; fullText: string; color?: string };
@@ -58,8 +59,11 @@ export type Kpis = {
 // complete) — see the type's doc comment above.
 const REPORT_TEXT_PREVIEW_MAX = 200;
 
-function reportTextPreview(text: string): string {
-  return previewMarkdown(text, REPORT_TEXT_PREVIEW_MAX);
+function cellPreview(kind: ColumnKind, text: string): string {
+  if (kind === "text") return previewMarkdown(text, REPORT_TEXT_PREVIEW_MAX);
+  // Item names, not Markdown: bounded, but printed as written.
+  if (kind === "relation") return clipText(text, REPORT_TEXT_PREVIEW_MAX);
+  return text;
 }
 
 function cellLookup(payload: BoardPayload): Map<string, unknown> {
@@ -119,6 +123,10 @@ export function shapeReport(
   peopleNames: Map<string, string>,
 ): ReportModel {
   const lookup = cellLookup(payload);
+  // Relation columns have no cell value: their links live in
+  // `relation_links`. The export overlays the same text.
+  for (const c of relationCellTexts(payload.relationLinks ?? []))
+    lookup.set(`${c.itemId}:${c.columnId}`, { text: c.text });
   const columns = [...payload.columns].sort((a, b) => a.position - b.position);
   const resolvePerson = (id: string) => peopleNames.get(id) ?? null;
 
@@ -129,7 +137,7 @@ export function shapeReport(
       const kind = col.kind as ColumnKind;
       const text = cellToText(kind, raw, col.settings, resolvePerson);
       cells.set(col.id, {
-        text: kind === "text" ? reportTextPreview(text) : text,
+        text: cellPreview(kind, text),
         fullText: text,
         color: optionColor(kind, raw, col.settings),
       });
@@ -161,7 +169,7 @@ function parentIdSet(payload: BoardPayload): Set<string> {
   return s;
 }
 
-/** Leaf items — those with no subitems. KPIs and progress count leaves (the
+/** Leaf items — those with no subitems. Item totals and progress count leaves (the
  *  trackable work units) so header/parent rows, which often carry no status,
  *  don't dilute completion. On a flat board every item is a leaf, so behavior
  *  is unchanged; on a board where work lives in subitems, the subitems drive
@@ -174,9 +182,11 @@ export function leafItems(payload: BoardPayload): Item[] {
 /**
  * Report KPIs under the board's Work tracking rule: done = the rule's done
  * options in its status column; overdue = open with a due date (the rule's
- * ONE due column) before `todayISO`. Counted over LEAF items (see
- * {@link leafItems}), unlike the folder and health counts, which are
- * top-level only.
+ * ONE due column) before `todayISO`. Two scopes on purpose:
+ * - overdue counts TOP-LEVEL items, the same as folders and portfolios, so
+ *   the same boards show the same number;
+ * - the item total, completion and the status tally count LEAF items (see
+ *   {@link leafItems}).
  */
 export function computeKpis(
   payload: BoardPayload,
@@ -209,8 +219,9 @@ export function computeKpis(
   const dueCol = rule.dueColumn;
   let overdue = 0;
   if (dueCol) {
-    for (const i of leaves) {
+    for (const i of payload.items) {
       if (
+        i.parent_id === null &&
         isOverdue(lookup.get(`${i.id}:${dueCol.id}`), todayISO) &&
         !isDone(lookup, i.id, rule)
       )

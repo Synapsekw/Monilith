@@ -187,6 +187,8 @@ describe("ReportDocument — many boards", () => {
     expect(html).toContain(">10</div>");
     expect(html).toContain(">40%</div>");
     expect(html).toContain(">2</div>");
+    // The scope is stated, because the other two tiles count sub-items.
+    expect(html).toContain(">Top-level items</div>");
   });
 
   it("charts the pooled series when the chart block is scoped to all boards", () => {
