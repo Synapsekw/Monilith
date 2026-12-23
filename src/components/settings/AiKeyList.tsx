@@ -7,6 +7,7 @@ import type {
   ProviderVerificationMap,
 } from "@/lib/ai/providers/provider-rows";
 import { ProviderVerificationBadge } from "@/components/settings/ProviderVerificationBadge";
+import { AiKeyConfirmation } from "./AiKeyConfirmation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -159,6 +160,7 @@ export function AiKeyList({
         // from the id prefix this file already owns — the error becomes the
         // accessible description of the control it belongs to (the key field
         // for a failed save, the Remove button for a failed removal).
+        const hintId = `${fieldId}-hint`;
         const errorId = `${idPrefix}-${p.id}-error`;
         const error = errors[p.id];
 
@@ -167,12 +169,12 @@ export function AiKeyList({
             key={p.id}
             className="border-border hover:border-border-hover rounded-lg border transition-colors"
           >
-            <div className="flex items-center justify-between gap-4 px-3 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
               <div className="min-w-0">
-                <div className="flex min-w-0 items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <p
                     id={labelId}
-                    className="text-foreground truncate text-sm font-medium"
+                    className="text-foreground text-sm font-medium [overflow-wrap:anywhere]"
                   >
                     {p.label}
                   </p>
@@ -210,19 +212,24 @@ export function AiKeyList({
                     >
                       Replace
                     </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="text-destructive hover:bg-destructive/10"
-                      aria-describedby={
-                        error ? `${labelId} ${errorId}` : labelId
-                      }
-                      disabled={isBusy}
-                      onClick={() => remove(p.id)}
+                    <AiKeyConfirmation
+                      provider={p.label}
+                      operation="remove-personal"
+                      onConfirm={() => remove(p.id)}
                     >
-                      Remove
-                    </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive hover:bg-destructive/10"
+                        aria-describedby={
+                          error ? `${labelId} ${errorId}` : labelId
+                        }
+                        disabled={isBusy}
+                      >
+                        Remove
+                      </Button>
+                    </AiKeyConfirmation>
                   </>
                 ) : (
                   <Button
@@ -251,14 +258,14 @@ export function AiKeyList({
                   spellCheck={false}
                   placeholder={p.keyPlaceholder}
                   aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? errorId : undefined}
+                  aria-describedby={error ? `${hintId} ${errorId}` : hintId}
                   disabled={isBusy}
                   onChange={(e) => {
                     setDraftKey(e.target.value);
                     setErrors((prev) => ({ ...prev, [p.id]: "" }));
                   }}
                 />
-                <p className="text-muted-foreground text-xs">
+                <p id={hintId} className="text-muted-foreground text-xs">
                   Stored encrypted. Checked against {p.label} before it is
                   saved, and used to run AI features for your account.
                 </p>

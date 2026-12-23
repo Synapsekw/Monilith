@@ -45,10 +45,8 @@ import {
   listRelationTargetBoards,
 } from "@/lib/boards/relation-candidates";
 import { FilePreviewLightbox } from "@/components/boards/item-panel/FilePreviewLightbox";
-import {
-  getAttachmentDownloadUrl,
-  getAttachmentPreviewUrls,
-} from "@/lib/collaboration/actions";
+import { downloadAttachment } from "@/lib/collaboration/download-attachment";
+import { getAttachmentPreviewUrls } from "@/lib/collaboration/actions";
 import { BoardHeader } from "@/components/boards/BoardHeader";
 import type { BoardAccess, HeaderGrant } from "@/components/boards/BoardHeader";
 import { type EditorMember } from "@/components/boards/cells/editors";
@@ -81,6 +79,7 @@ import { useCoarsePointer } from "@/lib/hooks/use-coarse-pointer";
 import {
   fitNameColumnWidth,
   visibleNameColumnWidth,
+  NAME_COL_MIN,
 } from "@/lib/boards/name-column-width";
 import { usePhoneWidth } from "@/lib/hooks/use-media-query";
 import { useTextMeasurer } from "@/lib/text-measure";
@@ -259,11 +258,6 @@ export function BoardTableInner({
     },
     [],
   );
-
-  async function downloadColumnFile(attachmentId: string) {
-    const res = await getAttachmentDownloadUrl({ attachmentId });
-    if (res.ok) window.open(res.data.url, "_blank", "noopener");
-  }
 
   const toggleExpand = toggleItemExpanded;
   // Stable so the memoized ItemRow/SubitemBlock skip re-render on unrelated
@@ -528,7 +522,10 @@ export function BoardTableInner({
   const [liveNameWidth, setLiveNameWidth] = useState<number | null>(null);
   const phone = usePhoneWidth();
   const nameWidth = visibleNameColumnWidth(
-    liveNameWidth ?? board.name_column_width ?? autoFitWidth,
+    Math.max(
+      coarse ? NAME_COL_MIN : 0,
+      liveNameWidth ?? board.name_column_width ?? autoFitWidth,
+    ),
     phone,
   );
 
@@ -559,8 +556,8 @@ export function BoardTableInner({
     coarse,
   });
   const template = useMemo(
-    () => gridTemplate(columns, liveWidths, nameWidth, autoFitWidths),
-    [columns, liveWidths, nameWidth, autoFitWidths],
+    () => gridTemplate(columns, liveWidths, nameWidth, autoFitWidths, coarse),
+    [columns, liveWidths, nameWidth, autoFitWidths, coarse],
   );
 
   // Board Total scope — stable so SummaryRow's `perColumn` memo survives
@@ -613,6 +610,7 @@ export function BoardTableInner({
     () => ({
       canEdit,
       nameWidth,
+      coarse,
       liveWidths,
       autoFitWidths,
       setLiveWidths,
@@ -640,7 +638,7 @@ export function BoardTableInner({
       onEditCurrency: (c) => setCurrencyFor(c),
       onSmartFill: (c) => setSmartFillFor(c),
     }),
-    [canEdit, nameWidth, liveWidths, autoFitWidths, m],
+    [canEdit, nameWidth, coarse, liveWidths, autoFitWidths, m],
   );
 
   // "Fit all columns" (board menu): one Server Action clears every saved
@@ -1129,7 +1127,7 @@ export function BoardTableInner({
             setFilesLightbox((s) => (s ? { ...s, index: i } : s))
           }
           onClose={() => setFilesLightbox(null)}
-          onDownload={(a) => downloadColumnFile(a.id)}
+          onDownload={(a) => downloadAttachment(a.id)}
           onDelete={(a) => {
             mutations.deleteColumnFile(a.id);
             setFilesLightbox(null);

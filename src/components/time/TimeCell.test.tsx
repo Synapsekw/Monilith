@@ -14,7 +14,9 @@ describe("TimeCell", () => {
         ariaLabel="cell"
       />,
     );
-    expect(screen.getByLabelText("cell")).toHaveValue("2.5");
+    const cell = screen.getByLabelText("cell");
+    expect(cell).toHaveValue("2.5");
+    expect(cell).toHaveClass("pointer-coarse:h-11", "pointer-coarse:text-base");
   });
 
   it("commits parsed hours on blur", () => {

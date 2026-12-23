@@ -38,9 +38,9 @@ function Calendar({
       classNames={{
         months: "relative flex flex-col gap-4",
         month: "flex w-full flex-col gap-4",
-        month_caption: "flex h-8 items-center justify-center px-8",
+        month_caption: "flex h-8 items-center justify-center px-8 pointer-coarse:h-11 pointer-coarse:px-11",
         caption_label: "text-sm font-medium text-foreground",
-        nav: "absolute inset-x-0 top-0 flex h-8 items-center justify-between",
+        nav: "absolute inset-x-0 top-0 flex h-8 items-center justify-between pointer-coarse:h-11",
         button_previous: cn(
           buttonVariants({ variant: "ghost", size: "icon" }),
           "size-7 text-muted-foreground hover:text-foreground",
@@ -52,12 +52,12 @@ function Calendar({
         month_grid: "w-full border-collapse",
         weekdays: "flex",
         weekday:
-          "w-9 text-xs font-normal text-muted-foreground",
+          "w-9 text-xs font-normal text-muted-foreground pointer-coarse:w-11 pointer-coarse:max-w-[calc((100vw-3rem)/7)]",
         week: "mt-1 flex w-full",
-        day: "relative size-9 p-0 text-center text-sm",
+        day: "relative size-9 p-0 text-center text-sm pointer-coarse:size-11 pointer-coarse:max-w-[calc((100vw-3rem)/7)]",
         day_button: cn(
           buttonVariants({ variant: "ghost", size: "icon" }),
-          "size-9 rounded-md p-0 font-normal aria-selected:opacity-100",
+          "size-9 rounded-md p-0 font-normal aria-selected:opacity-100 pointer-coarse:size-full",
         ),
         selected:
           "[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary [&>button]:hover:text-primary-foreground",

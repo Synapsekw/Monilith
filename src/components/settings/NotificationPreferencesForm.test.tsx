@@ -17,6 +17,15 @@ describe("NotificationPreferencesForm", () => {
     expect(screen.getByRole("switch", { name: "Assignments" })).toBeChecked();
   });
 
+  it("lets a tap on the setting label toggle only that switch", async () => {
+    setPref.mockResolvedValue({ ok: true, data: null });
+    render(<NotificationPreferencesForm disabledKinds={[]} />);
+    fireEvent.click(screen.getByText("Mentions"));
+    expect(screen.getByRole("switch", { name: "Mentions" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Assignments" })).toBeChecked();
+    await waitFor(() => expect(setPref).toHaveBeenCalledTimes(1));
+  });
+
   it("shows the description alongside each toggle", () => {
     render(<NotificationPreferencesForm disabledKinds={[]} />);
     expect(

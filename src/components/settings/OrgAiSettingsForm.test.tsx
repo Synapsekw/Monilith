@@ -182,6 +182,40 @@ describe("OrgAiSettingsForm · assistant name", () => {
 });
 
 describe("OrgAiSettingsForm", () => {
+  it("clears a key draft and validation errors on provider change", async () => {
+    setOrgByoKey.mockResolvedValueOnce({ ok: false, error: "Invalid key" });
+    renderForm();
+    const field = screen.getByLabelText(/organization api key/i);
+    const save = screen.getByRole("button", { name: /validate & save/i });
+    fireEvent.change(field, { target: { value: "sk-ant-abcdefAB12" } });
+    fireEvent.click(screen.getByRole("button", { name: /mistral/i }));
+    expect(field).toHaveValue("");
+    expect(save).toBeDisabled();
+    expect(field).toHaveAccessibleDescription(/mistral/i);
+    fireEvent.change(field, { target: { value: "my-mistral-key" } });
+    fireEvent.click(save);
+    const confirm = screen.getByRole("alertdialog", { name: /mistral/i });
+    fireEvent.click(within(confirm).getByRole("button", { name: /cancel/i }));
+    expect(setOrgByoKey).not.toHaveBeenCalled();
+    fireEvent.click(save);
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: /save/i,
+      }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid key");
+    expect(setOrgByoKey).toHaveBeenCalledExactlyOnceWith({
+      provider: "mistral",
+      key: "my-mistral-key",
+    });
+    // The alert can render one frame before the save transition unlocks the provider buttons.
+    const anthropic = screen.getByRole("button", { name: /anthropic/i });
+    await waitFor(() => expect(anthropic).toBeEnabled());
+    fireEvent.click(anthropic);
+    expect(field).toHaveValue("");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("renders four mode options with the current one selected", () => {
     renderForm();
     const radios = screen.getAllByRole("radio");
@@ -238,7 +272,16 @@ describe("OrgAiSettingsForm", () => {
     expect(screen.getByText("Anthropic (Claude)")).toBeInTheDocument();
     expect(screen.getByText(/WXYZ/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /remove/i }));
-    await waitFor(() => expect(removeOrgByoKey).toHaveBeenCalled());
+    const confirm = screen.getByRole("alertdialog", { name: /anthropic/i });
+    fireEvent.click(within(confirm).getByRole("button", { name: /cancel/i }));
+    expect(removeOrgByoKey).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /remove/i }));
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: /remove/i,
+      }),
+    );
+    await waitFor(() => expect(removeOrgByoKey).toHaveBeenCalledTimes(1));
   });
 
   it("disables save until a 10+ char key is typed, then saves it", async () => {
@@ -256,6 +299,10 @@ describe("OrgAiSettingsForm", () => {
     expect(save).not.toBeDisabled();
 
     fireEvent.click(save);
+    const confirm = screen.getByRole("alertdialog", { name: /anthropic/i });
+    expect(confirm).not.toHaveTextContent("sk-ant-abcdefAB12");
+    expect(setOrgByoKey).not.toHaveBeenCalled();
+    fireEvent.click(within(confirm).getByRole("button", { name: /save/i }));
     await waitFor(() =>
       expect(setOrgByoKey).toHaveBeenCalledWith({
         provider: "anthropic",

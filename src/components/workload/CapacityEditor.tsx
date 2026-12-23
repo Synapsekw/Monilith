@@ -99,7 +99,10 @@ export function CapacityEditor({
           <SlidersHorizontal aria-hidden />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64">
+      <PopoverContent
+        align="end"
+        className="max-h-(--radix-popover-content-available-height) w-64 max-w-[calc(100vw-2rem)] overflow-y-auto pointer-coarse:w-96"
+      >
         <div className="flex flex-col gap-3 text-left">
           <div>
             <p className="text-sm font-medium">Capacity</p>
@@ -128,7 +131,11 @@ export function CapacityEditor({
 
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-medium">Working days</span>
-            <div className="flex gap-1" role="group" aria-label="Working days">
+            <div
+              className="flex flex-wrap gap-1"
+              role="group"
+              aria-label="Working days"
+            >
               {WEEKDAYS.map((d) => {
                 const active = days.has(d.value);
                 return (
@@ -139,7 +146,7 @@ export function CapacityEditor({
                     disabled={isPending}
                     onClick={() => toggleDay(d.value)}
                     className={cn(
-                      "focus-visible:ring-ring text-2xs size-7 rounded-md font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                      "focus-visible:ring-ring text-2xs size-7 rounded-md font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:size-11 pointer-coarse:shrink-0 pointer-coarse:text-xs",
                       active
                         ? "bg-primary text-primary-foreground"
                         : "bg-surface-muted text-muted-foreground hover:text-foreground",

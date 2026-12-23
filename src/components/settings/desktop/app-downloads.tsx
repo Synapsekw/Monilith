@@ -35,12 +35,12 @@ export function AppDownloads({ children }: { children: ReactNode }) {
                 aria-hidden="true"
               />{" "}
               Share
-            </strong>
-            , then More or View More if needed. Choose{" "}
-            <strong className="text-foreground inline-block font-medium">
+            </strong>{" "}
+            and choose{" "}
+            <strong className="text-foreground font-medium">
               Add to Home Screen
             </strong>
-            .
+            . If you don’t see it, tap More or View More.
           </li>
           <li>
             Turn on{" "}

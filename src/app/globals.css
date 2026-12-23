@@ -2466,3 +2466,29 @@
     }
   }
 }
+
+/* Keep focused editors legible without Safari magnifying the entire layout.
+   Browser zoom remains available. Embedded grids own their row heights. */
+@media (pointer: coarse) {
+  :where(
+    input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="file"],
+      [type="color"]
+    ),
+    select,
+    textarea,
+    [contenteditable="true"]
+  ) {
+    font-size: 1rem;
+  }
+
+  /* Native WebKit menus can ignore min-height even with a coarse pointer.
+     Leave multi-row list boxes and their scrolling area intact. */
+  :where(select:not([multiple]):is(:not([size]), [size="1"])) {
+    height: 2.75rem;
+    max-width: 100%;
+  }
+}

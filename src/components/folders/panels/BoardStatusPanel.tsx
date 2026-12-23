@@ -101,7 +101,7 @@ export function BoardStatusPanel({
               <div className="flex items-center justify-between gap-2 text-xs">
                 <Link
                   href={`/boards/${b.id}`}
-                  className="hover:text-foreground text-muted-foreground min-w-0 truncate font-medium"
+                  className="hover:text-foreground text-muted-foreground min-w-0 truncate font-medium pointer-coarse:min-h-11 pointer-coarse:content-center"
                 >
                   {b.name}
                 </Link>

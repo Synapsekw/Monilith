@@ -89,12 +89,43 @@ describe("proposeActions", () => {
     expect(res).toEqual({
       ok: true,
       data: {
-        proposalId: expect.stringMatching(/^[0-9a-f-]{36}$/),
-        actions: [expect.objectContaining({ kind: "create_group" })],
+        proposals: [
+          {
+            proposalId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+            action: expect.objectContaining({ kind: "create_group" }),
+          },
+        ],
         clarification: undefined,
         history: GROWN_TRANSCRIPT,
       },
     });
+  });
+
+  it("gives independently approvable changes distinct one-use IDs", async () => {
+    const { proposeLoop } = await import("./propose");
+    const first = {
+      kind: "create_group" as const,
+      boardId: "b1",
+      name: "Review",
+      summary: "Add Review",
+      warnings: [],
+    };
+    const second = { ...first, name: "Done", summary: "Add Done" };
+    vi.mocked(proposeLoop).mockResolvedValueOnce({
+      model: "test-model",
+      actions: [first, second],
+      messages: [],
+      usage: { inputTokens: 1, outputTokens: 1 },
+    });
+    const res = await proposeActions({
+      instruction: "Create Review and Done groups",
+    });
+    if (!res.ok) throw new Error(res.error);
+    const [review, done] = res.data.proposals;
+    expect(review.action).toEqual(first);
+    expect(done.action).toEqual(second);
+    expect(done.proposalId).not.toEqual(review.proposalId);
+    expect(done.proposalId).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it("rejects a too-short instruction before any spend", async () => {

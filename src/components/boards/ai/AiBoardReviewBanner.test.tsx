@@ -22,6 +22,15 @@ beforeEach(() => {
 });
 
 describe("AiBoardReviewBanner", () => {
+  it("offers a touch-sized dismiss control that cannot delete the board", async () => {
+    render(<AiBoardReviewBanner boardId="b1" />);
+    const dismiss = screen.getByRole("button", { name: /dismiss banner/i });
+    expect(dismiss).toHaveClass("pointer-coarse:size-11");
+    await userEvent.click(dismiss);
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(dismiss).not.toBeInTheDocument();
+  });
+
   it("Keep drops ?review=1 via replaceState and hides the banner", async () => {
     const user = userEvent.setup();
     render(<AiBoardReviewBanner boardId="b1" />);

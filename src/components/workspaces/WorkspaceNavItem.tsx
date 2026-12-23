@@ -92,7 +92,7 @@ export function WorkspaceNavItem({
           }
         }}
         aria-label="Workspace name"
-        className="h-8 px-3 text-sm"
+        className="h-8 px-3 text-sm pointer-coarse:min-h-11"
       />
     );
   }
@@ -106,7 +106,7 @@ export function WorkspaceNavItem({
         <DropdownMenuTrigger asChild>
           <button
             aria-label={`${workspace.name} workspace menu`}
-            className="text-muted-foreground hover:text-foreground ml-auto opacity-0 transition-opacity group-hover/ws:opacity-100"
+            className="text-muted-foreground hover:text-foreground ml-auto grid shrink-0 place-items-center opacity-0 transition-opacity group-hover/ws:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100"
           >
             <MoreHorizontal className="size-4" />
           </button>

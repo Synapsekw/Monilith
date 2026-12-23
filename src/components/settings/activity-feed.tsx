@@ -28,9 +28,9 @@ export function ActivityFeed({ rows }: { rows: AuditRow[] }) {
       {rows.map((r) => (
         <li
           key={r.id}
-          className="flex items-center justify-between gap-3 py-2.5"
+          className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
         >
-          <span className="text-foreground min-w-0 truncate">
+          <span className="text-foreground min-w-0 wrap-anywhere">
             {LABELS[r.action] ?? r.action}
             {r.target_email ? (
               <span className="text-muted-foreground"> · {r.target_email}</span>

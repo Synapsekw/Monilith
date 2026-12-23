@@ -35,7 +35,6 @@ import {
   MILESTONE,
   MIN_BAR_W,
   OUTSIDE_LABEL_GAP,
-  ROW_H,
   barLabelFits,
   formatISO,
   outsideBarLabel,
@@ -51,6 +50,8 @@ const STUB_GAP = 4;
 const NO_MEASURE = () => 0;
 
 export function GanttRowItem({
+  rowH,
+  touchTarget,
   row,
   criticalLabel,
   rowIdx,
@@ -78,6 +79,8 @@ export function GanttRowItem({
   lateDays = null,
   measureLabel = NO_MEASURE,
 }: {
+  rowH: number;
+  touchTarget: number;
   row: GanttRow;
   /** Effective-critical marker text (see effectiveCriticalLabel), or null. */
   criticalLabel: string | null;
@@ -202,6 +205,21 @@ export function GanttRowItem({
     ? barLeft + dayW / 2 - MILESTONE / 2
     : barLeft;
   const barEndX = row.isMilestone ? barStartX + MILESTONE : barLeft + barWidth;
+  // Never inflate the painted date span. Give it a transparent hit area
+  // centered on the real dates and a separate grip in the trailing gutter.
+  const hitWidth = Math.max(touchTarget, barEndX - barStartX);
+  const hitLeft = touchTarget
+    ? Math.max(
+        0,
+        Math.min(
+          totalW - touchTarget - hitWidth,
+          (barStartX + barEndX - hitWidth) / 2,
+        ),
+      )
+    : barStartX;
+  const hitRight = hitLeft + hitWidth;
+  const controlsEnd =
+    hitRight + (!readOnly && !row.isMilestone ? touchTarget : 0);
   // Group the stubs by the side they render on. Each direction prefers its
   // natural side but flips (or overlays the bar end) when the clipped track
   // has no room there; groups landing on the same side share one chip row,
@@ -210,8 +228,8 @@ export function GanttRowItem({
     const waitingOn = stubs.filter((s) => s.direction === "waiting_on");
     const blocking = stubs.filter((s) => s.direction === "blocking");
     const sides = placeLinkStubs({
-      barStartX,
-      barEndX,
+      barStartX: hitLeft,
+      barEndX: controlsEnd,
       trackW: totalW,
       gap: STUB_GAP,
       waitingOnCount: waitingOn.length,
@@ -226,7 +244,7 @@ export function GanttRowItem({
       bySide.set(side, [...(bySide.get(side) ?? []), ...group]);
     }
     return [...bySide];
-  }, [stubs, barStartX, barEndX, totalW]);
+  }, [stubs, hitLeft, controlsEnd, totalW]);
 
   // Inside label vs. the short label beside the bar (see outsideBarLabel).
   const nameW = useMemo(() => measureLabel(row.name), [measureLabel, row.name]);
@@ -245,8 +263,8 @@ export function GanttRowItem({
   const metaSide =
     meta && row.scheduled && !isDragging && !resizePreview
       ? outsideLabelSide({
-          barStartX,
-          barEndX,
+          barStartX: hitLeft,
+          barEndX: controlsEnd,
           trackW: totalW,
           labelW: metaW,
           afterTaken: stubGroups.some(([side]) => side === "after"),
@@ -266,11 +284,13 @@ export function GanttRowItem({
 
   // Resize state. The refs hold the gesture origin; `resizeDeltaRef` mirrors
   // the previewed day delta so pointerup can commit without reading state.
+  const resizePointer = useRef<number | null>(null);
   const resizeStartXRef = useRef<number | null>(null);
   const resizeStartEndRef = useRef<string | null>(null);
   const resizeDeltaRef = useRef(0);
 
   function resetResizeGesture() {
+    resizePointer.current = null;
     resizeStartXRef.current = null;
     resizeStartEndRef.current = null;
     resizeDeltaRef.current = 0;
@@ -278,7 +298,14 @@ export function GanttRowItem({
 
   function handleResizeStart(e: React.PointerEvent) {
     e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    if (
+      resizePointer.current !== null ||
+      e.button !== 0 ||
+      (e.pointerType && !e.isPrimary)
+    )
+      return;
+    if (e.isTrusted) e.currentTarget.setPointerCapture(e.pointerId);
+    resizePointer.current = e.pointerId ?? 0;
     resizeStartXRef.current = e.clientX;
     resizeStartEndRef.current = currentEndISO;
     resizeDeltaRef.current = 0;
@@ -287,6 +314,7 @@ export function GanttRowItem({
   /** Preview only — never writes. State changes at most once per day crossed
    * (React bails out when the rounded delta is unchanged). */
   function handleResizeMove(e: React.PointerEvent) {
+    if (resizePointer.current !== (e.pointerId ?? 0)) return;
     const origEnd = resizeStartEndRef.current;
     if (resizeStartXRef.current === null || !origEnd) return;
     // The end moved under the gesture (realtime edit): the origin is stale.
@@ -307,7 +335,8 @@ export function GanttRowItem({
 
   /** Commit exactly once on release; nothing when the date didn't change. The
    * preview is left in place and retires itself when the row's end updates. */
-  function handleResizeEnd() {
+  function handleResizeEnd(e: React.PointerEvent) {
+    if (resizePointer.current !== (e.pointerId ?? 0)) return;
     const origEnd = resizeStartEndRef.current;
     const deltaDays = resizeDeltaRef.current;
     const active = resizeStartXRef.current !== null && origEnd !== null;
@@ -322,7 +351,8 @@ export function GanttRowItem({
   }
 
   /** Interrupted gesture (pointercancel) — drop the preview, write nothing. */
-  function handleResizeCancel() {
+  function handleResizeCancel(e: React.PointerEvent) {
+    if (resizePointer.current !== (e.pointerId ?? 0)) return;
     resetResizeGesture();
     setResizePreview(null);
   }
@@ -351,7 +381,7 @@ export function GanttRowItem({
         "group hover:bg-state-hover/5 flex border-b",
         intelRowClasses(intelMatch),
       )}
-      style={{ height: ROW_H }}
+      style={{ height: rowH }}
     >
       {/* Sticky name label */}
       <div
@@ -379,7 +409,7 @@ export function GanttRowItem({
                 ? `Collapse sub-items of ${row.name}`
                 : `Expand sub-items of ${row.name}`
             }
-            className="text-muted-foreground hover:text-foreground mr-1 flex size-4 shrink-0 items-center justify-center rounded pointer-coarse:size-8"
+            className="text-muted-foreground hover:text-foreground mr-1 flex size-4 shrink-0 items-center justify-center rounded pointer-coarse:size-11"
           >
             {isExpanded ? (
               <ChevronDown className="size-3.5" aria-hidden />
@@ -388,7 +418,10 @@ export function GanttRowItem({
             )}
           </button>
         ) : (
-          <span className="mr-1 size-4 shrink-0" aria-hidden />
+          <span
+            className="mr-1 size-4 shrink-0 pointer-coarse:size-11"
+            aria-hidden
+          />
         )}
         {/* Effective-critical dot — minimal marker where dependencies are
             actually drawn (a dot, not a badge; the tooltip + sr text carry
@@ -456,7 +489,7 @@ export function GanttRowItem({
       <div
         data-testid="gantt-track"
         className="relative overflow-hidden"
-        style={{ width: totalW, height: ROW_H, ...trackStyle }}
+        style={{ width: totalW, height: rowH, ...trackStyle }}
       >
         {/* Today hairline */}
         {todayInRange && (
@@ -475,18 +508,19 @@ export function GanttRowItem({
           <div
             ref={setNodeRef}
             className={cn(
-              "absolute rotate-45 rounded-sm",
+              "absolute rounded-sm",
+              !touchTarget && "rotate-45",
               grabCursor,
-              color ? "" : "bg-primary",
+              !touchTarget && !color && "bg-primary",
               isDragging && "opacity-50",
-              lateDays !== null && "border-destructive border",
+              !touchTarget && lateDays !== null && "border-destructive border",
             )}
             style={{
-              left: barLeft + dayW / 2 - MILESTONE / 2,
-              top: ROW_H / 2 - MILESTONE / 2,
-              width: MILESTONE,
-              height: MILESTONE,
-              ...(color ? { backgroundColor: color } : {}),
+              left: hitLeft,
+              top: (rowH - hitWidth) / 2,
+              width: hitWidth,
+              height: hitWidth,
+              ...(!touchTarget && color ? { backgroundColor: color } : {}),
               ...barStyle,
             }}
             {...dragHandlers}
@@ -497,6 +531,23 @@ export function GanttRowItem({
             onClick={handleTap}
             onKeyDown={handleTapKeyDown}
           >
+            {touchTarget > 0 && (
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute rotate-45 rounded-sm",
+                  !color && "bg-primary",
+                  lateDays !== null && "border-destructive border",
+                )}
+                style={{
+                  left: barStartX - hitLeft,
+                  top: (hitWidth - MILESTONE) / 2,
+                  width: MILESTONE,
+                  height: MILESTONE,
+                  backgroundColor: color ?? undefined,
+                }}
+              />
+            )}
             <PresenceRing target={target} className="rounded-sm" />
           </div>
         ) : (
@@ -513,7 +564,7 @@ export function GanttRowItem({
             )}
             style={{
               left: barLeft,
-              top: ROW_H / 2 - BAR_H / 2,
+              top: rowH / 2 - BAR_H / 2,
               width: barWidth,
               height: BAR_H,
               ...(color && soft
@@ -537,6 +588,17 @@ export function GanttRowItem({
               onClick={handleTap}
               onKeyDown={handleTapKeyDown}
               className="flex h-full flex-1 items-center overflow-hidden px-2"
+              style={
+                touchTarget
+                  ? {
+                      position: "absolute",
+                      top: (BAR_H - touchTarget) / 2,
+                      left: hitLeft - barLeft,
+                      width: hitWidth,
+                      height: touchTarget,
+                    }
+                  : undefined
+              }
             >
               {insideFits && (
                 <span
@@ -557,9 +619,20 @@ export function GanttRowItem({
                 onPointerDown={handleResizeStart}
                 onPointerMove={handleResizeMove}
                 onPointerUp={handleResizeEnd}
-                onPointerLeave={handleResizeEnd}
+                onLostPointerCapture={handleResizeCancel}
                 onPointerCancel={handleResizeCancel}
-                className="hover:bg-primary-foreground/20 h-full w-2 cursor-ew-resize touch-none rounded-r-sm pointer-coarse:w-11"
+                style={
+                  touchTarget
+                    ? {
+                        position: "absolute",
+                        top: (BAR_H - touchTarget) / 2,
+                        left: hitRight - barLeft,
+                        width: touchTarget,
+                        height: touchTarget,
+                      }
+                    : undefined
+                }
+                className="hover:bg-primary-foreground/20 pointer-coarse:before:bg-border-bright h-full w-2 cursor-ew-resize touch-none rounded-r-sm pointer-coarse:w-11 pointer-coarse:before:absolute pointer-coarse:before:inset-y-3 pointer-coarse:before:left-1 pointer-coarse:before:w-1 pointer-coarse:before:rounded-full"
                 aria-label={`Resize ${row.name}`}
               />
             )}
@@ -577,12 +650,12 @@ export function GanttRowItem({
               data-stub-side={side}
               className="absolute z-10 flex -translate-y-1/2"
               style={{
-                top: ROW_H / 2,
+                top: rowH / 2,
                 ...(side === "before"
-                  ? { right: totalW - barStartX + STUB_GAP }
+                  ? { right: totalW - hitLeft + STUB_GAP }
                   : side === "after"
-                    ? { left: barEndX + STUB_GAP }
-                    : { right: Math.max(0, totalW - barEndX) + STUB_GAP }),
+                    ? { left: controlsEnd + STUB_GAP }
+                    : { right: Math.max(0, totalW - controlsEnd) + STUB_GAP }),
               }}
             >
               <LinkStubs stubs={group} onTap={onStubTap} />
@@ -601,10 +674,10 @@ export function GanttRowItem({
                 : "text-muted-foreground",
             )}
             style={{
-              top: ROW_H / 2,
+              top: rowH / 2,
               ...(metaSide === "after"
-                ? { left: barEndX + OUTSIDE_LABEL_GAP }
-                : { right: totalW - barStartX + OUTSIDE_LABEL_GAP }),
+                ? { left: controlsEnd + OUTSIDE_LABEL_GAP }
+                : { right: totalW - hitLeft + OUTSIDE_LABEL_GAP }),
             }}
           >
             {meta.text}

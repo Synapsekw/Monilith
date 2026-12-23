@@ -4,13 +4,14 @@ import { Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Kicker } from "@/components/ui/kicker";
-import { proposeActions, executeActions } from "@/lib/ai/write/actions";
+import {
+  proposeActions,
+  executeActions,
+  type QuickProposal,
+} from "@/lib/ai/write/actions";
 import { useApplyBoardEffects } from "@/lib/boards/use-ai-effects";
 import { ActionConfirmCard, type ConfirmState } from "./ActionConfirmCard";
-import type {
-  ValidatedAction,
-  AiConversationTurn,
-} from "@/lib/ai/write/schema";
+import type { AiConversationTurn } from "@/lib/ai/write/schema";
 
 const MIN = 3;
 
@@ -43,27 +44,18 @@ export function QuickAction({ onClose }: { onClose: () => void }) {
   const [instruction, setInstruction] = useState("");
   const [turns, setTurns] = useState<DisplayTurn[]>([]);
   const [history, setHistory] = useState<AiConversationTurn[]>([]);
-  const [actions, setActions] = useState<ValidatedAction[]>([]);
-  const [proposalId, setProposalId] = useState<string | null>(null);
-  // `pending` is a render behind a fast double press; a ref is not. The server
-  // refuses the second press anyway, but its refusal must not replace "Done".
-  const approving = useRef(false);
+  const [proposals, setProposals] = useState<QuickProposal[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
-  const [state, setState] = useState<ConfirmState>("idle");
-  const [note, setNote] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  // Renders an approved write on a mounted board with no round-trip. ⌘K opens
-  // over any page, so this is a silent no-op wherever no board cache exists.
-  const applyBoardEffects = useApplyBoardEffects();
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Refocus the reply box whenever the model asks a follow-up.
   useEffect(() => {
-    if (!thinking && !actions.length && turns.at(-1)?.role === "ai")
+    if (!thinking && !proposals.length && turns.at(-1)?.role === "ai")
       boxRef.current?.focus();
-  }, [thinking, actions.length, turns]);
+  }, [thinking, proposals.length, turns]);
 
   // Keep the latest turn (and the "working" row) in view as the thread grows.
   useEffect(() => {
@@ -83,10 +75,8 @@ export function QuickAction({ onClose }: { onClose: () => void }) {
       setThinking(false);
       if (!res.ok) return setError(res.error);
       setHistory(res.data.history ?? []);
-      if (res.data.actions.length > 0) {
-        setProposalId(res.data.proposalId);
-        return setActions(res.data.actions);
-      }
+      if (res.data.proposals.length > 0)
+        return setProposals(res.data.proposals);
       setTurns((prev) => [
         ...prev,
         {
@@ -97,45 +87,19 @@ export function QuickAction({ onClose }: { onClose: () => void }) {
     });
   }
 
-  function approve() {
-    if (pending || approving.current || !proposalId) return;
-    approving.current = true;
-    setState("running");
-    setError(null);
-    start(async () => {
-      const res = await executeActions({ proposalId, actions });
-      if (!res.ok) {
-        setState("error");
-        setNote(res.error);
-        return;
-      }
-      const failed = res.data.results.find((r) => !r.ok);
-      // BEFORE the failure branch on purpose: a create whose field write failed
-      // still created the row, so the board must show what actually landed.
-      applyBoardEffects(res.data.effects);
-      if (failed && !failed.ok) {
-        setState("error");
-        setNote(failed.error);
-        return;
-      }
-      const created = res.data.results.find((r) => r.ok && r.itemId);
-      setState("done");
-      setNote(
-        created && created.ok && created.itemId
-          ? "Created — open it from the board."
-          : "Done.",
-      );
-    });
-  }
-
   return (
-    <div className="flex max-h-[80vh] flex-col gap-3 p-3">
-      <Kicker>Run a command</Kicker>
+    <div className="flex max-h-[80dvh] min-h-0 flex-col gap-3 overflow-y-auto p-3 [overflow-wrap:anywhere]">
+      <div className="flex items-center justify-between">
+        <Kicker>Run a command</Kicker>
+        <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+          Close
+        </Button>
+      </div>
 
       {turns.length > 0 ? (
         <div
           ref={scrollRef}
-          className="divide-border bg-surface-sunken flex min-h-0 flex-1 flex-col divide-y overflow-y-auto rounded-lg border"
+          className="divide-border bg-surface-sunken flex max-h-[40dvh] shrink-0 flex-col divide-y overflow-y-auto rounded-lg border"
         >
           {turns.map((t, i) => (
             <div key={i} className="flex flex-col gap-1 p-2.5">
@@ -160,14 +124,12 @@ export function QuickAction({ onClose }: { onClose: () => void }) {
         </div>
       ) : null}
 
-      {actions.map((a, i) => (
-        <ActionConfirmCard
-          key={i}
-          action={a}
-          state={state}
-          resultNote={note ?? undefined}
-          onApprove={approve}
-          onCancel={onClose}
+      {proposals.map(({ proposalId, action }) => (
+        <ProposedAction
+          key={proposalId}
+          proposalId={proposalId}
+          action={action}
+          onCancel={proposals.length === 1 ? onClose : undefined}
         />
       ))}
 
@@ -177,7 +139,7 @@ export function QuickAction({ onClose }: { onClose: () => void }) {
         </p>
       ) : null}
 
-      {actions.length === 0 ? (
+      {proposals.length === 0 ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -219,5 +181,68 @@ export function QuickAction({ onClose }: { onClose: () => void }) {
         </form>
       ) : null}
     </div>
+  );
+}
+
+// The proposal list is immutable for the life of the command. Each card
+// owns its result, including partial writes and dismissal.
+function ProposedAction({
+  proposalId,
+  action,
+  onCancel,
+}: QuickProposal & { onCancel?: () => void }) {
+  // Catch a second press synchronously, before the disabled button renders.
+  const approving = useRef(false);
+  const [state, setState] = useState<ConfirmState>("idle");
+  const [note, setNote] = useState<string | null>(null);
+  const [, start] = useTransition();
+  // Renders an approved write on a mounted board with no round-trip. ⌘K opens
+  // over any page, so this is a silent no-op wherever no board cache exists.
+  const applyBoardEffects = useApplyBoardEffects();
+
+  function approve() {
+    if (state !== "idle" || approving.current || !proposalId) return;
+    approving.current = true;
+    setState("running");
+    start(async () => {
+      const res = await executeActions({ proposalId, actions: [action] });
+      if (!res.ok) {
+        setState("error");
+        setNote(res.error);
+        return;
+      }
+      const failed = res.data.results.find((r) => !r.ok);
+      // BEFORE the failure branch on purpose: a create whose field write failed
+      // still created the row, so the board must show what actually landed.
+      applyBoardEffects(res.data.effects);
+      if (failed && !failed.ok) {
+        setState("error");
+        setNote(failed.error);
+        return;
+      }
+      const created = res.data.results.find((r) => r.ok && r.itemId);
+      setState("done");
+      setNote(
+        created && created.ok && created.itemId
+          ? "Created — open it from the board."
+          : "Done.",
+      );
+    });
+  }
+
+  return (
+    <ActionConfirmCard
+      action={action}
+      state={state}
+      resultNote={note ?? undefined}
+      onApprove={approve}
+      onCancel={
+        onCancel ??
+        (() => {
+          setState("done");
+          setNote("Canceled.");
+        })
+      }
+    />
   );
 }

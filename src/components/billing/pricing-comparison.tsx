@@ -128,7 +128,7 @@ export function PricingComparison() {
       <h2 className="mb-8 text-center text-2xl font-extrabold tracking-tight">
         Compare plans
       </h2>
-      <div className="border-border overflow-x-auto rounded-lg border">
+      <div className="border-border relative overflow-x-auto rounded-lg border">
         <table className="w-full min-w-[560px] border-collapse text-sm">
           <caption className="sr-only">
             Feature comparison across the Core, Pulse, and Enterprise plans

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { GoalTree } from "./GoalTree";
 import type { GoalNode } from "@/lib/goals/types";
@@ -50,4 +50,19 @@ test("data rows transition their hover background", () => {
   const row = screen.getByRole("button", { name: "Parent goal" }).closest("tr");
   expect(row!.className).toContain("hover:bg-state-hover/30");
   expect(row!.className).toContain("transition-colors");
+});
+
+test("the touch expander toggles only its children and announces the new state", () => {
+  render(<GoalTree tree={[parent]} />);
+  const toggle = screen.getByRole("button", { name: "Collapse" });
+  expect(toggle).toHaveClass("pointer-coarse:size-11");
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByText("Child goal")).toBeNull();
+  expect(screen.getByRole("button", { name: "Parent goal" })).toHaveClass(
+    "pointer-coarse:min-h-11",
+  );
+  fireEvent.click(toggle);
+  expect(screen.getByText("Child goal")).toBeVisible();
 });

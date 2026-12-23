@@ -9,7 +9,7 @@ function Footer({ next }: { next?: string }) {
       Already have an account?{" "}
       <Link
         href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
-        className="text-foreground font-medium underline-offset-4 hover:underline"
+        className="text-foreground inline-flex items-center font-medium underline-offset-4 hover:underline pointer-coarse:min-h-11"
       >
         Sign in
       </Link>

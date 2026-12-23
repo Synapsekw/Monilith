@@ -120,6 +120,30 @@ describe("AddItemRow", () => {
     );
   });
 
+  it("submits the typed name by tap and rejects an empty second submission", async () => {
+    const user = userEvent.setup();
+    const add = vi.fn();
+    render(
+      <AddItemRow
+        groupId="g1"
+        nameWidth={240}
+        canEdit
+        controls={{ addItem: add } as unknown as CellControls}
+      />,
+    );
+    const input = screen.getByLabelText("Add item");
+    const button = screen.getByRole("button", { name: "Create item" });
+    await user.type(input, "  Touch  ");
+    await user.click(button);
+    expect(button).toBeDisabled();
+    expect(input).toHaveValue("");
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(add).toHaveBeenCalledWith(
+      { groupId: "g1", name: "Touch" },
+      expect.anything(),
+    );
+  });
+
   it("renders the dashed add affordance", () => {
     const { container } = render(
       <AddItemRow groupId="g1" controls={controls} nameWidth={240} canEdit />,

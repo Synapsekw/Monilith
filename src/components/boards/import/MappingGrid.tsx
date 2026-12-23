@@ -191,15 +191,17 @@ export function MappingGrid({
                   >
                     <div className="flex flex-col gap-1.5">
                       <div className="flex items-center gap-1.5">
-                        <input
-                          type="checkbox"
-                          aria-label={`Include ${col.name}`}
-                          checked={col.include}
-                          onChange={(e) =>
-                            updateColumn(i, { include: e.target.checked })
-                          }
-                          className="border-input accent-primary size-3.5 shrink-0 rounded-sm"
-                        />
+                        <label className="grid shrink-0 cursor-pointer place-items-center pointer-coarse:size-11">
+                          <input
+                            type="checkbox"
+                            aria-label={`Include ${col.name}`}
+                            checked={col.include}
+                            onChange={(e) =>
+                              updateColumn(i, { include: e.target.checked })
+                            }
+                            className="border-input accent-primary size-3.5 shrink-0 rounded-sm"
+                          />
+                        </label>
                         <Input
                           value={col.name}
                           onChange={(e) =>
@@ -306,13 +308,15 @@ export function MappingGrid({
               return (
                 <tr key={gridIndex} className="border-b last:border-0">
                   <td className="px-2 py-1.5 align-top">
-                    <input
-                      type="checkbox"
-                      aria-label={`Include row ${gridIndex + 1}`}
-                      checked={!state.excluded.includes(gridIndex)}
-                      onChange={() => toggleRow(gridIndex)}
-                      className="border-input accent-primary size-3.5 shrink-0 rounded-sm"
-                    />
+                    <label className="grid shrink-0 cursor-pointer place-items-center pointer-coarse:size-11">
+                      <input
+                        type="checkbox"
+                        aria-label={`Include row ${gridIndex + 1}`}
+                        checked={!state.excluded.includes(gridIndex)}
+                        onChange={() => toggleRow(gridIndex)}
+                        className="border-input accent-primary size-3.5 shrink-0 rounded-sm"
+                      />
+                    </label>
                   </td>
                   {state.columns.map((col) => {
                     const isInvalid = offenders?.includes(col.sourceIndex);

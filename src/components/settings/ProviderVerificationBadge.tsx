@@ -101,9 +101,7 @@ const ICONS: Record<string, typeof CheckCircle2> = {
  * Accessibility: the state is carried by the WORD in the pill plus an icon,
  * never by the fill colour alone (`<StatusPill variant="soft">` is the
  * sanctioned tone, AA-checked in both themes). `role="status"` makes the whole
- * group one announcement, and the provider's own reason rides along in an
- * `sr-only` span so assistive tech gets the detail that would otherwise crowd
- * a dense settings row; sighted users get it as a `title`.
+ * group one announcement. Keep the reason visible without requiring hover.
  */
 export function ProviderVerificationBadge({
   verification,
@@ -129,8 +127,7 @@ export function ProviderVerificationBadge({
   return (
     <span
       role="status"
-      title={reason ?? undefined}
-      className="inline-flex shrink-0 items-center gap-1.5"
+      className="inline-flex min-w-0 flex-wrap items-center gap-1.5"
     >
       <StatusPill
         color={tone}
@@ -143,7 +140,11 @@ export function ProviderVerificationBadge({
       {detail && (
         <span className="text-muted-foreground text-xs">{detail}</span>
       )}
-      {reason && <span className="sr-only">{reason}</span>}
+      {reason && (
+        <span className="text-muted-foreground basis-full text-xs [overflow-wrap:anywhere]">
+          {reason}
+        </span>
+      )}
     </span>
   );
 }
@@ -176,7 +177,7 @@ export function ProviderVerificationList({
       {providers.map((p) => (
         <li
           key={p.id}
-          className="border-border hover:border-border-hover flex items-center justify-between gap-4 rounded-lg border px-3 py-2.5 transition-colors"
+          className="border-border hover:border-border-hover flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5 transition-colors"
         >
           <span className="text-foreground truncate text-sm font-medium">
             {p.label}

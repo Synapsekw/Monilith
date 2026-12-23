@@ -23,6 +23,15 @@ beforeEach(() => {
 });
 
 describe("AiReviewBanner", () => {
+  it("offers a touch-sized dismiss control that cannot delete the dashboard", () => {
+    render(<AiReviewBanner dashboardId="dash-1" />);
+    const dismiss = screen.getByRole("button", { name: /dismiss banner/i });
+    expect(dismiss).toHaveClass("pointer-coarse:size-11");
+    fireEvent.click(dismiss);
+    expect(mockDeleteDashboard).not.toHaveBeenCalled();
+    expect(dismiss).not.toBeInTheDocument();
+  });
+
   it("renders the keep, discard, and regenerate controls", () => {
     render(<AiReviewBanner dashboardId="dash-1" />);
     expect(screen.getByRole("button", { name: /keep/i })).toBeInTheDocument();

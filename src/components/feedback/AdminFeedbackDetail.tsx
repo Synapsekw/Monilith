@@ -94,7 +94,7 @@ export function AdminFeedbackDetail({ row, save }: Props) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 wrap-anywhere">
       {/* Report header */}
       <div className="bg-surface rounded-lg border p-6">
         <div className="mb-1 flex items-center gap-2">
@@ -130,7 +130,7 @@ export function AdminFeedbackDetail({ row, save }: Props) {
               <button
                 type="button"
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                  "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
                   statusToneClasses(STATUS_TONE[status], "solid"),
                 )}
                 aria-label="Change status"

@@ -96,7 +96,7 @@ export function TemporaryPasswordDialog({
           <DialogTitle>
             {target ? "Set temporary password" : "Create user"}
           </DialogTitle>
-          <DialogDescription className="break-words">
+          <DialogDescription className="wrap-anywhere">
             {target ? (
               <>
                 This replaces the password for <strong>{target.email}</strong>.{" "}
@@ -140,7 +140,7 @@ export function TemporaryPasswordDialog({
               error={form.formState.errors.password?.message}
             />
             {(!target || target.email) && (
-              <label className="flex items-start gap-2 text-sm">
+              <label className="flex items-start gap-2 text-sm pointer-coarse:min-h-11">
                 <input
                   type="checkbox"
                   className="accent-primary mt-0.5 size-4 shrink-0"

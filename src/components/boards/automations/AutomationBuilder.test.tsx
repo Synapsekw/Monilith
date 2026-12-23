@@ -429,6 +429,44 @@ describe("5b-2 date_reached trigger", () => {
 describe("5c-2 webhook action", () => {
   const cols = columns;
 
+  it("wraps the action controls and keeps Save available for a long webhook draft", async () => {
+    const onSubmit = vi.fn();
+    render(
+      <AutomationBuilder
+        columns={[...cols, percentCol]}
+        members={[]}
+        canWebhook
+        initial={{ trigger: { type: "item_created" }, actions: [] }}
+        onSubmit={onSubmit}
+        onCancel={() => {}}
+      />,
+    );
+    const add = screen.getByRole("button", { name: /call a webhook/i });
+    for (let i = 0; i < 3; i++) {
+      await userEvent.click(add);
+      fireEvent.change(screen.getAllByLabelText("Webhook URL")[i], {
+        target: { value: `https://hooks.example.com/${i}` },
+      });
+    }
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(screen.getByLabelText("Trigger type")).toHaveClass(
+      "pointer-coarse:h-11",
+    );
+    expect(add.closest("fieldset")).toHaveClass("min-w-0");
+    expect(add.parentElement).toHaveClass("flex-wrap");
+    expect(save.parentElement).toHaveClass("sticky", "bottom-0");
+    await userEvent.click(save);
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        actions: [
+          { type: "call_webhook", url: "https://hooks.example.com/0" },
+          { type: "call_webhook", url: "https://hooks.example.com/1" },
+          { type: "call_webhook", url: "https://hooks.example.com/2" },
+        ],
+      }),
+    );
+  });
+
   it("hides the webhook action button when canWebhook is false", () => {
     render(
       <AutomationBuilder

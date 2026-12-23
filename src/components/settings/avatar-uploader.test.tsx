@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { render, screen } from "@testing-library/react";
 import { AvatarUploader } from "@/components/settings/avatar-uploader";
 
@@ -58,4 +59,25 @@ describe("AvatarUploader", () => {
     expect(screen.queryByRole("button", { name: /remove/i })).toBeNull();
     expect(screen.getByRole("button", { name: /upload/i })).toBeInTheDocument();
   });
+});
+
+it("explains an unsupported iPad photo, allows a retry and rejects oversized files before upload", async () => {
+  const user = userEvent.setup({ applyAccept: false });
+  render(<AvatarUploader userId="u1" name="Ada" currentAvatarUrl={null} />);
+  const picker = screen.getByLabelText("Upload avatar image");
+  const button = screen.getByRole("button", { name: "Upload" });
+  await user.upload(
+    picker,
+    new File(["image"], "Portrait.HEIC", { type: "image/heic" }),
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent(/HEIC.*JPEG/);
+  expect(button).toHaveAccessibleDescription(/HEIC.*JPEG/);
+  expect(picker).toHaveValue("");
+  const large = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.jpg", {
+    type: "image/jpeg",
+  });
+  await user.upload(picker, large);
+  expect(button).toHaveAccessibleDescription(/5 MB/);
+  expect(picker).toHaveValue("");
+  expect(button).toBeEnabled();
 });

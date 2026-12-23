@@ -42,7 +42,7 @@ export function DayActualsPopover({
       <PopoverContent
         align="center"
         sideOffset={4}
-        className="min-w-48 p-2"
+        className="max-h-(--radix-popover-content-available-height) min-w-48 overflow-y-auto p-2 wrap-anywhere"
         aria-label={`${memberName} — actuals for week of ${weekLabel}`}
       >
         <p className="text-muted-foreground text-2xs mb-1 px-1 font-medium">

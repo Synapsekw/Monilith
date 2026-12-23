@@ -397,7 +397,7 @@ export function AutomationsDialog({
 
   return (
     <Dialog open={open} onOpenChange={closeAll}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="w-[calc(100%-2rem)] scroll-pb-20 [overflow-wrap:anywhere] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Zap className="size-4" /> Automations
@@ -481,7 +481,7 @@ export function AutomationsDialog({
                 <p className="text-muted-foreground text-xs font-medium">
                   Start from a recipe
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 [&>button]:h-auto [&>button]:max-w-full [&>button]:py-1.5 [&>button]:whitespace-normal pointer-coarse:[&>button]:min-h-11">
                   {canNotifyOwner ? (
                     <Button
                       variant="outline"
@@ -729,7 +729,7 @@ export function AutomationsDialog({
                       )}
                       <p
                         className={cn(
-                          "flex-1 text-sm",
+                          "min-w-0 flex-1 text-sm",
                           !rule.enabled && "text-muted-foreground",
                         )}
                       >

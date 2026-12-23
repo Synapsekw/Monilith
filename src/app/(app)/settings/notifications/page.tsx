@@ -35,6 +35,7 @@ export default async function NotificationSettingsPage() {
       >
         <SettingRow
           label="Weekly digest"
+          htmlFor="weekly-digest"
           description="A summary of plan health, sent once a week."
         >
           <DigestPreferenceForm

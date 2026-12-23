@@ -80,7 +80,7 @@ export function ConnectedAppsList({
             className="border-border hover:border-border-hover flex items-center justify-between gap-4 rounded-lg border px-3 py-2.5 transition-colors"
           >
             <div className="min-w-0">
-              <p className="text-foreground truncate text-sm font-medium">
+              <p className="text-foreground text-sm font-medium [overflow-wrap:anywhere]">
                 {c.clientName}
               </p>
               {/* The relative label is computed from the clock, so the server
@@ -119,7 +119,7 @@ export function ConnectedAppsList({
           if (!open) setTarget(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="[overflow-wrap:anywhere]">
           <AlertDialogHeader>
             <AlertDialogTitle>
               Revoke {target?.clientName}&apos;s access?

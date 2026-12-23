@@ -11,7 +11,7 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { useTouchAwareSensors } from "@/lib/dnd/sensors";
-import { Plus } from "lucide-react";
+import { QuickAddButton } from "@/components/boards/QuickAddButton";
 
 import { cn } from "@/lib/utils";
 import { ColorChip } from "@/components/ui/color-chip";
@@ -451,7 +451,7 @@ function KanbanColumnView({
         ref={setNodeRef}
         aria-label={column.label}
         className={cn(
-          "bg-surface-sunken hover:border-border-hover flex w-11 shrink-0 rounded-lg border transition-colors",
+          "bg-surface-sunken hover:border-border-hover flex w-11 shrink-0 rounded-lg border transition-colors pointer-coarse:box-content",
           isOver && "ring-ring ring-2",
         )}
       >
@@ -769,21 +769,26 @@ function AddCardInput({
   return (
     <div className="px-2 pb-2">
       <div className="flex items-center gap-2 px-1">
-        <Plus className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
+        <QuickAddButton
+          label={`Create item in ${columnLabel}`}
+          disabled={!groupId || !name.trim()}
+          onAdd={commit}
+        />
         <input
           autoFocus={autoFocus}
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
               e.preventDefault();
               commit();
             }
           }}
           disabled={!groupId}
+          enterKeyHint="done"
           placeholder="Add item"
           aria-label={`Add item to ${columnLabel}`}
-          className="text-foreground placeholder:text-muted-foreground focus-visible:ring-ring w-full bg-transparent text-sm outline-none focus-visible:rounded-sm focus-visible:ring-2 disabled:opacity-50 pointer-coarse:min-h-11"
+          className="text-foreground placeholder:text-muted-foreground focus-visible:ring-ring min-w-0 flex-1 bg-transparent text-sm outline-none focus-visible:rounded-sm focus-visible:ring-2 disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:text-base"
           {...status.controlProps}
         />
       </div>

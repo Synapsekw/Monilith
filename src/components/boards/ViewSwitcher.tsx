@@ -71,7 +71,7 @@ export function ViewSwitcher({
       role="tablist"
       aria-label="Board views"
       // Many views scroll sideways inside the row instead of pushing the page.
-      className="flex min-w-0 [scrollbar-width:none] items-center gap-1 overflow-x-auto"
+      className="flex max-w-full min-w-0 [scrollbar-width:none] items-center gap-1 overflow-x-auto py-1"
     >
       {views.map((view) => (
         <ViewTab
@@ -202,7 +202,7 @@ function ViewTab({
   return (
     <div
       className={cn(
-        "group/tab ease-keystone flex shrink-0 items-center rounded-full border transition-colors",
+        "group/tab ease-keystone flex max-w-full shrink-0 items-center rounded-full border transition-colors",
         selected
           ? "prism-active-view bg-surface-muted border-border-bright"
           : "hover:border-border border-transparent",
@@ -214,7 +214,7 @@ function ViewTab({
         aria-selected={selected}
         onClick={selectView}
         className={cn(
-          "focus-visible:ring-ring ease-keystone flex h-7 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+          "focus-visible:ring-ring ease-keystone flex h-7 min-w-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
           selected
             ? "text-foreground"
             : "text-muted-foreground hover:text-foreground",

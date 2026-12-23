@@ -180,7 +180,7 @@ export function WorkloadDefaultsDialog({
           <div className="flex flex-col gap-1.5">
             <span className="text-sm font-medium">Working days</span>
             <div
-              className="flex gap-1"
+              className="flex flex-wrap gap-1"
               role="group"
               aria-label="Default working days"
             >
@@ -194,7 +194,7 @@ export function WorkloadDefaultsDialog({
                     disabled={isPending}
                     onClick={() => toggleDay(d.value)}
                     className={cn(
-                      "focus-visible:ring-ring size-8 rounded-md text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                      "focus-visible:ring-ring size-8 rounded-md text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:size-11 pointer-coarse:shrink-0",
                       active
                         ? "bg-primary text-primary-foreground"
                         : "bg-surface-muted text-muted-foreground hover:text-foreground",

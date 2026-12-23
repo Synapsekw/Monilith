@@ -71,7 +71,7 @@ export default async function ReportsListPage({
             >
               <Link
                 href={`/reports/${r.id}`}
-                className="flex min-w-0 flex-1 items-center gap-3 outline-none"
+                className="focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-3 rounded-sm outline-none focus-visible:ring-2 pointer-coarse:min-h-11"
               >
                 <FileText className="text-muted-foreground size-4 shrink-0" />
                 <span className="flex min-w-0 flex-col">

@@ -101,7 +101,7 @@ export function FeedbackFilters({ rows }: { rows: Row[] }) {
 
   const btnCls = (active: boolean) =>
     cn(
-      "rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+      "rounded-md border px-3 py-1.5 text-xs font-medium transition-colors pointer-coarse:min-h-11",
       active
         ? "bg-primary/15 text-primary border-primary/30"
         : "bg-surface text-muted-foreground hover:bg-state-hover hover:text-foreground",
@@ -116,6 +116,7 @@ export function FeedbackFilters({ rows }: { rows: Row[] }) {
             key={k.value}
             type="button"
             onClick={() => setFilter("kind", k.value)}
+            aria-pressed={kind === k.value}
             className={btnCls(kind === k.value)}
           >
             {k.label}
@@ -129,6 +130,7 @@ export function FeedbackFilters({ rows }: { rows: Row[] }) {
             key={s.value}
             type="button"
             onClick={() => setFilter("status", s.value)}
+            aria-pressed={status === s.value}
             className={btnCls(status === s.value)}
           >
             {s.label}
@@ -141,8 +143,13 @@ export function FeedbackFilters({ rows }: { rows: Row[] }) {
           No feedback matches the current filter.
         </p>
       ) : (
-        <div className="bg-surface overflow-hidden rounded-lg border">
-          <div className="grid grid-cols-[0.5fr_2fr_1fr_1fr_90px] gap-3 border-b px-4 py-2.5">
+        <div
+          className="bg-surface overflow-x-auto rounded-lg border"
+          role="region"
+          aria-label="Feedback"
+          tabIndex={0}
+        >
+          <div className="grid min-w-[39rem] grid-cols-[4rem_minmax(0,1fr)_6rem_6rem_5rem] gap-3 border-b px-4 py-2.5">
             <Kicker>Kind</Kicker>
             <Kicker>Title</Kicker>
             <Kicker>Submitted</Kicker>
@@ -152,12 +159,12 @@ export function FeedbackFilters({ rows }: { rows: Row[] }) {
           {filtered.map((row) => (
             <div
               key={row.id}
-              className="grid grid-cols-[0.5fr_2fr_1fr_1fr_90px] items-center gap-3 border-b px-4 py-3 text-sm last:border-b-0"
+              className="grid min-w-[39rem] grid-cols-[4rem_minmax(0,1fr)_6rem_6rem_5rem] items-center gap-3 border-b px-4 py-3 text-sm last:border-b-0"
             >
               <span className="text-muted-foreground text-xs">
                 {KIND_LABELS[row.kind] ?? row.kind}
               </span>
-              <span className="text-foreground truncate font-medium">
+              <span className="text-foreground font-medium wrap-anywhere">
                 {row.title}
               </span>
               <span className="text-muted-foreground">
@@ -172,7 +179,7 @@ export function FeedbackFilters({ rows }: { rows: Row[] }) {
               </span>
               <Link
                 href={`/admin/feedback/${row.id}`}
-                className="text-primary text-right text-xs font-medium"
+                className="text-primary inline-flex items-center justify-end text-xs font-medium pointer-coarse:min-h-11"
               >
                 Review →
               </Link>

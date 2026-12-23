@@ -20,7 +20,7 @@ export function AddColumnMenu({
       <DropdownMenuTrigger asChild>
         <button
           aria-label="Add column"
-          className="text-muted-foreground hover:bg-state-hover hover:text-foreground flex h-full w-11 shrink-0 items-center justify-center"
+          className="text-muted-foreground hover:bg-state-hover hover:text-foreground flex h-full w-11 shrink-0 items-center justify-center pointer-coarse:min-h-11"
         >
           <Plus className="size-4" />
         </button>

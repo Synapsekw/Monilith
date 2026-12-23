@@ -182,6 +182,24 @@ describe("ReportBuilder — derivation and the 0-round-trip budget", () => {
     expect(screen.getByTestId("preview")).toHaveTextContent("Alpha");
   });
 
+  it("switches narrow layouts between preview and configuration without losing unsaved edits or fetching", () => {
+    renderBuilder();
+    const name = screen.getByLabelText("Report name");
+    fireEvent.change(name, { target: { value: "In progress" } });
+    const preview = screen.getByRole("button", { name: "Preview" });
+    fireEvent.click(preview);
+    expect(preview).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("preview").parentElement).not.toHaveClass(
+      "hidden",
+    );
+    expect(name.closest("[data-scroll-container]")).toHaveClass("hidden");
+    fireEvent.click(screen.getByRole("button", { name: "Configuration" }));
+    expect(preview).toHaveAttribute("aria-pressed", "false");
+    expect(name.closest("[data-scroll-container]")).not.toHaveClass("hidden");
+    expect(name).toHaveValue("In progress");
+    for (const spy of allServerCalls()) expect(spy).not.toHaveBeenCalled();
+  });
+
   it("re-derives on a section toggle with ZERO server round-trips", () => {
     renderBuilder();
     const before = deriveRenderData.mock.calls.length;
@@ -337,6 +355,11 @@ describe("ReportBuilder — saving and rename", () => {
 describe("ReportBuilder — viewer access", () => {
   it("disables every mutating control but leaves the report exportable", () => {
     renderBuilder({ canEdit: false });
+    expect(screen.getByRole("button", { name: "Preview" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Configuration" }));
 
     expect(screen.getByLabelText("Report name")).toBeDisabled();
     expect(screen.getByLabelText("Toggle Board table")).toBeDisabled();
@@ -349,7 +372,7 @@ describe("ReportBuilder — viewer access", () => {
       screen.getByRole("button", { name: /Save as template/ }),
     ).toBeDisabled();
 
-    // Nothing is hidden — the whole builder is still on screen…
+    // Both panes stay mounted when switching between them…
     expect(screen.getByTestId("preview")).toBeInTheDocument();
     // …and export, which needs read access only, still works.
     expect(

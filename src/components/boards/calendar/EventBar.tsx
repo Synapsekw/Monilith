@@ -20,6 +20,7 @@ import type { ColumnOption } from "@/lib/validations/boards";
 export type ChipDragData = {
   itemId: string;
   fromDayISO: string;
+  visibleDays: number;
   dateColumnId: string;
 };
 
@@ -67,6 +68,7 @@ export function EventBar({
 }) {
   const dragData: ChipDragData = {
     itemId: interval.itemId,
+    visibleDays: interval.endCol - interval.startCol + 1,
     fromDayISO,
     dateColumnId,
   };
@@ -109,10 +111,10 @@ export function EventBar({
   };
 
   const common = cn(
-    "relative flex h-5 min-w-0 items-center gap-1.5 text-2xs font-medium",
+    "relative flex h-5 min-w-0 items-center gap-1.5 text-2xs font-medium select-none pointer-coarse:h-11 pointer-coarse:text-xs pointer-coarse:[-webkit-touch-callout:none]",
     draggable ? "cursor-grab" : "cursor-pointer",
     "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
-    isDragging && "opacity-50",
+    isDragging && "z-10 opacity-50",
     intelRowClasses(intelMatch),
     roundLeft ? "rounded-l-sm" : "rounded-l-none",
     roundRight ? "rounded-r-sm" : "rounded-r-none",

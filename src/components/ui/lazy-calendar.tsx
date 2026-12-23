@@ -45,7 +45,7 @@ function CalendarFallback() {
       aria-label="Loading calendar"
       tabIndex={0}
       data-slot="calendar-fallback"
-      className="bg-muted/40 h-[312px] w-[260px] animate-pulse rounded-md outline-none"
+      className="bg-muted/40 h-[312px] w-[260px] pointer-coarse:h-[372px] pointer-coarse:w-[316px] pointer-coarse:max-w-[calc(100vw-2.5rem)] animate-pulse rounded-md outline-none"
     />
   );
 }

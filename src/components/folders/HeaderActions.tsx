@@ -57,7 +57,7 @@ export function HeaderActions({
   const more = access.count - shown.length;
 
   return (
-    <div className="flex items-center gap-2" data-print-hide>
+    <div className="flex min-w-0 flex-wrap items-center gap-2" data-print-hide>
       {access.count > 0 && (
         <div
           className="flex items-center"

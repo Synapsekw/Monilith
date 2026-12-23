@@ -300,6 +300,15 @@ describe("column widths: live → saved → auto-fit → 180", () => {
     expect(resolveColumnWidth(column("a", null), {})).toBe(180);
   });
 
+  it("makes room for the grip, menu and separator even with a narrow saved desktop width", () => {
+    const saved = column("a", 80);
+    expect(resolveColumnWidth(saved, {}, {}, true)).toBeGreaterThanOrEqual(176);
+    expect(gridTemplate([saved], {}, 320, {}, true)).toContain(
+      `320px ${resolveColumnWidth(saved, {}, {}, true)}px`,
+    );
+    expect(resolveColumnWidth(saved, {}, {})).toBe(80);
+  });
+
   it("builds the grid template from the same resolution", () => {
     const columns = [column("a", null), column("b", 240), column("c", null)];
     expect(gridTemplate(columns, { c: 200 }, 320, { a: 96, c: 120 })).toBe(

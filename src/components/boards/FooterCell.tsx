@@ -225,7 +225,7 @@ export function FooterCell({
       <DropdownMenuTrigger
         aria-label={current ? undefined : "Add summary"}
         title={current ? undefined : "Add summary"}
-        className="group/footer hover:bg-state-hover/60 focus-visible:ring-ring flex h-full w-full min-w-0 items-center justify-center gap-1 px-2 text-center transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+        className="group/footer hover:bg-state-hover/60 focus-visible:ring-ring flex h-full w-full min-w-0 items-center justify-center gap-1 px-2 text-center transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset pointer-coarse:min-h-11"
       >
         {body}
         {current && (

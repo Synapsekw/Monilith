@@ -23,7 +23,7 @@ function Footer({ next }: { next?: string }) {
       Don&apos;t have an account?{" "}
       <Link
         href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
-        className="text-foreground font-medium underline-offset-4 hover:underline"
+        className="text-foreground inline-flex items-center font-medium underline-offset-4 hover:underline pointer-coarse:min-h-11"
       >
         Sign up
       </Link>

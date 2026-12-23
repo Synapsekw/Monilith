@@ -12,9 +12,13 @@ describe("ReportBuilderLoading", () => {
 
   it("mirrors the builder's rail-plus-preview frame", () => {
     render(<ReportBuilderLoading />);
-    expect(screen.getByRole("status").className).toContain(
-      "grid-cols-[320px_1fr]",
+    expect(screen.getByRole("status")).toHaveClass(
+      "h-full",
+      "@container/report",
     );
+    expect(
+      screen.getByTestId("builder-preview-skeleton").parentElement,
+    ).toHaveClass("hidden", "@4xl/report:flex");
     expect(screen.getAllByTestId("builder-section-skeleton").length).toBe(3);
     expect(screen.getByTestId("builder-preview-skeleton")).toBeInTheDocument();
   });

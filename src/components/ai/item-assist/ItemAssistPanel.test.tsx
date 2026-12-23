@@ -185,7 +185,9 @@ describe("ItemAssistPanel", () => {
     });
     expect(first).toBeChecked();
     const second = screen.getByRole("checkbox", { name: /accept subtask 2/i });
-    await user.click(second); // reject the second suggestion
+    const hitArea = second.closest("label")!;
+    expect(hitArea).toHaveClass("pointer-coarse:size-11");
+    await user.click(hitArea); // reject the second suggestion
 
     await user.click(screen.getByRole("button", { name: /^apply$/i }));
 

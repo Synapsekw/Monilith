@@ -263,9 +263,9 @@ export function AutomationBuilder({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex min-w-0 flex-col gap-4 [overflow-wrap:anywhere]">
       {/* When */}
-      <fieldset className="bg-surface flex flex-col gap-2 rounded-md border p-3">
+      <fieldset className="bg-surface flex min-w-0 flex-col gap-2 rounded-md border p-3">
         <legend className="text-muted-foreground px-1 text-xs font-medium">
           When
         </legend>
@@ -293,7 +293,7 @@ export function AutomationBuilder({
               Add a Status or Dropdown column to use this trigger.
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid min-w-0 grid-cols-1 gap-2 @sm:grid-cols-2">
               <label className="text-sm">
                 <span className="text-muted-foreground">Column</span>
                 <Select
@@ -385,7 +385,7 @@ export function AutomationBuilder({
                   ))}
                 </Select>
               </label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid min-w-0 grid-cols-1 gap-2 @sm:grid-cols-2">
                 <label className="text-sm">
                   <span className="text-muted-foreground">Direction</span>
                   <Select
@@ -429,7 +429,7 @@ export function AutomationBuilder({
               Add a Percent column to use this trigger.
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid min-w-0 grid-cols-1 gap-2 @sm:grid-cols-2">
               <label className="text-sm">
                 <span className="text-muted-foreground">Percent column</span>
                 <Select
@@ -470,7 +470,7 @@ export function AutomationBuilder({
       </fieldset>
 
       {/* If (optional) */}
-      <fieldset className="bg-surface flex flex-col gap-2 rounded-md border p-3">
+      <fieldset className="bg-surface flex min-w-0 flex-col gap-2 rounded-md border p-3">
         <legend className="text-muted-foreground px-1 text-xs font-medium">
           If (optional)
         </legend>
@@ -512,7 +512,7 @@ export function AutomationBuilder({
       </fieldset>
 
       {/* Then */}
-      <fieldset className="bg-surface flex flex-col gap-2 rounded-md border p-3">
+      <fieldset className="bg-surface flex min-w-0 flex-col gap-2 rounded-md border p-3">
         <legend className="text-muted-foreground px-1 text-xs font-medium">
           Then
         </legend>
@@ -525,9 +525,9 @@ export function AutomationBuilder({
           actions.map((action) => (
             <div
               key={action._id}
-              className="flex items-start gap-2 rounded-md border p-2"
+              className="flex min-w-0 items-start gap-2 rounded-md border p-2"
             >
-              <div className="grid flex-1 grid-cols-2 gap-2">
+              <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 @md:grid-cols-2">
                 {action.type === "notify" ? (
                   <NotifyRow
                     action={action}
@@ -642,7 +642,7 @@ export function AutomationBuilder({
         </div>
       </fieldset>
 
-      <div className="flex justify-end gap-2">
+      <div className="bg-popover sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t py-3">
         <Button variant="outline" onClick={onCancel}>
           Cancel
         </Button>

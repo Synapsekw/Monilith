@@ -204,7 +204,7 @@ export function NotificationsBell({
       {dialog}
       <PopoverTrigger
         aria-label="Notifications"
-        className="hover:bg-state-hover focus-visible:ring-ring relative grid size-9 place-items-center rounded-md focus-visible:ring-2 focus-visible:outline-none"
+        className="hover:bg-state-hover focus-visible:ring-ring relative grid size-9 place-items-center rounded-md focus-visible:ring-2 focus-visible:outline-none pointer-coarse:size-11"
       >
         <Bell className="size-4" />
         {badge > 0 && (
@@ -213,7 +213,10 @@ export function NotificationsBell({
           </span>
         )}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0">
+      <PopoverContent
+        align="end"
+        className="max-h-(--radix-popover-content-available-height) w-80 overflow-y-auto p-0"
+      >
         <div className="flex items-center justify-between border-b px-3 py-2">
           <span className="text-sm font-medium">Notifications</span>
           {(unread > 0 || unreadUpdates.length > 0) && (
@@ -222,7 +225,7 @@ export function NotificationsBell({
                 if (unread > 0) markAllRead();
                 unreadUpdates.forEach(markUpdateRead);
               }}
-              className="text-muted-foreground hover:text-foreground text-xs"
+              className="text-muted-foreground hover:text-foreground text-xs pointer-coarse:min-h-11"
             >
               Mark all read
             </button>

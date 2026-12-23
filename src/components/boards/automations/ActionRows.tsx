@@ -94,7 +94,7 @@ export function AiStepRow({
   }
 
   return (
-    <div className="col-span-2 flex flex-col gap-3">
+    <div className="col-span-full flex min-w-0 flex-col gap-3">
       <label className="text-sm">
         <span className="text-muted-foreground">AI instruction</span>
         <Textarea
@@ -408,7 +408,7 @@ export function MoveToGroupRow({
   onChange: (next: AutomationAction) => void;
 }) {
   return (
-    <label className="col-span-2 text-sm">
+    <label className="col-span-full min-w-0 text-sm">
       <span className="text-muted-foreground">Move to group</span>
       <Select
         aria-label="Target group"
@@ -518,7 +518,7 @@ export function WebhookRow({
   }
   return (
     <>
-      <label className="col-span-2 text-sm">
+      <label className="col-span-full min-w-0 text-sm">
         <span className="text-muted-foreground">Webhook URL</span>
         <input
           aria-label="Webhook URL"

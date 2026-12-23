@@ -78,6 +78,17 @@ describe("TimeCard optimistic totals", () => {
     expect(screen.getByText(label(3600))).toBeInTheDocument(); // day2 1h
   });
 
+  it("can focus the time grid independently of the week picker", () => {
+    render(<TimeCard data={makeData(9000)} categories={[]} />);
+    const region = screen.getByRole("region", { name: "Weekly hours" });
+    region.focus();
+    expect(region).toHaveFocus();
+    expect(region).toContainElement(screen.getAllByRole("textbox")[0]);
+    expect(region).not.toContainElement(
+      screen.getByRole("button", { name: "Next week" }),
+    );
+  });
+
   it("renders the Total header label with the Keystone kicker recipe", () => {
     render(<TimeCard data={makeData(9000)} categories={[]} />);
 
@@ -179,6 +190,16 @@ describe("coalesced refresh", () => {
     const { unmount } = render(<TimeCard data={makeData(0)} categories={[]} />);
     unmount();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("clears a newly entered value even before the delayed refresh", async () => {
+    render(<TimeCard data={makeData(0)} categories={[]} />);
+    await commitCellValue(0, "2");
+    await commitCellValue(0, "");
+    expect(screen.queryByText("2h")).not.toBeInTheDocument();
+    expect(deleteTimeAllocation).toHaveBeenCalledWith(
+      expect.objectContaining({ workDate: DAYS[0], category: "Design" }),
+    );
   });
 
   it("keeps the committed value visible after the transition settles (durable overlay)", async () => {

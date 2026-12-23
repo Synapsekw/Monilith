@@ -218,7 +218,7 @@ export function PeopleTab({
               <li key={`${r.boardId}:${r.stageKey}`} className="py-2">
                 <Link
                   href={`/boards/${r.boardId}`}
-                  className="hover:text-foreground font-medium"
+                  className="hover:text-foreground inline-flex items-center font-medium pointer-coarse:min-h-11"
                 >
                   Unassigned · {r.open} open · {r.boardName} · {r.stageName}
                 </Link>

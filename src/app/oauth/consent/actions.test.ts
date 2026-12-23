@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
   redirect: (...a: unknown[]) => redirect(...a),
 }));
 
-import { approveConsent } from "./actions";
+import { approveConsent, declineConsent } from "./actions";
 
 const VALID_REDIRECT = "https://client.example.com/callback";
 const CODE_CHALLENGE = "a".repeat(43);
@@ -43,6 +43,35 @@ beforeEach(() => {
   requireUser.mockResolvedValue({ id: "user-1" });
   getOauthClient.mockResolvedValue({ redirect_uris: [VALID_REDIRECT] });
   createAuthorizationCode.mockResolvedValue("the-code");
+});
+
+describe("declineConsent", () => {
+  it("refuses an unknown client without issuing or redirecting", async () => {
+    getOauthClient.mockResolvedValueOnce(null);
+    await expect(declineConsent(form())).rejects.toThrow(
+      /Unknown client or redirect_uri/,
+    );
+    expect(createAuthorizationCode).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("returns access_denied and the original state without issuing a grant", async () => {
+    await declineConsent(form());
+    expect(createAuthorizationCode).not.toHaveBeenCalled();
+    const url = new URL(redirect.mock.calls[0][0]);
+    expect(url.origin + url.pathname).toBe(VALID_REDIRECT);
+    expect(url.searchParams.get("state")).toBe("xyz");
+    expect(url.searchParams.get("error")).toBe("access_denied");
+    expect(url.searchParams.has("code")).toBe(false);
+  });
+
+  it("will not redirect a cancellation to an unregistered destination", async () => {
+    await expect(
+      declineConsent(form({ redirect_uri: "https://elsewhere.example.com/" })),
+    ).rejects.toThrow(/Unknown client or redirect_uri/);
+    expect(createAuthorizationCode).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
+  });
 });
 
 describe("approveConsent", () => {

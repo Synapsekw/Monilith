@@ -147,7 +147,7 @@ function AgendaDayList({
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="text-muted-foreground hover:bg-state-hover rounded-md px-2 py-0.5 text-left text-xs"
+            className="text-muted-foreground hover:bg-state-hover rounded-md px-2 py-0.5 text-left text-xs pointer-coarse:min-h-11"
           >
             +{hiddenCount} more
           </button>

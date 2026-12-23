@@ -35,7 +35,7 @@ export function CalendarControls({
   onDateColumnChange: (id: string) => void;
 }) {
   return (
-    <div className="flex items-center gap-3 border-b px-6 py-2">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2">
       <div className="flex items-center gap-1">
         <button
           type="button"
@@ -64,7 +64,7 @@ export function CalendarControls({
 
       <span className="text-sm font-semibold tracking-tight">{label}</span>
 
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
         <div
           role="tablist"
           aria-label="Calendar view mode"

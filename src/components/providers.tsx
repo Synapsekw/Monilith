@@ -4,9 +4,11 @@ import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
+import { useTouchViewport } from "@/components/ui/touch-viewport";
 import { WebVitals } from "@/components/web-vitals";
 
 export function Providers({ children }: { children: ReactNode }) {
+  useTouchViewport();
   const [queryClient] = useState(
     () =>
       new QueryClient({

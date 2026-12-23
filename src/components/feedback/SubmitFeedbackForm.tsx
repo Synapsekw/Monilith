@@ -50,7 +50,7 @@ export function SubmitFeedbackForm({ submit, onDone }: Props) {
           type="button"
           onClick={() => setKind("bug")}
           className={cn(
-            "flex-1 rounded-[calc(var(--radius-md)-2px)] px-3 py-1 text-xs font-medium transition-all",
+            "flex-1 rounded-[calc(var(--radius-md)-2px)] px-3 py-1 text-xs font-medium transition-all pointer-coarse:min-h-11",
             kind === "bug"
               ? "bg-background text-foreground"
               : "text-muted-foreground hover:text-foreground",
@@ -62,7 +62,7 @@ export function SubmitFeedbackForm({ submit, onDone }: Props) {
           type="button"
           onClick={() => setKind("feature_request")}
           className={cn(
-            "flex-1 rounded-[calc(var(--radius-md)-2px)] px-3 py-1 text-xs font-medium transition-all",
+            "flex-1 rounded-[calc(var(--radius-md)-2px)] px-3 py-1 text-xs font-medium transition-all pointer-coarse:min-h-11",
             kind === "feature_request"
               ? "bg-background text-foreground"
               : "text-muted-foreground hover:text-foreground",

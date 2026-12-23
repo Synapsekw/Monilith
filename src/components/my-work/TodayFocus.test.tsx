@@ -296,6 +296,9 @@ describe("TodayFocus", () => {
     expect(note).toHaveTextContent(
       "Dates use UTC. Set your timezone in Preferences.",
     );
+    expect(screen.getByRole("link", { name: "Preferences" })).toHaveClass(
+      "pointer-coarse:min-h-11",
+    );
     expect(screen.getByRole("link", { name: "Preferences" })).toHaveAttribute(
       "href",
       "/settings/preferences",

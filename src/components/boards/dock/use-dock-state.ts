@@ -141,15 +141,15 @@ export function useDockState(boardId: string) {
 }
 
 /**
- * The exact NEGATION of Tailwind's `md` breakpoint.
+ * The exact NEGATION of Tailwind's `lg` breakpoint so portrait tablets keep the board usable.
  *
  * Written as `not all and (min-width: …)` rather than a hand-converted
- * `(max-width: 47.99rem)`, because the hand-converted bound leaves a hairline
- * band — 47.99rem to 48rem — that is neither `md:` nor "narrow". An open dock
+ * `(max-width: 63.99rem)`, because the hand-converted bound leaves a hairline
+ * band — 63.99rem to 64rem — that is neither `lg:` nor "narrow". An open dock
  * inside that band would render neither surface, and the collapsed trigger that
  * could reopen it is gone too. A negation cannot have a gap.
  */
-const NARROW = "not all and (min-width: 48rem)";
+const NARROW = "not all and (min-width: 64rem)";
 
 function subscribe(callback: () => void): () => void {
   if (typeof window === "undefined" || !window.matchMedia) return () => {};
@@ -172,10 +172,10 @@ function getServerSnapshot(): boolean {
 }
 
 /**
- * `true` below `md`, where the dock becomes a Sheet instead of a column.
+ * `true` below `lg`, where the dock becomes a Sheet instead of a column.
  *
  * This is a JS read of the same breakpoint the classes use, and it is load-
- * bearing rather than cosmetic: a `md:hidden` Sheet would still be MOUNTED on a
+ * bearing rather than cosmetic: a `lg:hidden` Sheet would still be MOUNTED on a
  * desktop viewport, and a mounted Radix dialog traps focus and locks body
  * scroll however invisible it is. Picking the surface in JS renders exactly one
  * dock body at a time.

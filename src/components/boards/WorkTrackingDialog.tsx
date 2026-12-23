@@ -391,7 +391,7 @@ function WorkTrackingForm({
                     <label
                       key={o.id}
                       className={cn(
-                        "hover:bg-state-hover/40 flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
+                        "hover:bg-state-hover/40 flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors pointer-coarse:min-h-11",
                         checked && "bg-accent/50",
                       )}
                     >

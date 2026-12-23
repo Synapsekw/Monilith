@@ -116,7 +116,7 @@ export function XlsxPreview({ attachmentId }: { attachmentId: string }) {
               aria-selected={i === active}
               onClick={() => setActive(i)}
               className={cn(
-                "shrink-0 rounded px-2 py-1 text-xs",
+                "shrink-0 rounded px-2 py-1 text-xs pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                 i === active
                   ? "bg-surface-muted text-foreground"
                   : "text-muted-foreground hover:text-foreground",

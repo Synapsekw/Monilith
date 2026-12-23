@@ -103,6 +103,23 @@ describe("NotificationsBell", () => {
     created_at: new Date().toISOString(),
   };
 
+  it("offers separate touch targets for opening the bell, a row and marking all read", () => {
+    mockUnread = 1;
+    mockNotifications = [mention];
+    render(<NotificationsBell userId="u1" />);
+    const bell = screen.getByLabelText("Notifications");
+    expect(bell).toHaveClass("pointer-coarse:size-11");
+    fireEvent.click(bell);
+    const mark = screen.getByRole("button", { name: "Mark all read" });
+    expect(mark).toHaveClass("pointer-coarse:min-h-11");
+    expect(
+      screen.getByRole("button", { name: /Jess mentioned you/ }),
+    ).toHaveClass("pointer-coarse:min-h-11");
+    fireEvent.click(mark);
+    expect(markAllRead).toHaveBeenCalledTimes(1);
+    expect(markRead).not.toHaveBeenCalled();
+  });
+
   it("opens the exact update in place, preserving the current board view and closing the bell", () => {
     window.history.replaceState(
       null,

@@ -27,6 +27,18 @@ beforeEach(() => {
 });
 
 describe("DockSeam", () => {
+  it("does not fold when a canceled resize is followed by a click", () => {
+    const { strip, onToggle } = mount(true);
+    fireEvent.pointerDown(strip, {
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 120,
+    });
+    fireEvent.pointerCancel(window, { pointerId: 1 });
+    fireEvent.click(strip);
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
   it("shows a panel glyph for the dock, not a direction arrow", () => {
     const { cap } = mount(true);
     const svg = cap.querySelector("svg")!;
@@ -81,11 +93,15 @@ describe("DockSeam", () => {
   it("resizes on a drag, and that drag never also folds", () => {
     const { strip, onToggle, onResizeStart } = mount(true);
 
-    fireEvent.pointerDown(strip, { clientX: 700 });
+    fireEvent.pointerDown(strip, {
+      isPrimary: true,
+      pointerId: 1,
+      clientX: 700,
+    });
     expect(onResizeStart).toHaveBeenCalledTimes(1);
     // The drag ends 40px away — far past the slop that separates a click from
     // a resize. The browser still fires a click afterwards; it must be eaten.
-    window.dispatchEvent(new MouseEvent("pointerup", { clientX: 660 }));
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 660 });
     fireEvent.click(strip);
 
     expect(onToggle).not.toHaveBeenCalled();
@@ -93,15 +109,23 @@ describe("DockSeam", () => {
 
   it("still folds when a click wobbles by a pixel", () => {
     const { strip, onToggle } = mount(true);
-    fireEvent.pointerDown(strip, { clientX: 700 });
-    window.dispatchEvent(new MouseEvent("pointerup", { clientX: 701 }));
+    fireEvent.pointerDown(strip, {
+      isPrimary: true,
+      pointerId: 1,
+      clientX: 700,
+    });
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 701 });
     fireEvent.click(strip);
     expect(onToggle).toHaveBeenCalledWith(false);
   });
 
   it("never starts a resize on a closed dock", () => {
     const { strip, onResizeStart, onToggle } = mount(false);
-    fireEvent.pointerDown(strip, { clientX: 700 });
+    fireEvent.pointerDown(strip, {
+      isPrimary: true,
+      pointerId: 1,
+      clientX: 700,
+    });
     expect(onResizeStart).not.toHaveBeenCalled();
     fireEvent.click(strip);
     expect(onToggle).toHaveBeenCalledWith(true);

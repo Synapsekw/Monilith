@@ -77,6 +77,19 @@ describe("AddSubitemRow", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("submits the typed name by tap and rejects an empty second submission", async () => {
+    const user = userEvent.setup();
+    const add = vi.fn();
+    const input = renderRow(add);
+    const button = screen.getByRole("button", { name: "Create subitem" });
+    await user.type(input, "  Touch  ");
+    await user.click(button);
+    expect(button).toBeDisabled();
+    expect(input).toHaveValue("");
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(add).toHaveBeenCalledWith("p1", "Touch", expect.anything());
+  });
+
   it("renders the dashed add affordance", () => {
     const { container } = render(
       <AddSubitemRow
