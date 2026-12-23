@@ -26,6 +26,20 @@ export const GENERATED: ChangelogEntry[] = [
   },
   {
     date: "2026-12-23",
+    kind: "improved",
+    title: "Touch controls across Monolith",
+    description:
+      "Move calendar items, edit labels and save automations on iPad. Rotating the screen keeps your dashboard layout intact.",
+  },
+  {
+    date: "2026-12-22",
+    kind: "improved",
+    title: "Add Monolith to your iPad Home Screen",
+    description:
+      "Find Safari setup steps on the download page or in Settings under Desktop & iPad.",
+  },
+  {
+    date: "2026-12-23",
     kind: "fixed",
     title: "Safer assistant changes",
     description:

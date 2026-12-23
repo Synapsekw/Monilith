@@ -47,5 +47,5 @@ Wait for the release, or run `develop` locally once this is merged. It uses the 
 7. Open My Work. The line beside "All my work" says how many items are open and how many are sub-items.
 8. Type part of an item name in the search box, then choose a board and a status. The address changes, and a reload keeps the filters.
 9. Click the round button beside a test item. It leaves the list, and Undo brings it back.
-10. Change a due date in a row, then choose "Clear date". Both can be undone.
+10. Change a due date in a row, then choose "Clear date". Both can be undone. Change one in the Today section too: it also offers Undo.
 11. Open the three screens on a phone. Nothing scrolls sideways.

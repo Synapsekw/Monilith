@@ -110,7 +110,7 @@ export function DueControl({
       <PopoverContent
         aria-label="Change due date"
         align="end"
-        className="w-auto p-2"
+        className="max-h-(--radix-popover-content-available-height) w-auto overflow-y-auto p-2"
       >
         <div className="mb-1 flex gap-1 border-b pb-2">
           {quick.map((q) => (
@@ -118,7 +118,7 @@ export function DueControl({
               key={q.label}
               type="button"
               onClick={() => pick(q.iso)}
-              className="bg-surface-muted hover:border-border-hover focus-visible:ring-ring flex-1 rounded-sm border px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 pointer-coarse:py-2.5"
+              className="bg-surface-muted hover:border-border-hover focus-visible:ring-ring flex-1 rounded-sm border px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 pointer-coarse:min-h-11"
             >
               {q.label}
             </button>
