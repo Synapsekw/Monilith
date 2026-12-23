@@ -9,11 +9,13 @@ import { fireDoneBurst } from "@/components/ui/done-burst";
 import { Kicker } from "@/components/ui/kicker";
 import { STATUS_SOFT_TEXT } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
+import { attempt } from "@/lib/actions/attempt";
 import { markFocusItemDone, setFocusItemDueDate } from "@/lib/focus/actions";
 import type { FocusItem, FocusResult } from "@/lib/focus/queries";
 import { FOCUS_TIERS, focusTotal, type FocusTier } from "@/lib/focus/reason";
 import { formatDue } from "@/lib/my-work/format";
 import { DoneButton, DueControl } from "./RowControls";
+import { toastWithUndo } from "./undo-toast";
 import { armAskStart, startPromptFor } from "@/lib/ai/ask/start-prompts";
 
 /** Rows shown at first. The database already limited the list. */
@@ -239,7 +241,7 @@ function Row({
  * date. Each is one Server Action round trip. The row reacts at once
  * (`useOptimistic`), and the action revalidates this page, so the response
  * carries the database's fresh list and the optimistic state gives way to it.
- * A failure puts the row back and says why. "Ask about my day" is a plain link
+ * A saved change offers Undo; a failure puts the row back and says why. "Ask about my day" is a plain link
  * into /ask, which starts the thread there.
  */
 export function TodayFocus({
@@ -281,16 +283,25 @@ export function TodayFocus({
     fireDoneBurst(el);
     startTransition(async () => {
       applyOptimistic({ type: "done", itemId: item.itemId });
-      const res = await markFocusItemDone({ itemId: item.itemId });
-      if (!res.ok)
-        toast.error(`"${item.itemName}" was not marked done. ${res.error}`);
+      const res = await attempt(markFocusItemDone({ itemId: item.itemId }));
+      if (res.ok)
+        toastWithUndo(`Done: ${item.itemName}`, item.itemName, res.data.undo);
+      else toast.error(`"${item.itemName}" was not marked done. ${res.error}`);
     });
   };
   const onDue = (item: ShownItem, dueDate: string) => {
     startTransition(async () => {
       applyOptimistic({ type: "due", itemId: item.itemId, dueDate });
-      const res = await setFocusItemDueDate({ itemId: item.itemId, dueDate });
-      if (!res.ok)
+      const res = await attempt(
+        setFocusItemDueDate({ itemId: item.itemId, dueDate }),
+      );
+      if (res.ok)
+        toastWithUndo(
+          `"${item.itemName}" is now due ${formatDue(dueDate)}`,
+          item.itemName,
+          res.data.undo,
+        );
+      else
         toast.error(
           `The due date of "${item.itemName}" was not changed. ${res.error}`,
         );

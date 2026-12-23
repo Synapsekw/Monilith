@@ -24,7 +24,6 @@ import {
   markMyWorkDone,
   setMyWorkDueDate,
   setMyWorkStatus,
-  undoMyWorkChange,
 } from "@/lib/my-work/actions";
 import { formatDue } from "@/lib/my-work/format";
 import {
@@ -41,6 +40,7 @@ import {
 } from "@/lib/my-work/view";
 import { setUrlParams } from "@/lib/planning/url-state";
 import { cn } from "@/lib/utils";
+import { toastWithUndo } from "./undo-toast";
 import { WorkFilters } from "./WorkFilters";
 import { WorkRow } from "./WorkRow";
 
@@ -229,18 +229,7 @@ export function AllMyWork({
     // The fresh page usually lands after this. If it was first, ask again, or
     // the row would wait for a read that is already over.
     if (taken.current !== before) void refresh();
-    const { undo } = res.data;
-    toast.success(done, {
-      action: {
-        label: "Undo",
-        onClick: () => {
-          void attempt(undoMyWorkChange(undo)).then((r) => {
-            if (r.ok) toast.success(`Undone: ${row.name}`);
-            else toast.error(`"${row.name}" was not changed back. ${r.error}`);
-          });
-        },
-      },
-    });
+    toastWithUndo(done, row.name, res.data.undo);
   }
 
   const onDone = (row: Row, el: HTMLElement) => {
