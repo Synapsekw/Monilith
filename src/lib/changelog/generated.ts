@@ -4,6 +4,13 @@ import type { ChangelogEntry } from "./types";
 // Do not edit by hand. CI (develop) fails if this file drifts from git history.
 export const GENERATED: ChangelogEntry[] = [
   {
+    date: "2026-12-23",
+    kind: "fixed",
+    title: "Safer assistant changes",
+    description:
+      "The assistant no longer offers changes you don't have access to make, and pressing Apply twice makes a change only once.",
+  },
+  {
     date: "2026-12-22",
     kind: "new",
     title: "A page for all your boards",
