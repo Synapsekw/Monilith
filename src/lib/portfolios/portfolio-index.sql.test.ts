@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 // The number on a card equals the list behind it because every function reads
 // one internal rule. The numbers on live data are checked by
 // scripts/sql/dry-run-portfolio-index.sql.
+// Later replaced: _portfolio_item_flags and portfolio_overdue_items, see
+// portfolio-due-column.sql.test.ts. This dry run is history; do not rerun it.
 const ROOT = path.resolve(__dirname, "../../..");
 const migration = readFileSync(
   path.join(

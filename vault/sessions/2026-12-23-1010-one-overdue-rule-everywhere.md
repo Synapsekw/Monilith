@@ -16,12 +16,6 @@ related: ["[[2026-11-15-decision-46-one-rule-for-done-due-and-overdue]]", "[[202
 - Report tables, spotlights and appendices print linked item names. They were blank.
 - Portfolios read the board's due column instead of the latest date on an item. Migration `20261223055416_portfolio_overdue_uses_the_due_column` was applied to DEV on 2026-12-23 with the owner's approval. The live portfolio still shows 4 overdue on the card, the index and the list, and the ledger check passes.
 
-## Before merging
-
-1. Merge `task/planning-screens-redesign` first, then rebase this branch onto it.
-2. Regenerate types in the current style (`_portfolio_item_flags` gains `due_date`).
-3. Run the four gates again on the rebased branch.
-
 ## Known difference
 
 A portfolio keeps its own "What counts as done" per board. The one live placement counts Working on it, Stuck and Pending as done, so it shows 4 overdue where the folder shows 15. Changing that is the owner's choice.
