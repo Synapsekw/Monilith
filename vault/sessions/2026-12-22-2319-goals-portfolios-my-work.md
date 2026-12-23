@@ -16,7 +16,8 @@ related: ["[[2026-12-22-2230-owner-support-planning-dates]]", "[[2026-12-22-2330
 - Portfolios: a card for each portfolio with progress, health and overdue items; the portfolio page has Overview, Boards and Timeline, and a panel to edit a board.
 - My Work: Today stays first. Below it, one list of all open work with search, filters, grouping, and status and due date edits in the row, each with Undo.
 - Portfolios counts only top-level items as overdue. My Work counts everything assigned, sub-items included.
-- Migrations: `20261222184720_portfolio_index_and_overdue_list` and `20261222190633_my_work_page`. The first also replaces `portfolio_rollup`; a rolled-back run on DEV returned identical rows.
+- Migrations: `20261222184720_portfolio_index_and_overdue_list` and `20261222190633_my_work_page`. The first also replaces `portfolio_rollup`; a rolled-back run on DEV returned identical rows. Both were applied to DEV on 2026-12-23 with the owner’s approval, and the ledger check passes.
+- Types: the hosted generator now writes a newer style (`NonNullable<Json>`, `ComputedFields`) that unrelated code does not accept. Its output was converted back to the current style; adopting the new one is a separate task.
 
 ## Why
 
