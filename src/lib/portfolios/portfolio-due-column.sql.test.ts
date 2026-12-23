@@ -52,5 +52,8 @@ describe("portfolio due column migration", () => {
     expect(migration).toMatch(
       /revoke execute on function public\.portfolio_overdue_items\([^)]*\)\s+from public, anon;/,
     );
+    expect(migration).toMatch(
+      /grant execute on function public\.portfolio_overdue_items\([^)]*\)\s+to authenticated, service_role;/,
+    );
   });
 });

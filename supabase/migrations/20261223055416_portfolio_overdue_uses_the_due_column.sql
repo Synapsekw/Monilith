@@ -20,6 +20,8 @@
 --     portfolio. A return-type change, hence drop + create; its callers name
 --     their columns, so portfolio_rollup and portfolios_rollup_packed follow
 --     without a change.
+--     item_facts leaves out archived boards and groups, so their items are
+--     never overdue here, as in folders; they still count in the totals.
 --   * portfolio_overdue_items (replaced, same signature and shape): due_on and
 --     the order are the due date.
 

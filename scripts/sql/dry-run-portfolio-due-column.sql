@@ -106,6 +106,8 @@ $before$;
 --     portfolio. A return-type change, hence drop + create; its callers name
 --     their columns, so portfolio_rollup and portfolios_rollup_packed follow
 --     without a change.
+--     item_facts leaves out archived boards and groups, so their items are
+--     never overdue here, as in folders; they still count in the totals.
 --   * portfolio_overdue_items (replaced, same signature and shape): due_on and
 --     the order are the due date.
 
@@ -245,7 +247,8 @@ declare
   v_report jsonb := '[]';
   v_after jsonb; v_before jsonb; v_packed jsonb; v_boards jsonb;
   v_sum bigint; v_items bigint; v_old bigint; v_dates bigint; v_rule bigint;
-  v_done_differs bigint; v_folder bigint; v_p1 jsonb; v_p2 jsonb; v_overlap int;
+  v_done_differs bigint; v_folder bigint; v_compared bigint; v_all bigint := 0; v_dated bigint; v_dated_all bigint := 0;
+  v_archived bigint; v_p1 jsonb; v_p2 jsonb; v_overlap int;
   v_t0 timestamptz; v_ms_rollup numeric; v_ms_packed numeric; v_ms_list numeric;
   v_outsider uuid; v_who record; v_partial int := 0; v_guests int := 0; v_state text; v_perm jsonb := '{}'; v_acl jsonb; f record;
 begin
@@ -274,13 +277,20 @@ begin
     select count(*) filter (where pf.due_date is distinct from wf.due_date),
            count(*) filter (where pf.is_done = wf.is_done and pf.is_overdue <> wf.is_overdue),
            count(*) filter (where pf.is_done <> wf.is_done),
-           count(*) filter (where wf.is_overdue)
-      into v_dates, v_rule, v_done_differs, v_folder
+           count(*) filter (where wf.is_overdue),
+           count(*), count(wf.due_date)
+      into v_dates, v_rule, v_done_differs, v_folder, v_compared, v_dated
       from public._portfolio_item_flags(array[p.portfolio_id], current_date) pf
       join public._work_item_flags(
              array(select pb.board_id from public.portfolio_boards pb
                     where pb.portfolio_id = p.portfolio_id), current_date) wf
         on wf.item_id = pf.item_id;
+    v_all := v_all + v_compared;
+    v_dated_all := v_dated_all + v_dated;
+    -- Items with no folder counterpart sit on an archived board or group.
+    select count(*) into v_archived
+      from public._portfolio_item_flags(array[p.portfolio_id], current_date) pf
+      where not exists (select 1 from public.item_facts x where x.item_id = pf.item_id);
     if v_dates > 0 or v_rule > 0 then
       v_failed := v_failed || format('differs from the folder rule %s: %s dates, %s flags',
         p.portfolio_id, v_dates, v_rule);
@@ -408,10 +418,14 @@ begin
     v_report := v_report || jsonb_build_object(
       'sample', p.sample, 'boards', jsonb_array_length(v_after),
       'items', v_items, 'overdue_before', v_old, 'overdue', v_sum,
-      'folder_overdue', v_folder, 'done_differs', v_done_differs,
+      'folder_overdue', v_folder, 'done_differs', v_done_differs, 'compared', v_compared, 'archived', v_archived,
       'ms', jsonb_build_object('rollup', v_ms_rollup, 'packed_all', v_ms_packed,
                                'overdue_page', v_ms_list));
   end loop;
+
+  if v_all = 0 or v_dated_all = 0 then
+    v_failed := v_failed || 'nothing was compared'::text;
+  end if;
 
   perform set_config('request.jwt.claims', '', true);
   v_perm := v_perm || jsonb_build_object('packed with no user',
