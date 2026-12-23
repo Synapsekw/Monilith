@@ -61,7 +61,7 @@ export function NewWorkspaceDialog({
         <DialogTrigger asChild>
           <button
             aria-label="New workspace"
-            className="text-muted-foreground hover:text-foreground ml-auto"
+            className="text-muted-foreground hover:text-foreground ml-auto grid place-items-center pointer-coarse:size-11"
           >
             <Plus className="size-4" />
           </button>

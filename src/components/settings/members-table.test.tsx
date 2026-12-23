@@ -74,6 +74,10 @@ describe("MembersTable hierarchy disabled-states", () => {
     );
     const select = screen.getByLabelText(`Role for ${memberRow.email}`);
     expect(select).not.toBeDisabled();
+    expect(select).toHaveClass("pointer-coarse:h-11");
+    expect(
+      screen.getByRole("region", { name: "Organization members" }),
+    ).toHaveClass("overflow-x-auto");
   });
 
   it("disables Remove on the current user's own row", () => {

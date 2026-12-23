@@ -870,3 +870,85 @@ describe("GanttCanvas section summaries and group bands", () => {
     ).toBe("M350,80 C355,80 355,112 360,112");
   });
 });
+
+describe("Gantt touch geometry", () => {
+  beforeEach(() => {
+    const query = window.matchMedia("(pointer: coarse)");
+    vi.spyOn(window, "matchMedia").mockImplementation((media) => ({
+      ...query,
+      matches: media === "(pointer: coarse)",
+    }));
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each(["week", "month", "quarter", "year"] as const)(
+    "keeps controls and dependency lines on the matching row at %s zoom",
+    (zoom) => {
+      const { container } = render(
+        <GanttCanvas {...props({ zoom, dayCount: 365 })} />,
+      );
+      const [first, second] = screen.getAllByTestId("gantt-row");
+      for (const row of [
+        screen.getByTestId("gantt-section"),
+        first,
+        second,
+        ...screen.getAllByTestId("gantt-track"),
+      ]) {
+        expect(row.style.height).toBe("48px");
+      }
+      expect(first.parentElement).toHaveStyle({
+        transform: "translateY(48px)",
+      });
+      expect(second.parentElement).toHaveStyle({
+        transform: "translateY(96px)",
+      });
+      const path = container.querySelector("svg path[marker-end]");
+      expect(path?.getAttribute("d")).toMatch(/,72 C.*,72 .*,120 .*,120$/);
+      expect(path?.parentElement).toHaveStyle({ height: "144px" });
+      for (const label of ["PO raised", "Delivery"]) {
+        const move = screen.getByLabelText(label);
+        const resize = screen.getByLabelText(`Resize ${label}`);
+        expect(parseFloat(move.style.width)).toBeGreaterThanOrEqual(44);
+        expect(move.style.height).toBe("44px");
+        expect(resize.style.height).toBe("44px");
+        expect(parseFloat(resize.style.left)).toBeGreaterThanOrEqual(
+          parseFloat(move.style.left) + parseFloat(move.style.width),
+        );
+      }
+    },
+  );
+
+  it("keeps a milestone's tap area large at the track edge", () => {
+    const onItemTap = vi.fn();
+    render(
+      <GanttCanvas
+        {...props({ rows: [{ ...rows[1], isMilestone: true }], onItemTap })}
+      />,
+    );
+    const item = screen.getByRole("button", { name: "PO raised" });
+    expect(item).toHaveStyle({ width: "44px", height: "44px", left: "0px" });
+    fireEvent.click(item);
+    expect(onItemTap).toHaveBeenCalledWith("i1", expect.anything());
+  });
+
+  it("does not finish a resize on pointer leave, capture loss or another finger's release", () => {
+    const onResizeBar = vi.fn();
+    render(<GanttCanvas {...props({ onResizeBar })} />);
+    const handle = screen.getByLabelText("Resize PO raised");
+    const send = (type: string, pointerId: number, clientX: number) =>
+      fireEvent(
+        handle,
+        Object.assign(new MouseEvent(type, { bubbles: true, clientX }), {
+          pointerId,
+        }),
+      );
+    send("pointerdown", 1, 100);
+    send("pointermove", 1, 140);
+    send("pointerup", 2, 260);
+    send("pointerout", 1, 140);
+    send("lostpointercapture", 1, 140);
+    send("pointerup", 1, 140);
+    expect(onResizeBar).not.toHaveBeenCalled();
+    expect(handle.parentElement).toHaveStyle({ width: "50px" });
+  });
+});

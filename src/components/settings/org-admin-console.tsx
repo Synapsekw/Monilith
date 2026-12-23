@@ -45,7 +45,10 @@ export function OrgAdminConsole({
 
   return (
     <div className="space-y-4">
-      <div role="tablist" className="border-border flex gap-1 border-b">
+      <div
+        role="tablist"
+        className="border-border flex flex-wrap gap-1 border-b"
+      >
         {TABS.map((t) => (
           <button
             key={t}
@@ -53,7 +56,7 @@ export function OrgAdminConsole({
             role="tab"
             aria-selected={tab === t}
             className={cn(
-              "-mb-px border-b-2 px-3 py-2 text-sm font-medium capitalize transition-colors",
+              "-mb-px border-b-2 px-3 py-2 text-sm font-medium capitalize transition-colors pointer-coarse:min-h-11",
               "focus-visible:ring-ring/50 rounded-t-sm focus-visible:ring-2 focus-visible:outline-none",
               tab === t
                 ? "border-primary text-foreground"

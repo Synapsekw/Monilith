@@ -10,7 +10,11 @@ The bell shows a workspace refresh when the deployment changes, including on rol
 
 A newer desktop release adds a link to the matching installers in Settings. Older shells without a platform are Mac clients. The bell and native badge include unread updates. Opening a notice or choosing Mark all read saves the most recently read version per account and channel in local storage on that device.
 
-`/download` and Settings → Desktop app read both release feeds in parallel. Each read has a 2.5-second timeout and a 60-second cache lifetime. A failed read hides only that platform’s links and leaves workspace update detection available.
+`/download` and Settings → Desktop & iPad read both release feeds in parallel. Each read has a 2.5-second timeout and a 60-second cache lifetime. A failed read hides only that platform’s links and leaves workspace update detection available.
+
+## iPad
+
+Both pages show Safari’s Add to Home Screen instructions independently of installer availability. The site manifest launches the standalone web app at `/`, so it uses the usual sign-in and workspace routing. The Apple touch icon comes from `src/app/apple-icon.png`. No desktop release is needed to update the iPad web app.
 
 ## Windows x64 preview
 

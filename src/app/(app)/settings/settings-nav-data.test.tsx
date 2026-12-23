@@ -58,6 +58,13 @@ describe("settingsNavGroups", () => {
 });
 
 describe("SettingsNavData", () => {
+  it("points desktop and iPad users to the same settings page", async () => {
+    render(await SettingsNavData());
+    const link = screen.getByRole("link", { name: "Desktop & iPad" });
+    expect(link).toHaveAttribute("href", "/settings/desktop");
+    expect(link).toHaveClass("pointer-coarse:min-h-11");
+  });
+
   it("shows the Members entry to an org admin", async () => {
     isOrgAdminCached.mockResolvedValue(true);
 

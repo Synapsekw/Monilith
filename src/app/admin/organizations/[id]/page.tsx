@@ -48,7 +48,7 @@ export default async function AdminOrgPage({
       <header>
         <Link
           href="/admin/organizations"
-          className="text-primary text-xs font-medium"
+          className="text-primary inline-flex items-center text-xs font-medium pointer-coarse:min-h-11"
         >
           ← Organizations
         </Link>

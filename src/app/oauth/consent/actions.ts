@@ -7,7 +7,7 @@ import { getOauthClient } from "@/lib/mcp/oauth/client-store";
 import { createAuthorizationCode } from "@/lib/mcp/oauth/code-store";
 import { isRegisteredRedirectUri } from "@/lib/mcp/oauth/redirect-uri";
 
-export async function approveConsent(formData: FormData): Promise<void> {
+async function validateConsent(formData: FormData) {
   const user = await requireUser();
   const raw = Object.fromEntries(formData.entries());
   const parsed = authorizeRequestSchema.safeParse(raw);
@@ -24,16 +24,28 @@ export async function approveConsent(formData: FormData): Promise<void> {
     throw new Error("Unknown client or redirect_uri.");
   }
 
+  const redirectUrl = new URL(parsed.data.redirect_uri);
+  if (parsed.data.state !== undefined)
+    redirectUrl.searchParams.set("state", parsed.data.state);
+  return { user, request: parsed.data, redirectUrl };
+}
+
+export async function declineConsent(formData: FormData): Promise<void> {
+  const { redirectUrl } = await validateConsent(formData);
+  redirectUrl.searchParams.delete("code");
+  redirectUrl.searchParams.set("error", "access_denied");
+  redirect(redirectUrl.toString());
+}
+
+export async function approveConsent(formData: FormData): Promise<void> {
+  const { user, request, redirectUrl } = await validateConsent(formData);
   const code = await createAuthorizationCode({
-    clientId: parsed.data.client_id,
+    clientId: request.client_id,
     userId: user.id,
-    redirectUri: parsed.data.redirect_uri,
-    codeChallenge: parsed.data.code_challenge,
+    redirectUri: request.redirect_uri,
+    codeChallenge: request.code_challenge,
   });
 
-  const redirectUrl = new URL(parsed.data.redirect_uri);
   redirectUrl.searchParams.set("code", code);
-  if (parsed.data.state)
-    redirectUrl.searchParams.set("state", parsed.data.state);
   redirect(redirectUrl.toString());
 }

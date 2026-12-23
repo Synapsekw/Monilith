@@ -74,6 +74,8 @@ export function TimeCard({
   const [lastWeekStart, setLastWeekStart] = useState(data.weekStart);
   if (data.weekStart !== lastWeekStart) {
     setLastWeekStart(data.weekStart);
+    // Unsaved rows contain calendar dates from the old week.
+    setExtraRows([]);
     setLocalEdits(new Map());
   }
 
@@ -200,13 +202,13 @@ export function TimeCard({
   const weekTotal = dayTotals.reduce((s, x) => s + x, 0);
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="@container/schedule flex h-full min-w-0 flex-col">
       <PageHeader
         className="px-4 py-3"
         title="My Time"
         description="Log hours per task or category, by day. Saved as you go."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="ghost"
@@ -216,7 +218,7 @@ export function TimeCard({
             >
               <ChevronLeft aria-hidden />
             </Button>
-            <span className="font-mono text-sm font-medium tabular-nums">
+            <span className="font-mono text-sm font-medium whitespace-nowrap tabular-nums">
               Week of {weekLabel(data.weekStart)}
             </span>
             <Button
@@ -247,11 +249,17 @@ export function TimeCard({
           </EmptyState>
         </div>
       ) : (
-        <div data-scroll-container className="min-h-0 flex-1 overflow-auto">
+        <div
+          role="region"
+          aria-label="Weekly hours"
+          tabIndex={0}
+          data-scroll-container
+          className="min-h-0 flex-1 scroll-pt-12 scroll-pl-36 overflow-auto @xl/schedule:scroll-pl-64"
+        >
           <table className="w-full border-separate border-spacing-0 text-sm">
             <thead className="sticky top-0 z-20">
               <tr>
-                <th className="bg-card sticky left-0 z-30 w-64 min-w-64 border-r border-b px-4 py-2 text-left">
+                <th className="bg-card sticky left-0 z-30 w-36 max-w-36 min-w-36 border-r border-b px-2 py-2 text-left @xl/schedule:w-64 @xl/schedule:max-w-64 @xl/schedule:min-w-64 @xl/schedule:px-4">
                   <Kicker>Task / Category</Kicker>
                 </th>
                 {data.days.map((day) => (
@@ -278,12 +286,12 @@ export function TimeCard({
                 );
                 return (
                   <tr key={row.key} className="group">
-                    <td className="bg-surface group-hover:bg-state-hover/20 sticky left-0 z-10 w-64 min-w-64 border-r border-b px-4 py-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">
+                    <td className="bg-surface group-hover:bg-state-hover/20 sticky left-0 z-10 w-36 max-w-36 min-w-36 border-r border-b px-2 py-2 @xl/schedule:w-64 @xl/schedule:max-w-64 @xl/schedule:min-w-64 @xl/schedule:px-4">
+                      <div className="max-w-full min-w-0">
+                        <p className="text-sm font-medium wrap-anywhere">
                           {row.label}
                         </p>
-                        <p className="text-muted-foreground text-2xs truncate">
+                        <p className="text-muted-foreground text-2xs wrap-anywhere">
                           {row.kind === "item"
                             ? (row.boardName ?? "Item")
                             : "Category"}
@@ -296,7 +304,7 @@ export function TimeCard({
                         className="border-b px-1.5 py-1.5 text-center align-middle"
                       >
                         <TimeCell
-                          manualSecs={cell.manualSecs}
+                          manualSecs={effManual(row.key, cell)}
                           timerSecs={cell.timerSecs}
                           ariaLabel={`${row.label}, ${dayLabel(cell.day)}`}
                           onCommit={(h) => commitCell(row, cell.day, h)}

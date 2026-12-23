@@ -76,7 +76,7 @@ export function UnfiledDashboards({
 
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <Kicker>02</Kicker>
           <h2 className="text-sm font-semibold">Unfiled dashboards</h2>
@@ -99,9 +99,12 @@ export function UnfiledDashboards({
           {dashboards.map((d) => (
             <li
               key={d.id}
-              className="flex items-center justify-between px-3 py-2 text-sm"
+              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
             >
-              <Link href={`/dashboards/${d.id}`} className="font-medium">
+              <Link
+                href={`/dashboards/${d.id}`}
+                className="min-w-0 truncate font-medium pointer-coarse:min-h-11 pointer-coarse:content-center"
+              >
                 {d.name}
               </Link>
               {folders.length > 0 ? (

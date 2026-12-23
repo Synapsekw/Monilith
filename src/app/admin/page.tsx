@@ -69,7 +69,7 @@ export default async function AdminOverview() {
             </h2>
             <Link
               href="/admin/organizations"
-              className="text-primary text-xs font-medium"
+              className="text-primary inline-flex shrink-0 items-center text-xs font-medium pointer-coarse:min-h-11"
             >
               View all →
             </Link>
@@ -85,12 +85,12 @@ export default async function AdminOverview() {
                   key={o.id}
                   className="flex items-center justify-between gap-3 py-2"
                 >
-                  <span className="text-foreground min-w-0 truncate">
+                  <span className="text-foreground min-w-0 wrap-anywhere">
                     {o.name}
                   </span>
                   <Link
                     href={`/admin/organizations/${o.id}`}
-                    className="text-primary shrink-0 text-xs font-medium"
+                    className="text-primary inline-flex shrink-0 items-center text-xs font-medium pointer-coarse:min-h-11"
                   >
                     Manage →
                   </Link>
@@ -107,7 +107,7 @@ export default async function AdminOverview() {
             </h2>
             <Link
               href="/admin/audit"
-              className="text-primary text-xs font-medium"
+              className="text-primary inline-flex shrink-0 items-center text-xs font-medium pointer-coarse:min-h-11"
             >
               View all →
             </Link>

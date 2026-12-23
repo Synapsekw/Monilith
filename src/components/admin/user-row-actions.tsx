@@ -164,7 +164,7 @@ export function UserRowActions({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete user</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="wrap-anywhere">
               This permanently deletes {email} and all of their data. Type the
               email to confirm.
             </DialogDescription>
@@ -176,7 +176,7 @@ export function UserRowActions({
             placeholder={email}
             aria-label="Type the user's email to confirm deletion"
             {...delStatus.controlProps}
-            className="bg-surface focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
+            className="bg-surface focus-visible:ring-ring w-full min-w-0 rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11"
           />
           {error && (
             <p {...delStatus.messageProps} className="text-destructive text-xs">

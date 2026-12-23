@@ -42,6 +42,7 @@ describe("modal overlays", () => {
         </DialogContent>
       </Dialog>,
     );
+    expect(slot("dialog-content")).toHaveClass("overflow-y-auto","grid-cols-1");
     const overlay = slot("dialog-overlay");
     expect(overlay.className).not.toContain("backdrop-blur");
     expect(overlay).toHaveClass("bg-black/50");
@@ -56,6 +57,7 @@ describe("modal overlays", () => {
         </AlertDialogContent>
       </AlertDialog>,
     );
+    expect(slot("alert-dialog-content")).toHaveClass("overflow-y-auto");
     const overlay = slot("alert-dialog-overlay");
     expect(overlay.className).not.toContain("backdrop-blur");
     expect(overlay).toHaveClass("bg-black/50");
@@ -71,6 +73,7 @@ describe("modal overlays", () => {
       </Sheet>,
     );
     const content = slot("sheet-content");
+    expect(content.querySelector("button")).toHaveClass("pointer-coarse:size-11");
     expect(content).toHaveClass("duration-200", "ease-keystone");
     expect(content.className).not.toContain("duration-300");
     expect(content.className).not.toContain("ease-in-out");

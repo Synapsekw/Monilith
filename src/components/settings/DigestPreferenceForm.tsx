@@ -21,8 +21,9 @@ export function DigestPreferenceForm({
   const [pending, startTransition] = useTransition();
 
   return (
-    <div className="md:flex md:justify-end">
+    <div className="flex items-center md:justify-end pointer-coarse:min-h-11 pointer-coarse:px-3">
       <Switch
+        id="weekly-digest"
         aria-label="Email me the weekly plan health digest"
         checked={!optOut}
         disabled={pending}

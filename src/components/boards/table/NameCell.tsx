@@ -205,7 +205,7 @@ export const NameCell = memo(function NameCell({
             }
           }}
           aria-label={`Rename ${item.name}`}
-          className="h-6 px-1.5 pointer-coarse:h-8"
+          className="h-6 px-1.5 pointer-coarse:h-11"
         />
       </div>
     );

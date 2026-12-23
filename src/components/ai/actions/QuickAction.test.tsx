@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const { proposeActions, executeActions } = vi.hoisted(() => ({
@@ -24,19 +24,85 @@ beforeEach(() => {
 });
 
 describe("QuickAction", () => {
+  it("applies only the selected proposal and keeps cancellation and results local", async () => {
+    const proposals = ["Atlas", "Borealis", "Cygnus"].map((name) => ({
+      kind: "create_item",
+      boardId: "b1",
+      groupId: "g1",
+      name,
+      summary: `Create ${name}`,
+      warnings: [],
+    }));
+    proposeActions.mockResolvedValue({
+      ok: true,
+      data: {
+        proposals: proposals.map((action, index) => ({
+          proposalId: `proposal-${index}`,
+          action,
+        })),
+      },
+    });
+    executeActions
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { results: [{ ok: false, error: "Group removed" }], effects: [] },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { results: [{ ok: true, itemId: "i9" }], effects: [] },
+      });
+    const onClose = vi.fn();
+    render(<QuickAction onClose={onClose} />);
+    await userEvent.type(
+      screen.getByLabelText(/command/i),
+      "create three tasks",
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^run$/i }));
+    const [first, second, third] = await screen.findAllByRole("group", {
+      name: /proposed action/i,
+    });
+    await userEvent.dblClick(
+      within(second).getByRole("button", { name: /approve/i }),
+    );
+    expect(executeActions).toHaveBeenCalledExactlyOnceWith({
+      proposalId: "proposal-1",
+      actions: [proposals[1]],
+    });
+    expect(await within(second).findByText("Group removed")).toBeVisible();
+    await userEvent.click(
+      within(first).getByRole("button", { name: /cancel/i }),
+    );
+    expect(onClose).not.toHaveBeenCalled();
+    expect(
+      within(first).queryByRole("button", { name: /approve/i }),
+    ).toBeNull();
+    await userEvent.click(
+      within(third).getByRole("button", { name: /approve/i }),
+    );
+    expect(executeActions).toHaveBeenCalledTimes(2);
+    expect(executeActions).toHaveBeenLastCalledWith({
+      proposalId: "proposal-2",
+      actions: [proposals[2]],
+    });
+    expect(await within(third).findByText(/created/i)).toBeVisible();
+    expect(within(second).getByText("Group removed")).toBeVisible();
+  });
+
   it("proposes, shows a confirm card, and executes on approve", async () => {
     proposeActions.mockResolvedValue({
       ok: true,
       data: {
-        proposalId: "p-1",
-        actions: [
+        proposals: [
           {
-            kind: "create_item",
-            boardId: "b1",
-            groupId: "g1",
-            name: "Ship v2",
-            summary: 'Create task "Ship v2" in Backlog',
-            warnings: [],
+            proposalId: "p-1",
+            action: {
+              kind: "create_item",
+              boardId: "b1",
+              groupId: "g1",
+              name: "Ship v2",
+              summary: 'Create task "Ship v2" in Backlog',
+              warnings: [],
+            },
           },
         ],
       },
@@ -68,14 +134,16 @@ describe("QuickAction", () => {
     proposeActions.mockResolvedValue({
       ok: true,
       data: {
-        proposalId: "p-1",
-        actions: [
+        proposals: [
           {
-            kind: "create_group",
-            boardId: "b1",
-            name: "X",
-            summary: "Create group",
-            warnings: [],
+            proposalId: "p-1",
+            action: {
+              kind: "create_group",
+              boardId: "b1",
+              name: "X",
+              summary: "Create group",
+              warnings: [],
+            },
           },
         ],
       },
@@ -100,7 +168,7 @@ describe("QuickAction", () => {
   it("renders a clarification when no actions are proposed", async () => {
     proposeActions.mockResolvedValue({
       ok: true,
-      data: { actions: [], clarification: "Which board?" },
+      data: { proposals: [], clarification: "Which board?" },
     });
     render(<QuickAction onClose={() => {}} />);
     await userEvent.type(screen.getByLabelText(/command/i), "do something");
@@ -121,7 +189,7 @@ describe("QuickAction", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/working/i);
     resolve({
       ok: true,
-      data: { actions: [], clarification: "Which board?", history: [] },
+      data: { proposals: [], clarification: "Which board?", history: [] },
     });
     expect(await screen.findByText(/Which board\?/)).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
@@ -135,20 +203,26 @@ describe("QuickAction", () => {
     proposeActions
       .mockResolvedValueOnce({
         ok: true,
-        data: { actions: [], clarification: "Which board?", history: history1 },
+        data: {
+          proposals: [],
+          clarification: "Which board?",
+          history: history1,
+        },
       })
       .mockResolvedValueOnce({
         ok: true,
         data: {
-          proposalId: "p-1",
-          actions: [
+          proposals: [
             {
-              kind: "create_item",
-              boardId: "b1",
-              groupId: "g1",
-              name: "Ship v2",
-              summary: 'Create task "Ship v2" in Backlog',
-              warnings: [],
+              proposalId: "p-1",
+              action: {
+                kind: "create_item",
+                boardId: "b1",
+                groupId: "g1",
+                name: "Ship v2",
+                summary: 'Create task "Ship v2" in Backlog',
+                warnings: [],
+              },
             },
           ],
           history: history1,
@@ -185,15 +259,17 @@ describe("QuickAction", () => {
     proposeActions.mockResolvedValue({
       ok: true,
       data: {
-        proposalId: "p-1",
-        actions: [
+        proposals: [
           {
-            kind: "move_item",
-            boardId: "b1",
-            itemId: "i-qysea",
-            groupId: "g-software",
-            summary: 'Move "QYSEA" from Backlog to Software',
-            warnings: [],
+            proposalId: "p-1",
+            action: {
+              kind: "move_item",
+              boardId: "b1",
+              itemId: "i-qysea",
+              groupId: "g-software",
+              summary: 'Move "QYSEA" from Backlog to Software',
+              warnings: [],
+            },
           },
         ],
       },
@@ -222,15 +298,17 @@ describe("QuickAction", () => {
     proposeActions.mockResolvedValue({
       ok: true,
       data: {
-        proposalId: "p-1",
-        actions: [
+        proposals: [
           {
-            kind: "move_item",
-            boardId: "b1",
-            itemId: "i-qysea",
-            groupId: "g-software",
-            summary: 'Move "QYSEA" from Backlog to Software',
-            warnings: [],
+            proposalId: "p-1",
+            action: {
+              kind: "move_item",
+              boardId: "b1",
+              itemId: "i-qysea",
+              groupId: "g-software",
+              summary: 'Move "QYSEA" from Backlog to Software',
+              warnings: [],
+            },
           },
         ],
       },
@@ -264,15 +342,17 @@ describe("QuickAction", () => {
     proposeActions.mockResolvedValue({
       ok: true,
       data: {
-        proposalId: "p-1",
-        actions: [
+        proposals: [
           {
-            kind: "create_item",
-            boardId: "b1",
-            groupId: "g1",
-            name: "Ship v2",
-            summary: 'Create task "Ship v2" in Backlog',
-            warnings: [],
+            proposalId: "p-1",
+            action: {
+              kind: "create_item",
+              boardId: "b1",
+              groupId: "g1",
+              name: "Ship v2",
+              summary: 'Create task "Ship v2" in Backlog',
+              warnings: [],
+            },
           },
         ],
       },

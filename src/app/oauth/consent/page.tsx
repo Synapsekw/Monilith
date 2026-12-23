@@ -3,7 +3,8 @@ import { requireUser } from "@/lib/auth/session";
 import { authorizeRequestSchema } from "@/lib/validations/mcp-oauth";
 import { getOauthClient } from "@/lib/mcp/oauth/client-store";
 import { REFRESH_TOKEN_IDLE_DAYS } from "@/lib/mcp/oauth/lifetimes";
-import { approveConsent } from "./actions";
+import { Button } from "@/components/ui/button";
+import { approveConsent, declineConsent } from "./actions";
 
 // Both dynamic reads resolve inside the Suspense boundary (Cache Components) —
 // same pattern as src/app/(auth)/change-password/page.tsx.
@@ -25,7 +26,7 @@ export async function ConsentGate({
   if (!client) return <p>Unknown client.</p>;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 p-6">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6 [overflow-wrap:anywhere]">
       <h1 className="text-xl font-semibold">
         {client.client_name} wants to access your Monolith account
       </h1>
@@ -38,18 +39,19 @@ export async function ConsentGate({
         {REFRESH_TOKEN_IDLE_DAYS} days, if you change your password or sign out
         everywhere, or when you revoke it in Settings.
       </p>
-      <form action={approveConsent} className="flex gap-3">
+      {/* An implicit submit must never grant access. */}
+      <form action={declineConsent} className="flex flex-wrap gap-3">
         {Object.entries(parsed.data).map(([key, value]) =>
           value === undefined ? null : (
             <input key={key} type="hidden" name={key} value={value} />
           ),
         )}
-        <button
-          type="submit"
-          className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm font-medium"
-        >
+        <Button type="submit" variant="outline">
+          Cancel
+        </Button>
+        <Button type="submit" formAction={approveConsent}>
           Allow access
-        </button>
+        </Button>
       </form>
     </main>
   );

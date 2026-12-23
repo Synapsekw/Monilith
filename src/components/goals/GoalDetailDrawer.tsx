@@ -241,7 +241,7 @@ function GoalEditor({
           onChange={(e) =>
             patch({ goalId: goal.id, status: e.target.value as GoalStatus })
           }
-          className="border-input h-9 rounded-md border bg-transparent px-2 text-sm"
+          className="border-input h-9 w-full min-w-0 rounded-md border bg-transparent px-2 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base"
         >
           {STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -258,7 +258,7 @@ function GoalEditor({
           {...fieldProps("ownerId")}
           value={goal.ownerId}
           onChange={(e) => patch({ goalId: goal.id, ownerId: e.target.value })}
-          className="border-input h-9 rounded-md border bg-transparent px-2 text-sm"
+          className="border-input h-9 w-full min-w-0 rounded-md border bg-transparent px-2 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base"
         >
           {members.map((m) => (
             <option key={m.userId} value={m.userId}>
@@ -346,7 +346,7 @@ function GoalEditor({
                         aria-controls={panelId}
                         aria-label={`Edit done mapping for ${boardName(l.boardId)}`}
                         onClick={() => toggleExpand(l.boardId)}
-                        className="text-muted-foreground hover:text-foreground flex flex-1 items-center gap-1.5 text-left"
+                        className="text-muted-foreground hover:text-foreground flex min-w-0 flex-1 items-center gap-1.5 text-left wrap-anywhere pointer-coarse:min-h-11"
                       >
                         {open ? (
                           <ChevronDown className="size-3.5" aria-hidden />
@@ -365,7 +365,7 @@ function GoalEditor({
                             links.filter((x) => x.boardId !== l.boardId),
                           )
                         }
-                        className="text-muted-foreground hover:text-foreground"
+                        className="text-muted-foreground hover:text-foreground grid shrink-0 place-items-center pointer-coarse:size-11"
                       >
                         <X className="size-3.5" />
                       </button>
@@ -406,7 +406,7 @@ function GoalEditor({
                 aria-label="Add a board"
                 value={addBoard}
                 onChange={(e) => setAddBoard(e.target.value)}
-                className="border-input h-8 flex-1 rounded-md border bg-transparent px-2 text-sm"
+                className="border-input h-8 min-w-0 flex-1 rounded-md border bg-transparent px-2 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base"
               >
                 <option value="">Add a board…</option>
                 {addable.map((b) => (
@@ -429,7 +429,7 @@ function GoalEditor({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="edit-start">Start date</Label>
           <Input

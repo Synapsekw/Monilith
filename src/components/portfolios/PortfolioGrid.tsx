@@ -89,11 +89,11 @@ export function PortfolioGrid({
   }, [rows, sort]);
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-2">
-        <div className="flex items-center gap-1.5">
+    <div className="flex h-full min-w-0 flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-muted-foreground text-xs">Sort by</span>
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
             {(["name", "health", "progress", "priority"] as SortKey[]).map(
               (k) => (
                 <button
@@ -102,7 +102,7 @@ export function PortfolioGrid({
                   aria-pressed={sort === k}
                   onClick={() => setSort(k)}
                   className={cn(
-                    "focus-visible:ring-ring rounded px-2 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                    "focus-visible:ring-ring rounded px-2 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
                     sort === k
                       ? "bg-accent text-foreground"
                       : "text-muted-foreground hover:bg-state-hover/50 hover:text-foreground",
@@ -117,7 +117,13 @@ export function PortfolioGrid({
         <AddBoardDialog portfolioId={portfolioId} boards={addableBoards} />
       </div>
 
-      <div data-scroll-container className="min-h-0 flex-1 overflow-auto">
+      <div
+        role="region"
+        aria-label="Portfolio boards"
+        tabIndex={0}
+        data-scroll-container
+        className="min-h-0 flex-1 overflow-auto"
+      >
         <table className="w-full text-sm">
           <thead className="text-muted-foreground bg-card sticky top-0 z-10 text-left text-xs">
             <tr className="border-b">
@@ -151,12 +157,12 @@ export function PortfolioGrid({
                 <td className="px-3 py-2">
                   <Link
                     href={`/boards/${row.boardId}`}
-                    className="font-medium hover:underline"
+                    className="inline-flex max-w-60 min-w-32 items-center font-medium wrap-anywhere hover:underline pointer-coarse:min-h-11"
                   >
                     {row.name}
                   </Link>
                 </td>
-                <td className="text-muted-foreground px-3 py-2">
+                <td className="text-muted-foreground min-w-32 px-3 py-2 wrap-anywhere">
                   {row.owner?.fullName ?? "—"}
                 </td>
                 <td className="px-3 py-2">
@@ -176,7 +182,7 @@ export function PortfolioGrid({
                 <td className="px-3 py-2">
                   <PriorityPill priority={row.priority} />
                 </td>
-                <td className="text-muted-foreground max-w-48 truncate px-3 py-2 text-xs">
+                <td className="text-muted-foreground max-w-48 min-w-32 px-3 py-2 text-xs wrap-anywhere">
                   {row.statusNote ?? "—"}
                 </td>
                 <td className="px-3 py-2 text-right tabular-nums">

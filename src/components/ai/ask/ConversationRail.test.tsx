@@ -36,6 +36,20 @@ const briefings: ConversationRow[] = [
 ];
 
 describe("ConversationRail surface model", () => {
+  it("keeps the last briefing reachable inside the scrolling rail", async () => {
+    const many = Array.from({ length: 30 }, (_, i) => ({
+      ...briefings[0],
+      id: `b${i}`,
+      title: `Report ${i}`,
+    }));
+    render(<ConversationRail chats={chats} briefings={many} />);
+    await userEvent.click(screen.getByText(/briefings/i));
+    const last = screen.getByRole("link", { name: "Report 29" });
+    expect(last.closest("[data-scroll-container]")).toHaveClass(
+      "overflow-y-auto",
+    );
+  });
+
   /**
    * The rail is transparent atmosphere sitting directly on `.app-wash` (see
    * `src/app/ask/layout.test.tsx`), so its chrome must not paint an opaque

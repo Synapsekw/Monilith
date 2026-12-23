@@ -108,7 +108,7 @@ export function NumbersEditor({
       onChange={(e) => setRaw(e.target.value)}
       onKeyDown={onKey}
       onBlur={commit}
-      className="h-6 px-1.5 text-center text-xs tabular-nums md:text-xs pointer-coarse:h-8"
+      className="h-6 px-1.5 text-center text-xs tabular-nums md:text-xs pointer-coarse:h-11"
     />
   );
 }
@@ -141,7 +141,7 @@ export function PercentEditor({
       onChange={(e) => setRaw(e.target.value)}
       onKeyDown={onKey}
       onBlur={commit}
-      className="h-6 px-1.5 text-center text-xs tabular-nums md:text-xs pointer-coarse:h-8"
+      className="h-6 px-1.5 text-center text-xs tabular-nums md:text-xs pointer-coarse:h-11"
     />
   );
 }
@@ -166,7 +166,7 @@ export function CurrencyEditor({
   }
   const onKey = useCommitKeys(commit, onCancel);
   return (
-    <div className="flex h-6 items-center gap-1.5 pointer-coarse:h-8">
+    <div className="flex h-6 items-center gap-1.5 pointer-coarse:h-11">
       <span className="text-muted-foreground shrink-0 text-xs">
         {dirhamSignEnabled(settings) ? <DirhamSign /> : code}
       </span>
@@ -178,7 +178,7 @@ export function CurrencyEditor({
         onChange={(e) => setRaw(e.target.value)}
         onKeyDown={onKey}
         onBlur={commit}
-        className="h-6 px-1.5 text-center text-xs tabular-nums md:text-xs pointer-coarse:h-8"
+        className="h-6 px-1.5 text-center text-xs tabular-nums md:text-xs pointer-coarse:h-11"
       />
     </div>
   );
@@ -536,7 +536,7 @@ function TextLikeEditor({
             }
             commit();
           }}
-          className="h-6 px-1.5 text-center text-xs md:text-xs pointer-coarse:h-8"
+          className="h-6 px-1.5 text-center text-xs md:text-xs pointer-coarse:h-11"
           {...status.controlProps}
         />
       </PopoverAnchor>

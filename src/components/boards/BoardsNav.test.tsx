@@ -943,20 +943,15 @@ describe("BoardsNav folder header disclosure", () => {
     ).toContain("focus-visible:ring-2");
   });
 
-  it("keeps the chevron in the 24px lead column but grows its touch target", () => {
+  it("keeps the touch chevron separate from the neighboring link", () => {
     renderWithFolder();
-    // Class arithmetic (jsdom has no layout), guarding the trade-off: the
-    // chevron must stay 24px wide in LAYOUT or every board row under it shifts
-    // off the folder's column. The 44px touch minimum is a real box with a
-    // -10px margin each side (44 − 2×10 = 24), NOT an unclipped
-    // `before:-inset-2.5` overlay — that one bled into the neighbouring rows
-    // and swallowed their taps.
+    // Touch reserves the same full lead slot for the folder and child rows.
     const chevron = screen.getByRole("button", {
       name: "Toggle Acme Rebrand",
     });
     expect(chevron.className).toContain("size-6");
     expect(chevron.className).toContain("pointer-coarse:size-11");
-    expect(chevron.className).toContain("pointer-coarse:-mx-2.5");
+    expect(chevron.className).not.toContain("pointer-coarse:-mx-");
     expect(chevron.className).not.toMatch(/before:-inset-/);
   });
 

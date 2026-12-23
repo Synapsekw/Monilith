@@ -52,7 +52,7 @@ describe("PendingAccounts", () => {
     expect(
       screen.getByRole("heading", { name: /waiting for approval/i }),
     ).toBeTruthy();
-    expect(screen.getByText("ada@eand.com")).toBeTruthy();
+    expect(screen.getByText("ada@eand.com")).toHaveClass("wrap-anywhere");
     expect(screen.getByText("probe-1@example.com")).toBeTruthy();
     expect(screen.queryByText("Organizations")).toBeNull();
     expect(screen.getAllByText("Nov 12, 2026")).toHaveLength(2);

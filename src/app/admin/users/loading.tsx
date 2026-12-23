@@ -9,7 +9,7 @@ export default function AdminUsersLoading() {
   return (
     <AdminListSkeleton
       label="users"
-      gridClass="grid grid-cols-[1.6fr_2fr_0.7fr_120px] gap-3"
+      gridClass="grid min-w-[36rem] grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_6rem_3rem] gap-3"
       cellWidths={["w-44", "w-40", "w-16", null]}
       rows={10}
       toolbar="search"

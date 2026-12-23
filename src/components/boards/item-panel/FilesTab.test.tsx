@@ -44,6 +44,26 @@ const base = {
 };
 
 describe("FilesTab", () => {
+  it("downloads from a signed attachment URL without an async popup", async () => {
+    const activate = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+    const popup = vi.spyOn(window, "open").mockReturnValue(null);
+    try {
+      render(<FilesTab cache={{ attachments: [att("a")] }} {...base} />);
+      fireEvent.click(screen.getByRole("button", { name: "Download" }));
+      await vi.waitFor(() => expect(activate).toHaveBeenCalledOnce());
+      expect(activate.mock.instances[0]).toHaveAttribute(
+        "href",
+        "https://signed/x",
+      );
+      expect(activate.mock.instances[0]).toHaveAttribute("download");
+      expect(popup).not.toHaveBeenCalled();
+    } finally {
+      activate.mockRestore();
+      popup.mockRestore();
+    }
+  });
   it("renders the empty state when there are no files", () => {
     render(<FilesTab cache={{ attachments: [] }} {...base} />);
     expect(screen.getByText(/No files yet/i)).toBeInTheDocument();

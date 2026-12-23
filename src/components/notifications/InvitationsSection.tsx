@@ -27,7 +27,7 @@ export function InvitationsSection({
       <Kicker className="block px-3 pt-2">Invitations</Kicker>
       <ul>
         {invites.map((i) => (
-          <li key={i.id} className="space-y-2 px-3 py-2 text-sm">
+          <li key={i.id} className="space-y-2 px-3 py-2 text-sm wrap-anywhere">
             <p>{invitationSummary(i)}</p>
             <p className="text-muted-foreground text-xs">
               {i.folder_name

@@ -224,7 +224,7 @@ function DueControl({
       <PopoverContent
         aria-label="Change due date"
         align="end"
-        className="w-auto p-2"
+        className="max-h-(--radix-popover-content-available-height) w-auto overflow-y-auto p-2"
       >
         <div className="mb-1 flex gap-1 border-b pb-2">
           {quick.map((q) => (
@@ -232,7 +232,7 @@ function DueControl({
               key={q.label}
               type="button"
               onClick={() => pick(q.iso)}
-              className="bg-surface-muted hover:border-border-hover focus-visible:ring-ring flex-1 rounded-sm border px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 pointer-coarse:py-2.5"
+              className="bg-surface-muted hover:border-border-hover focus-visible:ring-ring flex-1 rounded-sm border px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 pointer-coarse:min-h-11"
             >
               {q.label}
             </button>
@@ -306,7 +306,7 @@ function Row({
           {item.reason}
         </p>
       </Link>
-      <div className="col-start-2 mt-1 flex items-center gap-1.5 sm:col-start-3 sm:mt-0">
+      <div className="col-start-2 mt-1 flex min-w-0 flex-wrap items-center gap-1.5 sm:col-start-3 sm:mt-0">
         {item.status ? (
           <span className="prism-chip bg-surface-muted text-muted-foreground max-w-40 shrink-0 truncate rounded-sm px-2.5 py-0.5 text-xs font-medium">
             {item.status}
@@ -469,7 +469,7 @@ export function TodayFocus({
             <Link
               href="/ask?start=today"
               onClick={armAsk}
-              className="prism-action bg-surface hover:border-border-hover hover:bg-state-hover focus-visible:ring-ring ease-keystone group inline-flex h-8 items-center gap-2 rounded-[10px] border px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-[border-color,background-color,transform] outline-none focus-visible:ring-2 active:scale-[0.97]"
+              className="prism-action bg-surface hover:border-border-hover hover:bg-state-hover focus-visible:ring-ring ease-keystone group inline-flex h-8 items-center gap-2 rounded-[10px] border px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-[border-color,background-color,transform] outline-none focus-visible:ring-2 active:scale-[0.97] pointer-coarse:h-11"
             >
               <AskAiMark className="text-primary ease-keystone size-4 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-[18deg]" />
               Ask about my day
@@ -484,7 +484,7 @@ export function TodayFocus({
               Dates use UTC. Set your timezone in{" "}
               <Link
                 href="/settings/preferences"
-                className="text-primary underline underline-offset-2"
+                className="text-primary inline-flex items-center underline underline-offset-2 pointer-coarse:min-h-11"
               >
                 Preferences
               </Link>

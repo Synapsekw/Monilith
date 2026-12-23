@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/popover";
 
 const SELECT_CLASS =
-  "border-input bg-transparent focus-visible:border-ring focus-visible:ring-ring/50 h-8 w-full rounded-lg border px-2.5 text-sm transition-colors outline-none focus-visible:ring-3 disabled:opacity-50 dark:bg-input/30";
+  "border-input bg-transparent focus-visible:border-ring focus-visible:ring-ring/50 h-8 w-full min-w-0 rounded-lg border pointer-coarse:min-h-11 pointer-coarse:text-base px-2.5 text-sm transition-colors outline-none focus-visible:ring-3 disabled:opacity-50 dark:bg-input/30";
 
 const PRIORITIES: PortfolioPriority[] = ["low", "medium", "high", "critical"];
 const PRIORITY_LABEL: Record<PortfolioPriority, string> = {
@@ -108,7 +108,10 @@ export function EditPlacementPopover({
           <MoreHorizontal aria-hidden />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72">
+      <PopoverContent
+        align="end"
+        className="max-h-(--radix-popover-content-available-height) w-72 overflow-y-auto"
+      >
         <div className="flex flex-col gap-3 text-left">
           <p className="text-sm font-medium">Edit placement</p>
 

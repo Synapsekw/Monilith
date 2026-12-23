@@ -83,7 +83,7 @@ function FilterSelect({
         <button
           type="button"
           aria-label={label}
-          className="hover:bg-state-hover/50 focus-visible:ring-ring text-foreground inline-flex h-7 max-w-40 items-center gap-1 truncate rounded border px-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          className="hover:bg-state-hover/50 focus-visible:ring-ring text-foreground inline-flex h-7 max-w-40 items-center gap-1 truncate rounded border px-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         >
           {current ? current.label : allLabel}
         </button>
@@ -93,7 +93,7 @@ function FilterSelect({
         aria-label={label}
         align="start"
         sideOffset={4}
-        className="flex max-h-72 min-w-44 flex-col gap-0.5 overflow-auto p-1"
+        className="flex max-h-[min(18rem,var(--radix-popover-content-available-height))] min-w-44 flex-col gap-0.5 overflow-auto p-1"
       >
         <button
           type="button"
@@ -104,7 +104,7 @@ function FilterSelect({
             setOpen(false);
           }}
           className={cn(
-            "hover:bg-state-hover focus-visible:ring-ring rounded px-2 py-1 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
+            "hover:bg-state-hover focus-visible:ring-ring shrink-0 rounded px-2 py-1 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
             value === null && "bg-accent",
           )}
         >
@@ -121,7 +121,7 @@ function FilterSelect({
               setOpen(false);
             }}
             className={cn(
-              "hover:bg-state-hover focus-visible:ring-ring truncate rounded px-2 py-1 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
+              "hover:bg-state-hover focus-visible:ring-ring shrink-0 rounded px-2 py-1 text-left text-xs wrap-anywhere transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
               value === o.value && "bg-accent",
             )}
           >
@@ -241,16 +241,16 @@ export function WorkloadGrid({
   }, [grid.rows, sort]);
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="@container/schedule flex h-full min-w-0 flex-col">
       <PageHeader
-        className="px-4 py-3"
+        className="max-h-1/2 shrink-0 flex-wrap overflow-y-auto px-4 py-3"
         kicker="Planning"
         title="Workload"
         description="Assigned effort vs. capacity, by week. Edit a person's capacity to recolor their row."
         actions={
           <div className="flex flex-wrap items-center gap-3">
             {workspaces.length > 0 ? (
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-muted-foreground text-xs">Workspace</span>
                 <FilterSelect
                   label="Filter by workspace"
@@ -266,7 +266,7 @@ export function WorkloadGrid({
               </div>
             ) : null}
             {boards.length > 0 ? (
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-muted-foreground text-xs">Board</span>
                 <FilterSelect
                   label="Filter by board"
@@ -277,9 +277,9 @@ export function WorkloadGrid({
                 />
               </div>
             ) : null}
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-muted-foreground text-xs">Show</span>
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1">
                 {(
                   ["planned", "actual", "both", "variance"] as WorkloadMetric[]
                 ).map((m) => (
@@ -291,7 +291,7 @@ export function WorkloadGrid({
                       setParam({ metric: m === "planned" ? null : m })
                     }
                     className={cn(
-                      "focus-visible:ring-ring rounded px-2 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                      "focus-visible:ring-ring rounded px-2 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                       metric === m
                         ? "bg-accent text-foreground"
                         : "text-muted-foreground hover:bg-state-hover/50 hover:text-foreground",
@@ -302,9 +302,9 @@ export function WorkloadGrid({
                 ))}
               </div>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-muted-foreground text-xs">Sort</span>
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1">
                 {(["name", "load"] as SortKey[]).map((k) => (
                   <button
                     key={k}
@@ -312,7 +312,7 @@ export function WorkloadGrid({
                     aria-pressed={sort === k}
                     onClick={() => setParam({ sort: k })}
                     className={cn(
-                      "focus-visible:ring-ring rounded px-2 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                      "focus-visible:ring-ring rounded px-2 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                       sort === k
                         ? "bg-accent text-foreground"
                         : "text-muted-foreground hover:bg-state-hover/50 hover:text-foreground",
@@ -334,13 +334,19 @@ export function WorkloadGrid({
         }
       />
 
-      <div data-scroll-container className="min-h-0 flex-1 overflow-auto">
+      <div
+        role="region"
+        aria-label="Weekly workload"
+        tabIndex={0}
+        data-scroll-container
+        className="min-h-0 flex-1 scroll-pt-12 scroll-pl-36 overflow-auto @xl/schedule:scroll-pl-56"
+      >
         <table className="w-full border-separate border-spacing-0 text-sm">
           <thead className="sticky top-0 z-20">
             <tr>
               <th
                 scope="col"
-                className="bg-card text-muted-foreground sticky left-0 z-30 w-56 min-w-56 border-r border-b px-4 py-2 text-left text-xs font-medium"
+                className="bg-card text-muted-foreground sticky left-0 z-30 w-36 max-w-36 min-w-36 border-r border-b px-2 py-2 text-left text-xs font-medium @xl/schedule:w-56 @xl/schedule:max-w-56 @xl/schedule:min-w-56 @xl/schedule:px-4"
               >
                 Member
               </th>
@@ -367,8 +373,8 @@ export function WorkloadGrid({
                 <tr key={row.userId ?? "__unassigned"} className="group">
                   <td
                     className={cn(
-                      "bg-surface group-hover:bg-state-hover/20 sticky left-0 z-10 w-56 min-w-56 border-r border-b px-4 py-2",
-                      isUnassigned && "bg-surface-muted/40",
+                      "bg-surface group-hover:bg-state-hover/20 sticky left-0 z-10 w-36 max-w-36 min-w-36 border-r border-b px-2 py-2 @xl/schedule:w-56 @xl/schedule:max-w-56 @xl/schedule:min-w-56 @xl/schedule:px-4",
+                      isUnassigned && "bg-surface-muted",
                     )}
                   >
                     <MemberRowHeader
@@ -432,7 +438,7 @@ export function WorkloadGrid({
                           >
                             <button
                               type="button"
-                              className="focus-visible:ring-ring w-full rounded focus-visible:ring-2 focus-visible:outline-none"
+                              className="focus-visible:ring-ring w-full rounded focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11"
                               aria-label={`Show daily actuals for ${memberName}, week of ${weekLabel}`}
                             >
                               {cellEl}

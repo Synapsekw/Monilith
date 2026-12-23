@@ -78,7 +78,7 @@ export function InvitePanel({
           }}
           aria-label="Invite email"
           {...err.controlProps}
-          className="min-w-0 flex-1"
+          className="min-w-0 flex-1 basis-48"
         />
         <Select
           value={role}
@@ -118,7 +118,7 @@ export function InvitePanel({
             key={i.id}
             className="flex items-center justify-between gap-3 py-2.5"
           >
-            <span className="min-w-0 truncate">
+            <span className="min-w-0 wrap-anywhere">
               <span className="text-foreground">{i.email}</span>
               <span className="text-muted-foreground capitalize">
                 {" "}

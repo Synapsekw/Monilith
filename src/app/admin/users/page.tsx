@@ -61,11 +61,11 @@ export default async function AdminUsers({
           defaultValue={q}
           placeholder="Search by email…"
           aria-label="Search users by email"
-          className="bg-surface focus-visible:ring-ring flex-1 rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
+          className="bg-surface focus-visible:ring-ring min-w-0 flex-1 rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11"
         />
         <button
           type="submit"
-          className="bg-primary/15 text-primary rounded-md border px-4 py-2 text-sm font-medium"
+          className="bg-primary/15 text-primary rounded-md border px-4 py-2 text-sm font-medium pointer-coarse:min-h-11"
         >
           Search
         </button>
@@ -80,7 +80,12 @@ export default async function AdminUsers({
       )}
 
       {people.length > 0 && (
-        <div className="bg-surface overflow-hidden rounded-lg border">
+        <div
+          className="bg-surface overflow-x-auto rounded-lg border"
+          role="region"
+          aria-label="Users"
+          tabIndex={0}
+        >
           <div className={`${USER_ROW_GRID} border-b px-4 py-2.5`}>
             <Kicker>Email</Kicker>
             <Kicker>Organizations</Kicker>
@@ -110,7 +115,12 @@ export default async function AdminUsers({
               Not real customers — the platform agent and seeded test fixtures
             </span>
           </summary>
-          <div className="border-t">
+          <div
+            className="overflow-x-auto border-t"
+            role="region"
+            aria-label="System and test accounts"
+            tabIndex={0}
+          >
             {systemAndTest.map((u) => (
               <UserRow key={u.id} user={u} />
             ))}

@@ -175,13 +175,15 @@ export function StructureStep({
               return (
                 <tr key={gridIndex} className="border-b last:border-0">
                   <td className="px-2 py-1.5 align-top">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select row ${gridIndex + 1}`}
-                      checked={selected.has(gridIndex)}
-                      onChange={() => toggleSelect(gridIndex)}
-                      className="accent-primary size-3.5"
-                    />
+                    <label className="grid shrink-0 cursor-pointer place-items-center pointer-coarse:size-11">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select row ${gridIndex + 1}`}
+                        checked={selected.has(gridIndex)}
+                        onChange={() => toggleSelect(gridIndex)}
+                        className="accent-primary size-3.5"
+                      />
+                    </label>
                   </td>
                   <td className="px-2 py-1.5 align-top">
                     <Select

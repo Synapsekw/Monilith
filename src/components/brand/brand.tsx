@@ -20,7 +20,7 @@ export function Brand({ collapsed = false }: { collapsed?: boolean }) {
       href="/landing"
       aria-label="MONOLITH — landing"
       className={cn(
-        "focus-visible:ring-ring flex w-fit items-center gap-2 rounded-md px-1 py-0.5 focus-visible:ring-2 focus-visible:outline-none",
+        "focus-visible:ring-ring flex w-fit items-center gap-2 rounded-md px-1 py-0.5 focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
         !collapsed && "-ml-1",
       )}
     >

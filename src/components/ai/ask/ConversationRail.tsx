@@ -90,7 +90,7 @@ function RailRow({
           value={title}
           disabled={isPending}
           aria-label="Conversation title"
-          className="h-8 text-sm"
+          className="h-8 text-sm pointer-coarse:h-11 pointer-coarse:text-base"
           onChange={(e) => setTitle(e.target.value)}
           onBlur={commitRename}
           onKeyDown={(e) => {
@@ -118,7 +118,7 @@ function RailRow({
         href={`/ask/${conversation.id}`}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "min-w-0 flex-1 truncate px-3 py-2 text-sm",
+          "min-w-0 flex-1 truncate px-3 py-2 text-sm pointer-coarse:py-3",
           active
             ? "text-foreground"
             : "text-muted-foreground group-hover/row:text-foreground",
@@ -134,7 +134,7 @@ function RailRow({
             size="icon-sm"
             aria-label="Conversation actions"
             disabled={isPending}
-            className="mr-1 shrink-0 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100"
+            className="mr-1 shrink-0 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100 any-pointer-coarse:opacity-100"
           >
             <MoreHorizontal className="size-4" />
           </Button>
@@ -202,7 +202,7 @@ function RailSection({
       onToggle={(e) => onOpenChange(e.currentTarget.open)}
       className="group/section"
     >
-      <summary className="hover:text-foreground flex cursor-pointer list-none items-center gap-1.5 px-3 pt-2 pb-1 transition-colors select-none">
+      <summary className="hover:text-foreground flex cursor-pointer list-none items-center gap-1.5 px-3 pt-2 pb-1 transition-colors select-none pointer-coarse:min-h-11">
         {/* Rotates rather than swapping glyphs, so the marker cannot flash a
             different width mid-toggle. */}
         <ChevronRight className="text-kicker size-3 shrink-0 transition-transform group-open/section:rotate-90" />
@@ -284,6 +284,7 @@ export function ConversationRail({
         <Button
           variant="outline"
           className="w-full justify-start gap-2 bg-transparent"
+          data-new-chat=""
           onClick={() => router.push("/ask")}
         >
           <Plus className="size-4" /> New chat
@@ -296,74 +297,77 @@ export function ConversationRail({
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Search conversations"
             placeholder="Search conversations"
-            className="pl-8 text-sm"
+            className="pl-8 text-sm pointer-coarse:h-11 pointer-coarse:text-base"
           />
         </div>
       </div>
 
-      <nav
-        aria-label="Chats"
+      <div
         data-scroll-container
-        className="min-h-0 flex-1 overflow-y-auto px-2 pb-3"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto"
       >
-        {chats.length === 0 ? (
-          <p className="text-muted-foreground px-3 py-2 text-xs">
-            No conversations yet.
-          </p>
-        ) : filteredChats.length === 0 ? (
-          <p className="text-muted-foreground px-3 py-2 text-xs">No matches.</p>
-        ) : (
-          groups.map((g) => (
-            <RailSection
-              key={g.key}
-              label={g.label}
-              rows={g.rows}
-              activePath={pathname}
-              open={searching || (openSections[g.key] ?? false)}
-              onOpenChange={(open) =>
-                setOpenSections((s) => ({ ...s, [g.key]: open }))
-              }
-            />
-          ))
-        )}
-      </nav>
-
-      {/* Collapsed by default: a daily briefing is a report, not a chat the
-          owner is mid-conversation with — it should not compete with the rows
-          above for attention on first paint. */}
-      {briefings.length > 0 && (
-        <details
-          aria-label="Briefings"
-          role="group"
-          // Same search override the chat sections use: a query that matches
-          // only a briefing must not leave its one result folded away.
-          open={searching || briefingsOpen}
-          onToggle={(e) => setBriefingsOpen(e.currentTarget.open)}
-          className="border-border shrink-0 border-t px-2 pt-2 pb-3"
-        >
-          <summary className="cursor-pointer px-3 py-1 select-none">
-            {/* Counts what the section will SHOW, not what was loaded: a
-                search that matches only a briefing left the collapsed summary
-                claiming the pre-search total while the list under it had been
-                filtered to something else. */}
-            <Kicker>{`Briefings (${filteredBriefings.length})`}</Kicker>
-          </summary>
-          <ul className="mt-1 flex flex-col gap-0.5">
-            {filteredBriefings.map((c) => (
-              <RailRow
-                key={c.id}
-                conversation={c}
-                active={pathname === `/ask/${c.id}`}
-              />
-            ))}
-          </ul>
-          {filteredBriefings.length === 0 && (
+        <nav aria-label="Chats" className="shrink-0 grow px-2 pb-3">
+          {chats.length === 0 ? (
+            <p className="text-muted-foreground px-3 py-2 text-xs">
+              No conversations yet.
+            </p>
+          ) : filteredChats.length === 0 ? (
             <p className="text-muted-foreground px-3 py-2 text-xs">
               No matches.
             </p>
+          ) : (
+            groups.map((g) => (
+              <RailSection
+                key={g.key}
+                label={g.label}
+                rows={g.rows}
+                activePath={pathname}
+                open={searching || (openSections[g.key] ?? false)}
+                onOpenChange={(open) =>
+                  setOpenSections((s) => ({ ...s, [g.key]: open }))
+                }
+              />
+            ))
           )}
-        </details>
-      )}
+        </nav>
+
+        {/* Collapsed by default: a daily briefing is a report, not a chat the
+          owner is mid-conversation with — it should not compete with the rows
+          above for attention on first paint. */}
+        {briefings.length > 0 && (
+          <details
+            aria-label="Briefings"
+            role="group"
+            // Same search override the chat sections use: a query that matches
+            // only a briefing must not leave its one result folded away.
+            open={searching || briefingsOpen}
+            onToggle={(e) => setBriefingsOpen(e.currentTarget.open)}
+            className="border-border shrink-0 border-t px-2 pt-2 pb-3"
+          >
+            <summary className="cursor-pointer px-3 py-1 select-none pointer-coarse:min-h-11 pointer-coarse:py-3">
+              {/* Counts what the section will SHOW, not what was loaded: a
+                search that matches only a briefing left the collapsed summary
+                claiming the pre-search total while the list under it had been
+                filtered to something else. */}
+              <Kicker>{`Briefings (${filteredBriefings.length})`}</Kicker>
+            </summary>
+            <ul className="mt-1 flex flex-col gap-0.5">
+              {filteredBriefings.map((c) => (
+                <RailRow
+                  key={c.id}
+                  conversation={c}
+                  active={pathname === `/ask/${c.id}`}
+                />
+              ))}
+            </ul>
+            {filteredBriefings.length === 0 && (
+              <p className="text-muted-foreground px-3 py-2 text-xs">
+                No matches.
+              </p>
+            )}
+          </details>
+        )}
+      </div>
     </div>
   );
 }

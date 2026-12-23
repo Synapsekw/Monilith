@@ -606,7 +606,10 @@ function CompletionFields({
               <legend className="mb-1">Counts as done</legend>
               <div className="flex flex-col gap-1 rounded-md border p-2">
                 {options.map((o) => (
-                  <label key={o.id} className="flex items-center gap-2">
+                  <label
+                    key={o.id}
+                    className="flex items-center gap-2 pointer-coarse:min-h-11"
+                  >
                     <input
                       type="checkbox"
                       className="accent-primary size-4"
@@ -664,7 +667,10 @@ function ListFields({
             </span>
           ) : (
             board?.allColumns.map((c) => (
-              <label key={c.id} className="flex items-center gap-2">
+              <label
+                key={c.id}
+                className="flex items-center gap-2 pointer-coarse:min-h-11"
+              >
                 <input
                   type="checkbox"
                   className="accent-primary size-4"

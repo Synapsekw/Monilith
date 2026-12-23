@@ -42,6 +42,49 @@ import {
  * `@dnd-kit/sortable`, and importing it would drag that package into the module
  * graph of all eight eager call sites.
  */
+// A finger emits pointerdown *before* touchstart on iPad. Once an activator
+// claims it, dnd-kit ignores the other sensor, bypassing the hold entirely.
+class MousePenSensor extends PointerSensor {
+  static activators: typeof PointerSensor.activators =
+    PointerSensor.activators.map(({ eventName, handler }) => ({
+      eventName,
+      handler: (event, options) =>
+        event.nativeEvent.pointerType !== "touch" && handler(event, options),
+    }));
+}
+
+// TouchSensor rejects an initial multi-touch, but a second finger arriving
+// after a hold can still commit on the first touchend. Treat the remainder
+// of that gesture as cancelled, even if the extra finger lifts first.
+class SingleTouchSensor extends TouchSensor {
+  constructor(props: ConstructorParameters<typeof TouchSensor>[0]) {
+    let interrupted = false;
+    const checkTouches = (event: TouchEvent) => {
+      if (event.touches.length > 1) interrupted = true;
+    };
+    const finish = (cancelled: boolean) => {
+      window.removeEventListener("touchstart", checkTouches, true);
+      if (cancelled || interrupted) props.onCancel();
+      else props.onEnd();
+    };
+    super({
+      ...props,
+      onStart: (point) => {
+        if (!interrupted) props.onStart(point);
+      },
+      onMove: (point) => {
+        if (!interrupted) props.onMove(point);
+      },
+      onEnd: () => finish(false),
+      onCancel: () => finish(true),
+    });
+    window.addEventListener("touchstart", checkTouches, {
+      capture: true,
+      passive: true,
+    });
+  }
+}
+
 const POINTER_OPTIONS = { activationConstraint: { distance: 6 } } as const;
 const TOUCH_OPTIONS = {
   activationConstraint: { delay: 200, tolerance: 8 },
@@ -59,8 +102,8 @@ export function useTouchAwareSensors(options?: {
   // INTERNAL context a new value — and every `useDraggable`/`useSortable` on
   // the surface re-renders off that context, straight through `React.memo`.
   // On the board table that was every visible row body on every cell edit.
-  const pointer = useSensor(PointerSensor, POINTER_OPTIONS);
-  const touch = useSensor(TouchSensor, TOUCH_OPTIONS);
+  const pointer = useSensor(MousePenSensor, POINTER_OPTIONS);
+  const touch = useSensor(SingleTouchSensor, TOUCH_OPTIONS);
   // Constructed unconditionally: `useSensor` is a hook, so a conditional call
   // would change the hook order between renders. `useSensors` filters nullish
   // entries (verified in @dnd-kit/core@6.3.1, core.cjs.development.js:205-212),

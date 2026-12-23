@@ -60,18 +60,18 @@ export function AiBoardReviewBanner({ boardId }: AiBoardReviewBannerProps) {
   return (
     <div
       className={cn(
-        "border-primary/20 bg-primary/5 relative flex flex-col gap-3 rounded-lg border px-4 py-3 sm:flex-row sm:items-center sm:gap-4",
+        "border-primary/20 bg-primary/5 relative flex flex-wrap items-center gap-3 rounded-lg border py-3 pr-10 pl-4 sm:gap-4 pointer-coarse:pr-14",
       )}
     >
       <button
         aria-label="Dismiss banner"
         onClick={() => setDismissed(true)}
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-2 right-2 rounded-sm p-0.5 focus-visible:ring-2 focus-visible:outline-none"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-2 right-2 flex items-center justify-center rounded-sm p-0.5 focus-visible:ring-2 focus-visible:outline-none pointer-coarse:top-1 pointer-coarse:right-1 pointer-coarse:size-11"
       >
         <X className="size-3.5" aria-hidden />
       </button>
 
-      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+      <div className="flex min-w-0 flex-1 basis-52 items-start gap-2.5">
         <Sparkles className="text-primary mt-0.5 size-4 shrink-0" aria-hidden />
         <p className="text-sm">
           <span className="font-medium">AI generated</span> this board — review
@@ -79,7 +79,7 @@ export function AiBoardReviewBanner({ boardId }: AiBoardReviewBannerProps) {
         </p>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 pl-6 sm:pl-0">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           size="sm"
           variant="default"

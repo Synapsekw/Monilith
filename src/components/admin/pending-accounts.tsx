@@ -25,7 +25,8 @@ import type { ActionResult } from "@/lib/actions/result";
 /** Email, signup date, actions. There is no Organizations column: a pending
  *  account can never belong to an organization. The last column holds two
  *  labelled buttons instead of one icon menu. */
-const PENDING_ROW_GRID = "grid grid-cols-[2fr_0.8fr_auto] gap-3";
+const PENDING_ROW_GRID =
+  "grid grid-cols-1 gap-2 @xl/pending:grid-cols-[minmax(0,2fr)_minmax(6rem,0.8fr)_10rem] @xl/pending:gap-3";
 
 /** Signup date only. Locale and zone are pinned so the server render and the
  *  hydrated client produce the same string (see lib/datetime/format.ts). */
@@ -53,9 +54,9 @@ export function PendingAccounts({
   return (
     <section
       aria-labelledby="pending-accounts-title"
-      className="bg-surface overflow-hidden rounded-lg border"
+      className="bg-surface @container/pending rounded-lg border"
     >
-      <div className="flex items-baseline gap-2 border-b px-4 py-3">
+      <div className="flex flex-wrap items-baseline gap-2 border-b px-4 py-3">
         <h2
           id="pending-accounts-title"
           className="text-foreground text-sm font-medium"
@@ -70,11 +71,13 @@ export function PendingAccounts({
             Showing the newest {accounts.length}
           </span>
         ) : null}
-        <span className="text-kicker ml-auto hidden text-xs sm:inline">
+        <span className="text-kicker ml-auto hidden text-xs @xl/pending:inline">
           New accounts can&apos;t join an organization until approved
         </span>
       </div>
-      <div className={`${PENDING_ROW_GRID} border-b px-4 py-2.5`}>
+      <div
+        className={`${PENDING_ROW_GRID} border-b px-4 py-2.5 @max-xl/pending:hidden`}
+      >
         <Kicker>Email</Kicker>
         <Kicker>Signed up</Kicker>
         <span />
@@ -114,7 +117,9 @@ function PendingRow({ account }: { account: PlatformUser }) {
     <div
       className={`${PENDING_ROW_GRID} items-center border-b px-4 py-3 text-sm last:border-b-0`}
     >
-      <span className="text-foreground truncate">{account.email ?? "—"}</span>
+      <span className="text-foreground wrap-anywhere">
+        {account.email ?? "—"}
+      </span>
       <time
         dateTime={account.createdAt}
         className="text-muted-foreground tabular-nums"
@@ -150,7 +155,7 @@ function PendingRow({ account }: { account: PlatformUser }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Reject this account?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogDescription className="wrap-anywhere">
               {email} won&apos;t be able to join any organization. You can still
               approve it later from this page.
             </AlertDialogDescription>

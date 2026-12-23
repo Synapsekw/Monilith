@@ -34,7 +34,7 @@ beforeEach(() => {
 
 /** The SettingRow root for a given row label. */
 function rowOf(label: string): Element | null | undefined {
-  return screen.getByText(label, { selector: "p" }).parentElement
+  return screen.getByText(label, { selector: "p, label" }).parentElement
     ?.parentElement;
 }
 
@@ -49,6 +49,13 @@ describe("PreferencesSettingsPage", () => {
     expect(theme).toBeTruthy();
     expect(theme?.nextElementSibling).toBe(reach);
     expect(reach?.nextElementSibling).toBe(celebrate);
+    const toggle = screen.getByRole("switch", {
+      name: "Celebrate completed items",
+    });
+    expect(screen.getByText("Celebrate completed items")).toHaveAttribute(
+      "for",
+      toggle.id,
+    );
 
     expect(
       screen.getByText("How far your theme colour reaches into the app."),

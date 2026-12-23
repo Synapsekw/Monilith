@@ -3,6 +3,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { Column } from "@/lib/boards/queries";
+import { COLUMN_FIT_COARSE_MIN } from "@/lib/boards/fit-column-width";
 import { ColumnHeader } from "@/components/boards/ColumnHeader";
 import { resolveColumnWidth, type ColumnHeaderControls } from "./shared";
 
@@ -29,14 +30,31 @@ export function SortableColumnHeader({
     isDragging,
     // View only: not sortable — no mouse, touch or keyboard sensor picks it up.
   } = useSortable({ id: column.id, disabled: !col.canEdit });
+  function setLiveWidth(width?: number) {
+    col.setLiveWidths((current) => {
+      if (current[column.id] === width) return current;
+      const next = { ...current };
+      if (width === undefined) delete next[column.id];
+      else next[column.id] = width;
+      return next;
+    });
+  }
+
   return (
     <ColumnHeader
       column={column}
       canEdit={col.canEdit}
-      width={resolveColumnWidth(column, col.liveWidths, col.autoFitWidths)}
+      width={resolveColumnWidth(
+        column,
+        col.liveWidths,
+        col.autoFitWidths,
+        col.coarse,
+      )}
+      minWidth={col.coarse ? COLUMN_FIT_COARSE_MIN : undefined}
       onRename={(n) => col.renameColumn(column.id, n)}
       onDelete={() => col.deleteColumn(column.id)}
-      onResize={(w) => col.setLiveWidths((m) => ({ ...m, [column.id]: w }))}
+      onResize={setLiveWidth}
+      onResizeCancel={() => setLiveWidth(col.liveWidths[column.id])}
       // View only: the live width above holds for the session; nothing saves.
       onResizeEnd={(w) => {
         if (col.canEdit) col.resizeColumn(column.id, w);
@@ -44,12 +62,7 @@ export function SortableColumnHeader({
       onAutoFit={() => {
         // Drop the live width too. It is set during a drag and never cleared
         // afterwards, so it would keep masking the (now null) saved width.
-        col.setLiveWidths((m) => {
-          if (!(column.id in m)) return m;
-          const next = { ...m };
-          delete next[column.id];
-          return next;
-        });
+        setLiveWidth();
         if (col.canEdit) col.resizeColumn(column.id, null);
       }}
       onEditOptions={() => col.onEditOptions(column)}

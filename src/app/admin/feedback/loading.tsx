@@ -9,7 +9,7 @@ export default function AdminFeedbackLoading() {
   return (
     <AdminListSkeleton
       label="feedback"
-      gridClass="grid grid-cols-[0.5fr_2fr_1fr_1fr_90px] gap-3"
+      gridClass="grid min-w-[39rem] grid-cols-[4rem_minmax(0,1fr)_6rem_6rem_5rem] gap-3"
       cellWidths={["w-10", "w-56", "w-20", "w-16", null]}
       rows={8}
       toolbar="filters"

@@ -17,10 +17,8 @@ import {
 } from "@/lib/boards/overdue";
 import { useLoadedBoardCache } from "@/lib/boards/use-board-cache";
 import { useBoardMutations } from "@/lib/boards/use-board-mutations";
-import {
-  getAttachmentDownloadUrl,
-  getAttachmentPreviewUrls,
-} from "@/lib/collaboration/actions";
+import { downloadAttachment } from "@/lib/collaboration/download-attachment";
+import { getAttachmentPreviewUrls } from "@/lib/collaboration/actions";
 
 /**
  * "Fields": every column of the board with THIS item's value, edited in place
@@ -218,13 +216,7 @@ export function FieldsSection({
             setLightbox((s) => (s ? { ...s, index: i } : s))
           }
           onClose={() => setLightbox(null)}
-          onDownload={(a) => {
-            void getAttachmentDownloadUrl({ attachmentId: a.id }).then(
-              (res) => {
-                if (res.ok) window.open(res.data.url, "_blank", "noopener");
-              },
-            );
-          }}
+          onDownload={(a) => downloadAttachment(a.id)}
           onDelete={(a) => {
             mutations.deleteColumnFile(a.id);
             setLightbox(null);

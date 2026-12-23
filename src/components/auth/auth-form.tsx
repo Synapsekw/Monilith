@@ -173,7 +173,7 @@ export function AuthForm({ mode, footer, initialError, next }: AuthFormProps) {
             {!isSignup ? (
               <Link
                 href="/forgot-password"
-                className="text-muted-foreground hover:text-foreground self-end text-xs underline-offset-4 hover:underline"
+                className="text-muted-foreground hover:text-foreground inline-flex items-center self-end text-xs underline-offset-4 hover:underline pointer-coarse:min-h-11"
               >
                 Forgot password?
               </Link>

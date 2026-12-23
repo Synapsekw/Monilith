@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -66,4 +67,21 @@ describe("TimeCard empty week", () => {
     expect(container.querySelector("svg[data-mood]")).toBeNull();
     expect(screen.getAllByRole("button", { name: "Add row" })).toHaveLength(1);
   });
+});
+
+it("never offers a locally added row with the previous week's dates after navigation", async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <TimeCard data={EMPTY} categories={["Design"]} />,
+  );
+  await user.click(screen.getAllByRole("button", { name: "Add row" })[0]);
+  await user.click(screen.getByRole("option", { name: "Design" }));
+  expect(screen.getAllByRole("textbox")).toHaveLength(3);
+  const next = {
+    ...EMPTY,
+    weekStart: "2026-07-06",
+    days: ["2026-07-06", "2026-07-07", "2026-07-08"],
+  };
+  rerender(<TimeCard data={next} categories={["Design"]} />);
+  expect(screen.queryAllByRole("textbox")).toHaveLength(0);
 });

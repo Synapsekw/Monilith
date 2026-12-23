@@ -60,11 +60,13 @@ export function DockSeam({
 
   /** Set by a pointer that travelled: the click it produces is not a fold. */
   const dragged = useRef(false);
+  const release = useRef<(() => void) | null>(null);
+  useEffect(() => () => release.current?.(), []);
 
   if (!slot) return null;
 
   return createPortal(
-    <CardSeam side="right" className="max-md:hidden">
+    <CardSeam side="right" className="max-lg:hidden">
       {/* A CLOSED dock has no width to drag, so the strip claims no separator
           role and no tab stop there — it would announce a value range that
           cannot be changed. Closed, it is a mouse convenience over the cap
@@ -83,20 +85,30 @@ export function DockSeam({
           open && "cursor-col-resize touch-none",
         )}
         onPointerDown={(e) => {
+          if (e.isPrimary === false || release.current) return;
           dragged.current = false;
           if (!open) return;
+          const pointerId = e.pointerId;
           const startX = e.clientX;
           const startedAt = Date.now();
           const settle = (ev: PointerEvent) => {
+            if (ev.pointerId !== pointerId) return;
             if (
+              ev.type === "pointercancel" ||
               Math.abs(ev.clientX - startX) > CLICK_SLOP ||
               Date.now() - startedAt > CLICK_MS
             ) {
               dragged.current = true;
             }
+            release.current?.();
+          };
+          release.current = () => {
             window.removeEventListener("pointerup", settle);
+            window.removeEventListener("pointercancel", settle);
+            release.current = null;
           };
           window.addEventListener("pointerup", settle);
+          window.addEventListener("pointercancel", settle);
           onResizeStart(e);
         }}
         onClick={() => {

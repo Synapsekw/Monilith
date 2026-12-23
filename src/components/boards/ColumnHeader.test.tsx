@@ -296,7 +296,7 @@ describe("ColumnHeader — Quiet Grid", () => {
     expect(classes).not.toContain("pt-3.5");
     // Coarse pointers keep the in-flow, left-to-right layout.
     expect(classes).toContain("pointer-coarse:justify-start");
-    expect(classes).toContain("pointer-coarse:px-2");
+    expect(classes).toContain("pointer-coarse:px-6");
   });
 
   it("centers the label on the column: the grip and the menu are taken out of the flow", () => {
@@ -473,5 +473,79 @@ describe("ColumnHeader — double-click to fit", () => {
     fireEvent.doubleClick(handle);
     expect(onAutoFit).toHaveBeenCalledTimes(1);
     expect(onResizeEnd).not.toHaveBeenCalled();
+  });
+});
+
+describe("resize gesture ownership", () => {
+  function setup() {
+    const onResize = vi.fn();
+    const onResizeEnd = vi.fn();
+    const onResizeCancel = vi.fn();
+    const onAutoFit = vi.fn();
+    const { unmount } = render(
+      <ColumnHeader
+        column={col()}
+        width={200}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+        onResize={onResize}
+        onResizeEnd={onResizeEnd}
+        onResizeCancel={onResizeCancel}
+        onAutoFit={onAutoFit}
+      />,
+    );
+    const handle = screen.getByLabelText("Resize Notes");
+    function send(type: string, pointerId: number, clientX = 100) {
+      fireEvent(
+        handle,
+        Object.assign(new MouseEvent(type, { bubbles: true, clientX }), {
+          pointerId,
+          pointerType: "touch",
+          isPrimary: pointerId === 1,
+        }),
+      );
+    }
+    return { send, onResize, onResizeEnd, onResizeCancel, onAutoFit, unmount };
+  }
+  it.each(["pointercancel", "lostpointercapture"])(
+    "discards live width and subsequent events on %s",
+    (event) => {
+      const { send, onResizeEnd, onResizeCancel } = setup();
+      send("pointerdown", 1);
+      send("pointermove", 1, 160);
+      send(event, 1);
+      send("pointermove", 2, 330);
+      send("pointerup", 2);
+      send("pointerup", 1);
+      expect(onResizeEnd).not.toHaveBeenCalled();
+      expect(onResizeCancel).toHaveBeenCalledTimes(1);
+    },
+  );
+  it("ignores movement, release and cancellation by a second finger", () => {
+    const { send, onResizeEnd, onResizeCancel } = setup();
+    send("pointerdown", 1);
+    send("pointermove", 1, 130);
+    send("pointerdown", 2);
+    send("pointermove", 2, 350);
+    send("pointercancel", 2);
+    send("pointerup", 2);
+    expect(onResizeEnd).not.toHaveBeenCalled();
+    send("pointerup", 1);
+    expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(230);
+    expect(onResizeCancel).not.toHaveBeenCalled();
+  });
+  it("removes window listeners on unmount", () => {
+    const { send, unmount, onResizeEnd } = setup();
+    send("pointerdown", 1);
+    send("pointermove", 1, 170);
+    unmount();
+    fireEvent.pointerUp(window, { pointerId: 1 });
+    expect(onResizeEnd).not.toHaveBeenCalled();
+  });
+  it("offers auto-fit as a single menu selection", () => {
+    const { onAutoFit } = setup();
+    fireEvent.click(screen.getByLabelText("Notes column menu"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Auto-fit column" }));
+    expect(onAutoFit).toHaveBeenCalledTimes(1);
   });
 });

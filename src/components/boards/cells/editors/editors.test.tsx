@@ -863,7 +863,7 @@ describe("commitKeepsEditorOpen", () => {
 });
 
 describe("inline cell editors — dense rows", () => {
-  it("NumbersEditor is 24px so it fits a 28px row, and 32px on coarse", () => {
+  it("NumbersEditor is 24px so it fits a 28px row, and 44px on coarse", () => {
     render(
       <NumbersEditor
         value={{ n: 3 }}
@@ -876,7 +876,7 @@ describe("inline cell editors — dense rows", () => {
     const classes = input.className.split(/\s+/);
     expect(classes).toContain("h-6");
     expect(classes).not.toContain("h-8");
-    expect(classes).toContain("pointer-coarse:h-8");
+    expect(classes).toContain("pointer-coarse:h-11");
     // Centered, so the number does not jump sideways when the cell opens.
     expect(classes).toContain("text-center");
   });

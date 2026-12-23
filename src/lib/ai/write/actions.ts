@@ -30,6 +30,10 @@ import { listVisibleWorkspaces } from "@/lib/org/visible-roster";
 import { getActiveWorkspaceId } from "@/lib/workspaces/active";
 import { fail, type ActionResult } from "@/lib/actions/result";
 
+// Each confirmation card has its own one-use claim, including when the
+// assistant proposes several independent changes in the same reply.
+export type QuickProposal = { proposalId: string; action: ValidatedAction };
+
 const instructionSchema = z.object({
   instruction: z.string().trim().min(3).max(1000),
 });
@@ -62,9 +66,7 @@ export async function proposeActions(input: {
   history?: unknown;
 }): Promise<
   ActionResult<{
-    /** Names this proposal when it is applied, so it is applied once. */
-    proposalId: string;
-    actions: ValidatedAction[];
+    proposals: QuickProposal[];
     clarification?: string;
     history: AiConversationTurn[];
   }>
@@ -111,8 +113,10 @@ export async function proposeActions(input: {
     return {
       ok: true,
       data: {
-        proposalId: crypto.randomUUID(),
-        actions: result.actions,
+        proposals: result.actions.map((action) => ({
+          proposalId: crypto.randomUUID(),
+          action,
+        })),
         clarification: result.clarification,
         history: result.messages,
       },

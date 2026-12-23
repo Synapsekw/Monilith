@@ -3,7 +3,8 @@ import { UserRowActions } from "@/components/admin/user-row-actions";
 
 /** Column template shared by the header, the people table and the collapsed
  *  system/test section, so all three stay aligned as one grid. */
-export const USER_ROW_GRID = "grid grid-cols-[1.6fr_2fr_0.7fr_120px] gap-3";
+export const USER_ROW_GRID =
+  "grid min-w-[36rem] grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_6rem_3rem] gap-3";
 
 /**
  * One row of the platform user list. Extracted so the "System & test accounts"
@@ -32,8 +33,8 @@ export function UserRow({ user }: { user: PlatformUser }) {
     <div
       className={`${USER_ROW_GRID} items-center border-b px-4 py-3 text-sm last:border-b-0`}
     >
-      <span className="text-foreground truncate">{user.email ?? "—"}</span>
-      <span className="text-muted-foreground truncate">
+      <span className="text-foreground wrap-anywhere">{user.email ?? "—"}</span>
+      <span className="text-muted-foreground wrap-anywhere">
         {user.orgNames.length ? user.orgNames.join(" · ") : "—"}
       </span>
       <span className={tone}>{label}</span>

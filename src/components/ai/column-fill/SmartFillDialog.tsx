@@ -101,7 +101,7 @@ export function SmartFillDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="w-[calc(100%-2rem)] [overflow-wrap:anywhere] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Smart fill “{sourceColumn.name}”</DialogTitle>
           <DialogDescription>
@@ -122,7 +122,7 @@ export function SmartFillDialog({
               </p>
             </div>
 
-            <fieldset className="flex flex-col gap-1">
+            <fieldset className="flex min-w-0 flex-col gap-1">
               <legend className="mb-1.5">
                 <Kicker size="xs">Fill into</Kicker>
               </legend>
@@ -134,15 +134,16 @@ export function SmartFillDialog({
                 pickable.map((c) => (
                   <label
                     key={c.id}
-                    className="hover:border-border-hover has-checked:border-border has-checked:bg-accent flex cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-sm"
+                    className="hover:border-border-hover has-checked:border-border has-checked:bg-accent flex cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-sm pointer-coarse:min-h-11"
                   >
                     <input
                       type="radio"
                       name="smart-fill-target"
+                      disabled={isClassifying}
                       value={c.id}
                       checked={targetColumnId === c.id}
                       onChange={() => setTargetColumnId(c.id)}
-                      className="accent-primary size-3.5"
+                      className="accent-primary size-3.5 shrink-0 pointer-coarse:size-5"
                     />
                     {c.name}
                   </label>

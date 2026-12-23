@@ -11,6 +11,17 @@ beforeEach(() => {
 });
 
 describe("McpClientGuide", () => {
+  it("lets a keyboard user move between setup tabs and identifies the active panel", async () => {
+    const user = userEvent.setup();
+    render(<McpClientGuide serverUrl="https://x.test/api/mcp" />);
+    await user.tab();
+    expect(screen.getByRole("tab", { name: /claude desktop/i })).toHaveFocus();
+    await user.keyboard("{ArrowRight}");
+    expect(
+      await screen.findByRole("tabpanel", { name: /claude.ai/i }),
+    ).toHaveTextContent(/open claude.ai/i);
+  });
+
   it("shows Claude Desktop steps by default", () => {
     render(<McpClientGuide serverUrl="https://x.test/api/mcp" />);
     expect(

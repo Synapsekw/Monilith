@@ -61,10 +61,12 @@ export function NotificationPreferencesForm({
           <SettingRow
             key={kind}
             label={copy.label}
+            htmlFor={`notify-${kind}`}
             description={copy.description}
           >
-            <div className="md:flex md:justify-end">
+            <div className="flex items-center md:justify-end pointer-coarse:min-h-11 pointer-coarse:px-3">
               <Switch
+                id={`notify-${kind}`}
                 aria-label={copy.label}
                 checked={enabled}
                 disabled={pending}

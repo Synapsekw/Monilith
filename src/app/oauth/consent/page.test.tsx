@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 const { requireUser, getOauthClient } = vi.hoisted(() => ({
   requireUser: vi.fn(),
@@ -11,7 +12,11 @@ vi.mock("@/lib/mcp/oauth/client-store", () => ({
   getOauthClient: (id: string) => getOauthClient(id),
 }));
 // Server Action — the form only needs a callable reference to render.
-vi.mock("./actions", () => ({ approveConsent: async () => {} }));
+vi.mock("./actions", () => ({
+  approveConsent: vi.fn(),
+  declineConsent: vi.fn(),
+}));
+import { approveConsent, declineConsent } from "./actions";
 
 import { ConsentGate } from "./page";
 
@@ -38,6 +43,20 @@ beforeEach(() => {
  * in the app. It said "Pulse" — a product name that no longer exists.
  */
 describe("OAuth consent screen", () => {
+  it("submits only the decline action on Cancel", async () => {
+    render(await ConsentGate({ searchParams: Promise.resolve(PARAMS) }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(approveConsent).not.toHaveBeenCalled();
+    expect(declineConsent).toHaveBeenCalledTimes(1);
+  });
+
+  it("requires an explicit Allow access for the grant", async () => {
+    render(await ConsentGate({ searchParams: Promise.resolve(PARAMS) }));
+    await userEvent.click(screen.getByRole("button", { name: "Allow access" }));
+    expect(approveConsent).toHaveBeenCalledTimes(1);
+    expect(declineConsent).not.toHaveBeenCalled();
+  });
+
   it("asks to access the user's Monolith account, never a Pulse one", async () => {
     render(await ConsentGate({ searchParams: Promise.resolve(PARAMS) }));
 

@@ -31,6 +31,10 @@ describe("WorkspaceNavItem", () => {
       <WorkspaceNavItem workspace={ws} isOrgAdmin={false} isLast={false} />,
     );
     expect(screen.getByText("verify WS")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /workspace menu/i })).toHaveClass(
+      "pointer-coarse:size-11",
+      "pointer-coarse:opacity-100",
+    );
   });
 
   it("hides Delete from non-admins", async () => {

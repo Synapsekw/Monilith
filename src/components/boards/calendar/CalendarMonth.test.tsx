@@ -138,3 +138,26 @@ describe("CalendarMonth", () => {
     expect(screen.getAllByLabelText("Cross Span")).toHaveLength(2);
   });
 });
+
+it("lays out a full touch lane per event and leaves a separate overflow target", () => {
+  const query = window.matchMedia("(pointer: coarse)");
+  const spy = vi.spyOn(window, "matchMedia").mockImplementation((media) => ({
+    ...query,
+    matches: media === "(pointer: coarse)",
+  }));
+  try {
+    renderMonth();
+    const chip = screen.getByLabelText("Span A");
+    const lanes = chip.parentElement!.parentElement!;
+    expect(chip).toHaveClass("pointer-coarse:h-11");
+    expect(parseFloat(lanes.style.gridAutoRows)).toBeGreaterThanOrEqual(44);
+    expect(
+      parseFloat(lanes.parentElement!.style.minHeight),
+    ).toBeGreaterThanOrEqual(44 * 4 + 28);
+    expect(screen.getAllByText("+1 more")[0]).toHaveClass(
+      "pointer-coarse:min-h-11",
+    );
+  } finally {
+    spy.mockRestore();
+  }
+});

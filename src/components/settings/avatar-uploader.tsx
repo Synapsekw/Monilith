@@ -69,7 +69,13 @@ export function AvatarUploader({
     if (!file) return;
     setMsg(null);
     if (!AVATAR_ACCEPTED_TYPES.includes(file.type as never)) {
-      setMsg("Use a PNG, JPEG, or WebP image.");
+      const isHeic =
+        /^image\/hei[cf]$/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+      setMsg(
+        isHeic
+          ? "HEIC and HEIF photos aren’t supported. Export the photo as JPEG and try again."
+          : "Use a PNG, JPEG, or WebP image.",
+      );
       setIsError(true);
       return;
     }
@@ -141,13 +147,15 @@ export function AvatarUploader({
           initials(name)
         )}
       </span>
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
+      <div className="min-w-0 space-y-2 wrap-anywhere">
+        <div className="flex flex-wrap items-center gap-2">
           <input
             ref={inputRef}
             type="file"
             accept={AVATAR_ACCEPTED_TYPES.join(",")}
             className="sr-only"
+            tabIndex={-1}
+            disabled={pending}
             aria-label="Upload avatar image"
             onChange={onPick}
           />

@@ -284,7 +284,10 @@ export function BoardHeader({
                   }
                 }}
                 aria-label="Board name"
-                className={cn(PAGE_TITLE_INPUT_CLASS, "h-7 w-56")}
+                className={cn(
+                  PAGE_TITLE_INPUT_CLASS,
+                  "h-7 w-56 max-w-full pointer-coarse:min-h-11",
+                )}
               />
             ) : isViewer ? (
               <h1
@@ -301,7 +304,7 @@ export function BoardHeader({
                 onClick={openRename}
                 className={cn(
                   PAGE_TITLE_CLASS,
-                  "hover:text-muted-foreground focus-visible:ring-ring ease-keystone h-7 min-w-0 truncate rounded-sm text-left leading-7 transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                  "hover:text-muted-foreground focus-visible:ring-ring ease-keystone h-7 min-w-0 truncate rounded-sm text-left leading-7 transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
                 )}
               >
                 {boardName}

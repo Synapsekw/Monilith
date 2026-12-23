@@ -86,15 +86,16 @@ function GoalRow({
       <tr className="hover:bg-state-hover/30 border-t transition-colors">
         <td className="px-3 py-2">
           <div
-            className="flex items-center gap-1"
+            className="flex min-w-52 items-center gap-1"
             style={{ paddingLeft: depth * 20 }}
           >
             {hasChildren ? (
               <button
                 type="button"
                 onClick={() => toggle(node.id)}
+                aria-expanded={isOpen}
                 aria-label={isOpen ? "Collapse" : "Expand"}
-                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring grid shrink-0 place-items-center rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:size-11"
               >
                 {isOpen ? (
                   <ChevronDown className="size-4" />
@@ -103,17 +104,17 @@ function GoalRow({
                 )}
               </button>
             ) : (
-              <span className="inline-block size-4" />
+              <span className="inline-block size-4 shrink-0 pointer-coarse:size-11" />
             )}
             <button
               type="button"
               onClick={() => openGoal(node.id)}
-              className="focus-visible:ring-ring rounded-sm text-left font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+              className="focus-visible:ring-ring rounded-sm text-left font-medium wrap-anywhere hover:underline focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             >
               {node.name}
             </button>
             {readout(node) ? (
-              <span className="text-muted-foreground ml-2 text-xs tabular-nums">
+              <span className="text-muted-foreground ml-2 text-xs wrap-anywhere tabular-nums">
                 {readout(node)}
               </span>
             ) : null}
@@ -125,7 +126,7 @@ function GoalRow({
         <td className="px-3 py-2">
           <GoalStatusPill status={node.status} autoHealth={node.autoHealth} />
         </td>
-        <td className="text-muted-foreground px-3 py-2 text-xs">
+        <td className="text-muted-foreground min-w-36 px-3 py-2 text-xs wrap-anywhere">
           {node.owner?.fullName ?? node.owner?.email ?? "—"}
         </td>
       </tr>
@@ -173,10 +174,10 @@ export function GoalTree({ tree }: { tree: GoalNode[] }) {
   const sorted = useMemo(() => sortNodes(tree, sort), [tree, sort]);
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center gap-1.5 border-b px-4 py-2">
+    <div className="flex h-full min-w-0 flex-col">
+      <div className="flex flex-wrap items-center gap-1.5 border-b px-4 py-2">
         <span className="text-muted-foreground text-xs">Sort by</span>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {(["name", "progress", "status"] as SortKey[]).map((k) => (
             <button
               key={k}
@@ -184,7 +185,7 @@ export function GoalTree({ tree }: { tree: GoalNode[] }) {
               aria-pressed={sort === k}
               onClick={() => setSort(k)}
               className={cn(
-                "focus-visible:ring-ring rounded px-2 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                "focus-visible:ring-ring rounded px-2 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
                 sort === k
                   ? "bg-accent text-foreground"
                   : "text-muted-foreground hover:bg-state-hover/50 hover:text-foreground",
@@ -196,7 +197,13 @@ export function GoalTree({ tree }: { tree: GoalNode[] }) {
         </div>
       </div>
 
-      <div data-scroll-container className="min-h-0 flex-1 overflow-auto">
+      <div
+        role="region"
+        aria-label="Goals"
+        tabIndex={0}
+        data-scroll-container
+        className="min-h-0 flex-1 overflow-auto"
+      >
         <table className="w-full text-sm">
           <thead className="text-muted-foreground bg-card sticky top-0 z-10 text-left text-xs">
             <tr className="border-b">

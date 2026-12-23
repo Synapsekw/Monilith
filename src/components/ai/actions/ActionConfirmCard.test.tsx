@@ -29,7 +29,11 @@ describe("ActionConfirmCard", () => {
       screen.getByText(/Create task "Ship v2" in Backlog/),
     ).toBeInTheDocument();
     expect(screen.getByText(/matched 2 members/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /approve/i }));
+    const approve = screen.getByRole("button", { name: /approve/i });
+    expect(approve).toHaveAccessibleDescription(
+      /Create task "Ship v2" in Backlog/,
+    );
+    await userEvent.click(approve);
     expect(onApprove).toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: /cancel/i }));
     expect(onCancel).toHaveBeenCalled();

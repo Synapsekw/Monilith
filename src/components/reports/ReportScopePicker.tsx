@@ -192,7 +192,7 @@ export function ReportScopePicker({
               boards.map((b) => (
                 <label
                   key={b.id}
-                  className="hover:bg-state-hover flex items-center gap-2 rounded-md px-1 py-1 text-sm transition-colors"
+                  className="hover:bg-state-hover flex items-center gap-2 rounded-md px-1 py-1 text-sm transition-colors pointer-coarse:min-h-11"
                 >
                   <input
                     type="checkbox"
@@ -201,7 +201,7 @@ export function ReportScopePicker({
                     disabled={disabled}
                     onChange={() => toggleBoard(b.id)}
                   />
-                  <span className="min-w-0 flex-1 truncate">{b.name}</span>
+                  <span className="min-w-0 flex-1 wrap-anywhere">{b.name}</span>
                 </label>
               ))
             )}

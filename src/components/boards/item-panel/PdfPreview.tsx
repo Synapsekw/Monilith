@@ -183,7 +183,7 @@ export function PdfPreview({
           type="button"
           aria-label="Zoom out"
           onClick={() => setScale((s) => Math.max(0.5, s - 0.25))}
-          className="hover:text-foreground"
+          className="hover:text-foreground grid place-items-center pointer-coarse:size-11"
         >
           <Minus className="size-4" />
         </button>
@@ -191,7 +191,7 @@ export function PdfPreview({
           type="button"
           aria-label="Zoom in"
           onClick={() => setScale((s) => Math.min(3, s + 0.25))}
-          className="hover:text-foreground"
+          className="hover:text-foreground grid place-items-center pointer-coarse:size-11"
         >
           <Plus className="size-4" />
         </button>

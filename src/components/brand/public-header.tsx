@@ -18,7 +18,7 @@ export function PublicLogo({ className }: { className?: string }) {
       href="/landing"
       aria-label="Monolith home"
       className={cn(
-        "text-foreground focus-visible:ring-ring block shrink-0 rounded-md [--assembly-brand-color:currentColor] focus-visible:ring-2 focus-visible:outline-none [&_svg]:h-5 [&_svg]:w-auto",
+        "text-foreground focus-visible:ring-ring block shrink-0 rounded-md [--assembly-brand-color:currentColor] focus-visible:ring-2 focus-visible:outline-none pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center [&_svg]:h-5 [&_svg]:w-auto",
         className,
       )}
     >

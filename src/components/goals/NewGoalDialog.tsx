@@ -152,7 +152,7 @@ export function NewGoalDialog({
               id="goal-owner"
               value={ownerId}
               onChange={(e) => setOwnerId(e.target.value)}
-              className="border-input h-9 rounded-md border bg-transparent px-2 text-sm"
+              className="border-input h-9 w-full min-w-0 rounded-md border bg-transparent px-2 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base"
             >
               <option value="">Me</option>
               {members.map((m) => (
@@ -169,7 +169,7 @@ export function NewGoalDialog({
               id="goal-measure"
               value={mode}
               onChange={(e) => setMode(e.target.value as GoalProgressMode)}
-              className="border-input h-9 rounded-md border bg-transparent px-2 text-sm"
+              className="border-input h-9 w-full min-w-0 rounded-md border bg-transparent px-2 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base"
             >
               {(Object.keys(MODE_LABEL) as GoalProgressMode[]).map((m) => (
                 <option key={m} value={m}>
@@ -228,7 +228,7 @@ export function NewGoalDialog({
             </div>
           ) : null}
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="goal-start">Start date</Label>
               <Input

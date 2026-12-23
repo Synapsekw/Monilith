@@ -47,6 +47,29 @@ function dropdownCol(settings?: Record<string, unknown>): CacheColumn {
 }
 
 describe("ColumnOptionsDialog", () => {
+  it("scrolls a long list independently of the Save action", () => {
+    const options = Array.from({ length: 20 }, (_, i) => ({
+      id: String(i),
+      label: "Label " + i,
+      color: "#00c875",
+    }));
+    render(
+      <ColumnOptionsDialog
+        open
+        column={dropdownCol({ options })}
+        usageOf={() => 0}
+        onSave={vi.fn()}
+        onRemoveOption={vi.fn()}
+        onOpenChange={vi.fn()}
+      />,
+    );
+    const scroller = screen.getByRole("list").closest(".overflow-y-auto");
+    expect(scroller).toBeTruthy();
+    expect(scroller).not.toContainElement(
+      screen.getByRole("button", { name: "Save" }),
+    );
+  });
+
   it("Add option then Save persists a new option labelled 'New label'", () => {
     const onSave = vi.fn();
     render(

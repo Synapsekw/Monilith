@@ -253,7 +253,7 @@ function PickStep({
             aria-checked={selected}
             onClick={() => onSelect(b.id)}
             className={cn(
-              "flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm transition-colors",
+              "flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm transition-colors pointer-coarse:min-h-11",
               "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
               selected
                 ? "border-primary bg-accent text-foreground"

@@ -1088,6 +1088,23 @@ html:has(.assembly-landing)::-webkit-scrollbar-thumb {
 .assembly-landing .footer-links a:hover {
   color: var(--accent);
 }
+@media (pointer: coarse) {
+  .assembly-landing .header-links a,
+  .assembly-landing .header-actions .login {
+    align-content: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .assembly-landing .footer-links > div {
+    gap: 0;
+  }
+  .assembly-landing .footer-links a {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 44px;
+  }
+}
 .assembly-landing .footer-bottom {
   display: flex;
   justify-content: space-between;
@@ -2916,5 +2933,20 @@ html:has(.assembly-landing)::-webkit-scrollbar-thumb {
   .assembly-landing.assembly .hero-art {
     position: relative;
     top: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .assembly-landing.assembly .motion-control,
+  .assembly-landing .screen-dialog-bar button,
+  .assembly-landing .screen-expand,
+  .assembly-landing .agent-mode button,
+  .assembly-landing .billing-toggle button,
+  .assembly-landing .text-link,
+  .assembly-landing .site-header .menu-toggle,
+  .assembly-landing .site-header .header-actions .button,
+  .assembly-landing .brand.assembly-brand {
+    min-height: 44px;
+    min-width: 44px;
   }
 }

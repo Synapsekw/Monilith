@@ -92,7 +92,7 @@ function MentionContent({
 }
 
 const rowClass =
-  "hover:bg-state-hover/60 focus-visible:ring-ring flex w-full items-start gap-2 border-b px-3 py-2 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset";
+  "hover:bg-state-hover/60 focus-visible:ring-ring flex w-full items-start gap-2 border-b wrap-anywhere pointer-coarse:min-h-11 px-3 py-2 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset";
 
 function NotificationText({
   read,

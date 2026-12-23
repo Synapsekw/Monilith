@@ -39,6 +39,14 @@ describe("sidebarRowClass", () => {
     expect(sidebarLabelClass(true)).toContain("pl-1");
   });
 
+  it("reserves full, separate touch targets for the grip and label", () => {
+    expect(SIDEBAR_LEAD_CLASS).toContain("pointer-coarse:size-11");
+    expect(sidebarRowClass({ child: true })).toContain(
+      "pointer-coarse:min-h-11",
+    );
+    expect(sidebarLabelClass(true)).toContain("pointer-coarse:min-h-11");
+  });
+
   it("sizes top-level rows 32px/text-sm and child rows 28px/text-xs", () => {
     expect(sidebarRowClass({})).toContain("min-h-8");
     expect(sidebarRowClass({ child: true })).toContain("min-h-7");

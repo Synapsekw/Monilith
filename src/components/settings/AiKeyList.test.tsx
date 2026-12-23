@@ -217,6 +217,9 @@ describe("AiKeyList", () => {
       }),
     );
 
+    const confirm = screen.getByRole("alertdialog", { name: /kimi/i });
+    expect(removeAiKey).not.toHaveBeenCalled();
+    fireEvent.click(within(confirm).getByRole("button", { name: /remove/i }));
     await waitFor(() =>
       expect(removeAiKey).toHaveBeenCalledWith({ provider: "moonshotai" }),
     );

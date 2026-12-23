@@ -4,11 +4,13 @@ import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import type { BoardCache, CacheColumn } from "@/lib/boards/cache";
 import {
+  addDaysISO,
   buildCalendarMonth,
   layOutWeek,
   type PlacedInterval,
 } from "@/lib/boards/calendar";
-import { itemDateRange } from "@/lib/boards/dates";
+import { useCoarsePointer } from "@/lib/hooks/use-coarse-pointer";
+import { CalendarDayCell } from "./CalendarDayCell";
 import {
   Popover,
   PopoverContent,
@@ -50,6 +52,9 @@ export function CalendarMonth({
    * board can anchor the quick-edit peek. */
   onItemTap?: (itemId: string, anchorRect: DOMRect) => void;
 }) {
+  const touch = useCoarsePointer();
+  const laneHeight = touch ? 46 : MONTH_LANE_PX;
+  const dayHeader = touch ? 44 : 28;
   const month = useMemo(
     () => buildCalendarMonth(monthISO, items, cellValues, dateColumnId),
     [monthISO, items, cellValues, dateColumnId],
@@ -60,7 +65,7 @@ export function CalendarMonth({
       data-scroll-container
       className="flex min-h-0 flex-1 flex-col overflow-auto px-4 py-3"
     >
-      <div className="mb-1 grid grid-cols-7 gap-px">
+      <div className="mb-1 grid grid-cols-7 gap-px pointer-coarse:min-w-[330px]">
         {WEEKDAYS.map((d) => (
           <Kicker key={d} className="block px-1">
             {d}
@@ -68,7 +73,7 @@ export function CalendarMonth({
         ))}
       </div>
 
-      <div className="bg-border flex flex-1 flex-col gap-px rounded-md border">
+      <div className="bg-border flex flex-1 flex-col gap-px rounded-md border pointer-coarse:min-w-[330px]">
         {month.weeks.map((week) => {
           const weekStartISO = week[0].dateISO;
           const placed = layOutWeek(
@@ -87,41 +92,41 @@ export function CalendarMonth({
                 p.endCol >= c + 1,
             ),
           );
+          const lanes = visible.reduce(
+            (count, iv) => Math.max(count, iv.lane + 1),
+            0,
+          );
+          const overflowHeight = overflow.some((hidden) => hidden.length)
+            ? laneHeight
+            : 0;
           return (
             <div
               key={weekStartISO}
+              style={{
+                minHeight: Math.max(
+                  104,
+                  dayHeader + lanes * laneHeight + overflowHeight,
+                ),
+              }}
               className="relative grid min-h-0 flex-1 grid-cols-7 gap-px"
             >
               {/* Day cells */}
               {week.map((day, dayIdx) => {
                 const isWeekend = dayIdx === 0 || dayIdx === 6;
                 return (
-                  <div
+                  <CalendarDayCell
                     key={day.dateISO}
-                    {...(onDayClick
-                      ? {
-                          role: "button",
-                          tabIndex: 0,
-                          "aria-label": `Add item on ${day.dateISO}`,
-                          onClick: () => onDayClick(day.dateISO),
-                          onKeyDown: (e: React.KeyboardEvent) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              onDayClick(day.dateISO);
-                            }
-                          },
-                        }
-                      : null)}
+                    iso={day.dateISO}
+                    onDayClick={onDayClick}
                     className={cn(
                       "bg-surface flex min-h-[6.5rem] flex-col p-1.5",
-                      onDayClick && "hover:bg-surface-muted cursor-pointer",
                       !day.inMonth && "bg-surface-muted opacity-50",
                       day.inMonth && isWeekend && "bg-surface-muted/40",
                       day.dateISO === today &&
                         "ring-primary/50 ring-1 ring-inset",
                     )}
                   >
-                    <div className="flex items-center justify-end">
+                    <span className="flex items-center justify-end">
                       <span
                         className={cn(
                           "text-2xs tabular-nums",
@@ -132,8 +137,8 @@ export function CalendarMonth({
                       >
                         {Number(day.dateISO.split("-")[2])}
                       </span>
-                    </div>
-                  </div>
+                    </span>
+                  </CalendarDayCell>
                 );
               })}
 
@@ -141,30 +146,30 @@ export function CalendarMonth({
                   full week so its columns are the day columns; the breathing
                   room sits on each bar instead. */}
               <div
-                className="pointer-events-none absolute inset-x-0 top-7 grid grid-cols-7 gap-px"
-                style={{ gridAutoRows: `${MONTH_LANE_PX}px` }}
+                className="pointer-events-none absolute inset-x-0 grid grid-cols-7 gap-px"
+                style={{ top: dayHeader, gridAutoRows: `${laneHeight}px` }}
               >
                 {visible.map((iv) => (
                   <div
                     key={`${iv.itemId}-${weekStartISO}`}
                     className={cn(
                       "pointer-events-auto min-w-0",
-                      !iv.continuesLeft && "pl-1.5",
-                      !iv.continuesRight && "pr-1.5",
+                      !iv.continuesLeft && "pl-1.5 pointer-coarse:pl-px",
+                      !iv.continuesRight && "pr-1.5 pointer-coarse:pr-px",
                     )}
                     style={{
                       gridColumn: `${iv.startCol} / ${iv.endCol + 1}`,
                       gridRow: iv.lane + 1,
                     }}
                   >
-                    <BarForDay
+                    <EventBar
                       interval={iv}
                       weekStartISO={weekStartISO}
-                      cellValues={cellValues}
+                      fromDayISO={addDaysISO(weekStartISO, iv.startCol - 1)}
                       dateColumnId={dateColumnId}
                       statusColumn={statusColumn}
                       cellMap={cellMap}
-                      onItemTap={onItemTap}
+                      onOpen={onItemTap}
                       draggable={!!onDayClick}
                     />
                   </div>
@@ -174,9 +179,7 @@ export function CalendarMonth({
               {/* "+N more" row beneath the cap. */}
               <div
                 className="pointer-events-none absolute inset-x-0 grid grid-cols-7 gap-px"
-                style={{
-                  top: `calc(1.75rem + ${MONTH_LANE_CAP * MONTH_LANE_PX}px)`,
-                }}
+                style={{ top: dayHeader + MONTH_LANE_CAP * laneHeight }}
               >
                 {overflow.map((hidden, c) =>
                   hidden.length > 0 ? (
@@ -199,46 +202,6 @@ export function CalendarMonth({
   );
 }
 
-/**
- * Resolve the drop-anchor day for a bar (its real start day — needed for the
- * drag delta math in `onEventDropped`) and render it. `itemDateRange` needs the
- * raw `CacheCellValue[]`, so `cellValues` is threaded in alongside the value map.
- */
-function BarForDay({
-  interval,
-  weekStartISO,
-  cellValues,
-  dateColumnId,
-  statusColumn,
-  cellMap,
-  onItemTap,
-  draggable,
-}: {
-  interval: PlacedInterval;
-  weekStartISO: string;
-  cellValues: BoardCache["cellValues"];
-  dateColumnId: string;
-  statusColumn: CacheColumn | undefined;
-  cellMap: CellMap;
-  onItemTap?: (itemId: string, anchorRect: DOMRect) => void;
-  draggable: boolean;
-}) {
-  const range = itemDateRange(interval.itemId, cellValues, dateColumnId);
-  const fromDayISO = range?.start ?? weekStartISO;
-  return (
-    <EventBar
-      interval={interval}
-      fromDayISO={fromDayISO}
-      weekStartISO={weekStartISO}
-      dateColumnId={dateColumnId}
-      statusColumn={statusColumn}
-      cellMap={cellMap}
-      onOpen={onItemTap}
-      draggable={draggable}
-    />
-  );
-}
-
 function DayMorePopover({
   colIndex,
   hidden,
@@ -251,14 +214,14 @@ function DayMorePopover({
   return (
     <div
       style={{ gridColumn: `${colIndex + 1} / ${colIndex + 2}` }}
-      className="pointer-events-auto min-w-0 px-1.5"
+      className="pointer-events-auto min-w-0 px-1.5 pointer-coarse:px-px"
     >
       <Popover>
         <PopoverTrigger asChild>
           <button
             type="button"
             onClick={(e) => e.stopPropagation()}
-            className="text-muted-foreground hover:bg-state-hover text-3xs w-full rounded px-1 text-left"
+            className="text-muted-foreground hover:bg-state-hover text-3xs w-full rounded px-1 text-left pointer-coarse:min-h-11"
           >
             +{hidden.length} more
           </button>

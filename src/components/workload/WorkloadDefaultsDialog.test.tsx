@@ -46,6 +46,16 @@ beforeEach(() => {
  * the moment it appears.
  */
 describe("WorkloadDefaultsDialog field errors", () => {
+  it("keeps the full week tappable when seven targets need more than one row", async () => {
+    renderDialog();
+    await open();
+    const day = screen.getByRole("button", { name: "Su" });
+    expect(day).toHaveClass("pointer-coarse:size-11");
+    expect(day.parentElement).toHaveClass("flex-wrap");
+    await userEvent.click(day);
+    expect(day).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("ties a rejected save to the field the message belongs to", async () => {
     setWorkloadDefaults.mockResolvedValue({
       ok: false,

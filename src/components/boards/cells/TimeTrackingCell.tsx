@@ -90,7 +90,7 @@ export function TimeTrackingCell(props: TimeTrackingCellProps) {
             // same fix. Keeping it as a separate plain literal here sidesteps the
             // merge entirely instead of relying on argument order.
             className={`text-cell ${cn(
-              "flex items-center gap-1 rounded px-1 py-0.5 transition-colors",
+              "flex items-center gap-1 rounded px-1 py-0.5 transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center",
               "hover:bg-state-hover focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
               isEmpty && "text-muted-foreground/40",
               !isEmpty && "text-foreground",

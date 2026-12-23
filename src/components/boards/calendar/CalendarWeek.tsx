@@ -4,7 +4,8 @@ import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import type { BoardCache, CacheColumn } from "@/lib/boards/cache";
 import { addDaysISO, layOutWeek } from "@/lib/boards/calendar";
-import { itemDateRange } from "@/lib/boards/dates";
+import { useCoarsePointer } from "@/lib/hooks/use-coarse-pointer";
+import { CalendarDayCell } from "./CalendarDayCell";
 import { Kicker } from "@/components/ui/kicker";
 import { EventBar } from "./EventBar";
 
@@ -36,6 +37,8 @@ export function CalendarWeek({
    * anchor the quick-edit peek. */
   onItemTap?: (itemId: string, anchorRect: DOMRect) => void;
 }) {
+  const touch = useCoarsePointer();
+  const laneHeight = touch ? 46 : 24;
   const days = useMemo(
     () => Array.from({ length: 7 }, (_, i) => addDaysISO(weekStartISO, i)),
     [weekStartISO],
@@ -51,7 +54,7 @@ export function CalendarWeek({
       data-scroll-container
       className="flex min-h-0 flex-1 flex-col overflow-auto px-4 py-3"
     >
-      <div className="grid grid-cols-7 gap-px overflow-hidden rounded-t-md border">
+      <div className="grid shrink-0 grid-cols-7 gap-px overflow-hidden rounded-t-md border pointer-coarse:min-w-[330px]">
         {days.map((iso, i) => (
           <div
             key={iso}
@@ -74,44 +77,31 @@ export function CalendarWeek({
       </div>
 
       <div
-        className="relative grid min-h-0 flex-1 grid-cols-7 rounded-b-md border border-t-0"
-        style={{ minHeight: `${Math.max(laneCount, 4) * 26 + 16}px` }}
+        className="relative grid min-h-0 flex-1 grid-cols-7 rounded-b-md border border-t-0 pointer-coarse:min-w-[330px]"
+        style={{
+          minHeight: `${Math.max(laneCount, 4) * laneHeight + (touch ? 60 : 16)}px`,
+        }}
       >
         {days.map((iso) => (
-          <div
+          <CalendarDayCell
             key={iso}
-            {...(onDayClick
-              ? {
-                  role: "button",
-                  tabIndex: 0,
-                  "aria-label": `Add item on ${iso}`,
-                  onClick: () => onDayClick(iso),
-                  onKeyDown: (e: React.KeyboardEvent) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onDayClick(iso);
-                    }
-                  },
-                }
-              : null)}
+            iso={iso}
+            onDayClick={onDayClick}
             className={cn(
               "border-border border-r last:border-r-0",
-              onDayClick &&
-                "hover:bg-surface-muted hover:border-border-hover cursor-pointer",
               iso === today && "bg-primary/8",
             )}
           />
         ))}
         <div
-          className="pointer-events-none absolute inset-x-1.5 top-2 grid grid-cols-7 gap-px"
-          style={{ gridAutoRows: "24px" }}
+          className="pointer-events-none absolute inset-x-0 top-2 grid grid-cols-7"
+          style={{ gridAutoRows: `${laneHeight}px` }}
         >
           {placed.map((iv) => {
-            const range = itemDateRange(iv.itemId, cellValues, dateColumnId);
             return (
               <div
                 key={iv.itemId}
-                className="pointer-events-auto min-w-0"
+                className="pointer-events-auto mx-px min-w-0"
                 style={{
                   gridColumn: `${iv.startCol} / ${iv.endCol + 1}`,
                   gridRow: iv.lane + 1,
@@ -119,7 +109,7 @@ export function CalendarWeek({
               >
                 <EventBar
                   interval={iv}
-                  fromDayISO={range?.start ?? weekStartISO}
+                  fromDayISO={addDaysISO(weekStartISO, iv.startCol - 1)}
                   weekStartISO={weekStartISO}
                   dateColumnId={dateColumnId}
                   statusColumn={statusColumn}

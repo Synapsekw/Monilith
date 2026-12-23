@@ -55,6 +55,7 @@ export default async function PreferencesSettingsPage() {
       </SettingRow>
       <SettingRow
         label="Celebrate completed items"
+        htmlFor="celebrate-done"
         description="A short animation when you mark an item done."
       >
         <CelebrateDoneForm initialCelebrateDone={celebrateDone} />

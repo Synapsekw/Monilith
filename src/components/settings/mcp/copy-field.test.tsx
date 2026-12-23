@@ -40,7 +40,12 @@ describe("CopyField", () => {
     const user = setupWithClipboard();
     render(<CopyField label="Server URL" value="https://x.test/api/mcp" />);
     await user.click(screen.getByRole("button", { name: /copy server url/i }));
-    expect(await screen.findByText(/to copy/i)).toBeInTheDocument();
+    const value = screen.getByText("https://x.test/api/mcp");
+    expect(value).not.toHaveClass("truncate");
+    expect(value).toHaveClass("select-all");
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      /touch and hold/i,
+    );
     expect(screen.queryByText("Copied")).toBeNull();
   });
 });

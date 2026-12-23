@@ -74,7 +74,10 @@ describe("BatchConfirmCard", () => {
 
   it("includes a destructive row once the user ticks it", async () => {
     const { onApply } = setup();
-    await userEvent.click(screen.getByLabelText(/Archive Old brief/));
+    const archive = screen.getByLabelText(/Archive Old brief/);
+    expect(archive.closest("label")).toHaveClass("pointer-coarse:min-h-11");
+    expect(archive).toHaveClass("pointer-coarse:size-5");
+    await userEvent.click(screen.getByText(/Archive Old brief/));
     await userEvent.click(
       screen.getByRole("button", { name: /Apply 3 changes/ }),
     );

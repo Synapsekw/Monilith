@@ -12,7 +12,7 @@
 <script type="application/json" id="board-data">
 {
   "schema": 2,
-  "updated": "2026-12-22 20:33",
+  "updated": "2026-12-23 10:57",
   "product": {
     "kicker": "MONOLITH · WORK OS",
     "thesis": "One Work OS with Monday's colour-coded board experience as the foundation, ClickUp's depth underneath it, and Asana's planning layer on top — multi-tenant from the first migration, dark-first, and now agent-operable end to end.",
@@ -134,21 +134,21 @@
     "stages": [
       {
         "name": "develop",
-        "value": "3201f4b3",
+        "value": "4e1537c2",
         "tone": "warn",
-        "note": "Selection actions stay above Board Total in the Mac app."
+        "note": "Integration base with organisation, planning, interface and assistant changes. The iPad fixes passed local verification on this base."
       },
       {
         "name": "main",
-        "value": "1087cf4e",
+        "value": "18051c92",
         "tone": "ok",
-        "note": "PR #161 restricted folder visibility to shared content."
+        "note": "PR #162 keeps board selection actions above Board Total."
       },
       {
         "name": "production",
         "value": "www.monolith.works",
         "tone": "warn",
-        "note": "The selection toolbar fix awaits a web release. Signup email needs a verified sender."
+        "note": "The iPad guide and touch changes await release. Signup email needs a verified sender."
       }
     ],
     "gates": [
@@ -160,29 +160,29 @@
       },
       {
         "name": "lint",
-        "value": "pending",
-        "tone": "warn",
-        "note": "Changed files passed lint. Full checks run during integration.",
+        "value": "pass",
+        "tone": "ok",
+        "note": "One existing file-length warning in BoardTableInner.",
         "label": "lint"
       },
       {
         "name": "test",
         "value": "pass",
         "tone": "ok",
-        "note": "119 focused tests passed. Electron verified the toolbar at three Mac window sizes.",
+        "note": "15,638 tests passed. All seven blocker checks and 24 signed-out page and size combinations passed in WebKit.",
         "label": "test"
       },
       {
         "name": "build",
-        "value": "pending",
-        "tone": "warn",
+        "value": "pass",
+        "tone": "ok",
         "label": "build"
       },
       {
         "name": "ledger",
-        "value": "219/219",
+        "value": "pass",
         "tone": "ok",
-        "note": "All 219 migrations match the live DEV ledger.",
+        "note": "All release migrations are on DEV. The ledger check accounted for parallel work in other checkouts.",
         "label": "ledger"
       }
     ]
@@ -244,11 +244,11 @@
       ]
     },
     {
-      "title": "Check the dense table and timelines on touch and in dark theme",
-      "why": "Both were browser-checked on live DAAS data in light theme with a mouse only. Touch rows, the email and phone error popup and keyboard focus near the pinned rows were never seen. Do it before promoting.",
+      "title": "Verify iPad gestures and external app handoffs",
+      "why": "The local WebKit checks cover the seven audit blockers. Test the Home Screen app, dense table, dark theme, interrupted drags, software keyboard, file chooser and OAuth return on a real iPad.",
       "tags": [
-        "boards",
-        "timeline",
+        "ipad",
+        "integrations",
         "before promote"
       ]
     },
@@ -398,11 +398,6 @@
     },
     {
       "sev": "amber",
-      "title": "Goals and portfolios can land in the wrong organisation",
-      "text": "create_goal and create_portfolio choose an organisation with limit 1 and ignore the one requested. The assistant refuses these creates for now; the Goals and Portfolios pages may be affected for people in more than one organisation. Needs a migration."
-    },
-    {
-      "sev": "amber",
       "title": "A promotion can ship more than its description",
       "text": "The promote command measures its delta from the last heal commit, so anything merged to develop before that heal is invisible to it. PR #147 was described as one config line and also shipped five dependency bumps. The CI watcher has two matching blind spots and reported green for the wrong run twice in one day. Compare trees, not commit ranges, until both are repaired (gotcha-109)."
     },
@@ -517,15 +512,41 @@
       "text": "The personal-agent route now runs up to 1 root plus 3 delegated loops in one invocation — 48 model round-trips worst case — against a 300s limit that is the most a non-Enterprise Vercel function may ask for. There is no headroom left to grant, so the next fix is a smaller fan-out, not a longer timeout. Never yet verified against a real delegating run on the deployment, because delegation is inert."
     }
   ],
-  "worktrees": [],
+  "worktrees": [
+    {
+      "branch": "task/assistant-permissions",
+      "head": "ae49f7a9",
+      "note": ""
+    },
+    {
+      "branch": "task/one-overdue-rule",
+      "head": "38b6e576",
+      "note": ""
+    },
+    {
+      "branch": "task/owner-support-dates",
+      "head": "96260683",
+      "note": ""
+    },
+    {
+      "branch": "task/planning-screens-redesign",
+      "head": "90aac800",
+      "note": ""
+    },
+    {
+      "branch": "task/ui-polish",
+      "head": "c9004320",
+      "note": ""
+    }
+  ],
   "session": {
-    "id": "2026-12-22-2033-board-selection-toolbar",
-    "when": "2026-12-22 20:33",
-    "title": "Board selection actions stay above Board Total",
+    "id": "2026-12-22-2240-ipad-touch-fixes",
+    "when": "2026-12-22 22:40",
+    "title": "iPad touch fixes and integration checks",
     "bullets": [
-      "The pinned footer had covered part of every action.",
-      "All five controls now receive clicks while scrolling.",
-      "The Mac app picks up the fix on reload after release."
+      "All seven audit reproductions passed in WebKit.",
+      "AI approval, calendar movement and dashboard saves now follow the selected action.",
+      "The combined build passed local verification. Test on a physical iPad with designated external accounts before the manual merge."
     ]
   }
 }

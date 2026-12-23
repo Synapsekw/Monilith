@@ -117,7 +117,11 @@ export function BoardsTab({
                 className="hover:bg-state-hover border-b last:border-b-0"
               >
                 <td className="px-3 py-2 font-medium">
-                  <Link data-testid="board-name" href={`/boards/${b.id}`}>
+                  <Link
+                    className="inline-flex items-center pointer-coarse:min-h-11"
+                    data-testid="board-name"
+                    href={`/boards/${b.id}`}
+                  >
                     {b.name}
                   </Link>
                 </td>

@@ -2,9 +2,20 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { ResponsiveGridLayoutProps } from "react-grid-layout";
 import type { ReactNode } from "react";
 
 import type { DashboardCache } from "@/lib/dashboards/cache";
+
+let grid: ResponsiveGridLayoutProps;
+let gridWidth = 1080;
+vi.mock("react-grid-layout", () => ({
+  useContainerWidth: () => ({ width: gridWidth, mounted: true }),
+  ResponsiveGridLayout: (props: ResponsiveGridLayoutProps) => {
+    grid = props;
+    return props.children;
+  },
+}));
 
 // --- Mocks ------------------------------------------------------------------
 // Mock the cache/mutation hooks so the canvas renders without React Query /
@@ -77,6 +88,7 @@ function makeCache(): DashboardCache {
 }
 
 beforeEach(() => {
+  gridWidth = 1080;
   persistLayout.mutate.mockClear();
   renameDashboard.mockClear();
 });
@@ -99,6 +111,62 @@ describe("DashboardCanvas", () => {
       screen.queryByRole("button", { name: "Edit" }),
     ).not.toBeInTheDocument();
   });
+
+  it.each(["Drag", "Resize"] as const)(
+    "only persists a changed %s gesture at a stable width",
+    (gesture) => {
+      vi.useFakeTimers();
+      try {
+        const cache = makeCache();
+        const view = <DashboardCanvas initialData={cache} boards={[]} />;
+        const { rerender } = render(view);
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+        const before = { i: WIDGET_ID, x: 0, y: 0, w: 3, h: 2 };
+        const after = {
+          ...before,
+          ...(gesture === "Drag" ? { x: 1 } : { h: 3 }),
+        };
+        const begin = () =>
+          grid[`on${gesture}Start`]?.(
+            [before],
+            before,
+            before,
+            null,
+            new Event("touchstart"),
+            null,
+          );
+        const end = (next: typeof before, type = "touchend") =>
+          grid[`on${gesture}Stop`]?.(
+            [next],
+            before,
+            next,
+            null,
+            new Event(type),
+            null,
+          );
+        begin();
+        gridWidth = 810;
+        rerender(<DashboardCanvas initialData={cache} boards={[]} />);
+        grid.onLayoutChange?.([after], { sm: [after] });
+        end(after);
+        begin();
+        end(before);
+        begin();
+        end(after, "touchcancel");
+        vi.advanceTimersByTime(650);
+        expect(persistLayout.mutate).not.toHaveBeenCalled();
+        begin();
+        end(after);
+        vi.advanceTimersByTime(650);
+        expect(persistLayout.mutate).toHaveBeenCalledTimes(1);
+        expect(persistLayout.mutate).toHaveBeenCalledWith([
+          { id: WIDGET_ID, x: after.x, y: 0, w: 3, h: after.h },
+        ]);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it("ships the coarse-pointer resize-handle override and imports it in the layout", () => {
     const css = readFileSync(

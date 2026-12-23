@@ -235,7 +235,13 @@ describe("KanbanBoard", () => {
   it("folds an empty lane and opens it on click", () => {
     renderKanban();
     expect(screen.queryByLabelText("Add item to Done")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Open Done, empty" }));
+    const open = screen.getByRole("button", { name: "Open Done, empty" });
+    // The border must not take two pixels out of the 44px touch target.
+    expect(open.parentElement).toHaveClass(
+      "w-11",
+      "pointer-coarse:box-content",
+    );
+    fireEvent.click(open);
     // Focus follows the control that was just replaced.
     expect(screen.getByLabelText("Add item to Done")).toHaveFocus();
     // The folded lane is still a lane: it keeps its name and takes drops.
@@ -546,6 +552,28 @@ describe("KanbanBoard Group-by (B3: instant regroup, background persist)", () =>
 });
 
 describe("KanbanBoard quick-add (optimistic)", () => {
+  it("adds a card by tapping once, keeping the lane and ignoring blank names", () => {
+    renderKanban();
+    const input = screen.getByLabelText("Add item to Working");
+    const submit = screen.getByRole("button", {
+      name: "Create item in Working",
+    });
+    expect(submit).toBeDisabled();
+    fireEvent.change(input, { target: { value: "  Touch card  " } });
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+    expect(addItem).toHaveBeenCalledTimes(1);
+    expect(addItem).toHaveBeenCalledWith(
+      {
+        groupId: "g1",
+        name: "Touch card",
+        cell: { columnId: "status", value: { optionId: "o1" } },
+      },
+      expect.anything(),
+    );
+    expect(input).toHaveValue("");
+  });
+
   function quickAdd(label: string, text: string) {
     renderKanban();
     const input = screen.getByLabelText(`Add item to ${label}`);

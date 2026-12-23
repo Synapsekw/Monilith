@@ -351,21 +351,25 @@ function SubtasksEntry({
             <ul className="space-y-1.5">
               {items.map((it, i) => (
                 <li key={i} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={it.accepted}
-                    disabled={phase === "applying"}
-                    onChange={(e) => update(i, { accepted: e.target.checked })}
-                    aria-label={`Accept subtask ${i + 1}`}
-                    className="accent-primary size-4 shrink-0"
-                  />
+                  <label className="inline-flex shrink-0 items-center justify-center pointer-coarse:size-11">
+                    <input
+                      type="checkbox"
+                      checked={it.accepted}
+                      disabled={phase === "applying"}
+                      onChange={(e) =>
+                        update(i, { accepted: e.target.checked })
+                      }
+                      aria-label={`Accept subtask ${i + 1}`}
+                      className="accent-primary size-4 shrink-0 pointer-coarse:size-5"
+                    />
+                  </label>
                   <input
                     type="text"
                     value={it.name}
                     disabled={phase === "applying"}
                     onChange={(e) => update(i, { name: e.target.value })}
                     aria-label={`Subtask ${i + 1} name`}
-                    className="border-border bg-background focus-visible:ring-ring/50 focus-visible:border-ring h-7 min-w-0 flex-1 rounded-md border px-2 text-xs transition-colors focus-visible:ring-3 focus-visible:outline-none disabled:opacity-50"
+                    className="border-border bg-background focus-visible:ring-ring/50 focus-visible:border-ring h-7 min-w-0 flex-1 rounded-md border px-2 text-xs transition-colors focus-visible:ring-3 focus-visible:outline-none disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:text-base"
                   />
                 </li>
               ))}

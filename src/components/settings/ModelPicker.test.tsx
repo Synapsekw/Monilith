@@ -109,6 +109,9 @@ describe("ModelPicker", () => {
     render(<ModelPicker options={OPTIONS} value={null} onChange={vi.fn()} />);
     await userEvent.click(screen.getByRole("combobox"));
     expect(await screen.findByText("Anthropic (Claude)")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/search models/i)).toHaveClass(
+      "pointer-coarse:min-h-11",
+    );
     expect(screen.getByText("Kimi (Moonshot AI)")).toBeInTheDocument();
     expect(screen.getByText("Mistral")).toBeInTheDocument();
   }, 30_000);

@@ -79,7 +79,7 @@ export function FilterBuilder({
   }
 
   return (
-    <fieldset className="text-sm">
+    <fieldset className="min-w-0 text-sm">
       <legend className="mb-1">Filter</legend>
 
       {/* Combinator toggle — only shown when ≥ 2 conditions */}
@@ -91,8 +91,8 @@ export function FilterBuilder({
               type="button"
               className={
                 value.combinator === c
-                  ? "bg-primary text-primary-foreground px-2.5 py-1"
-                  : "hover:bg-state-hover px-2.5 py-1"
+                  ? "bg-primary text-primary-foreground px-2.5 py-1 pointer-coarse:min-h-11"
+                  : "hover:bg-state-hover px-2.5 py-1 pointer-coarse:min-h-11"
               }
               onClick={() => update({ combinator: c })}
             >
@@ -114,7 +114,7 @@ export function FilterBuilder({
             // node with stale type/value.
             <div
               key={`${i}-${cond.columnId}-${cond.operator}`}
-              className="flex items-center gap-1.5"
+              className="flex min-w-0 flex-wrap items-center gap-1.5 [&>:is(select,input)]:flex-[1_1_7rem]"
             >
               {/* Column picker */}
               <Select
@@ -203,7 +203,7 @@ export function FilterBuilder({
               <button
                 type="button"
                 aria-label="Remove condition"
-                className="text-muted-foreground hover:text-foreground shrink-0 p-1"
+                className="text-muted-foreground hover:text-foreground grid shrink-0 place-items-center p-1 pointer-coarse:size-11"
                 onClick={() => removeAt(i)}
               >
                 <X className="size-4" />

@@ -656,7 +656,7 @@ export function AssemblyLanding({ signedIn = false }: { signedIn?: boolean }) {
                   <ArrowUpRight className="landing-arrow" aria-hidden="true" />
                 </a>
                 <a href="/download">
-                  Download for Mac and Windows{" "}
+                  Get Monolith for Mac, Windows and iPad{" "}
                   <ArrowUpRight className="landing-arrow" aria-hidden="true" />
                 </a>
                 <a href="/updates">
