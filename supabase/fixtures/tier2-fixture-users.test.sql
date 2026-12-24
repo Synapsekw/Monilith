@@ -1,47 +1,6 @@
--- ===========================================================================
--- DEV-ONLY. NOT A MIGRATION. Never run this against production.
--- ===========================================================================
---
--- Creates the PERMANENT Tier-2 fixture identities that
--- src/lib/supabase/tenant-isolation.fixtures.test.ts and
--- src/lib/ai/ask/board-threads.fixtures.test.ts sign in as.
---
--- A and B own one org each and share nothing — that disjointness is the premise
--- of every cross-tenant isolation assertion. C ("gamma") is deliberately the
--- opposite: a second, NON-OWNING member of A's org, granted one of A's boards.
--- public.can_read_board() requires ACTIVE ORG MEMBERSHIP *and*
--- creator-or-board-member, so the board-thread widening cannot be proven by A or
--- B at all — no principal in another org can ever satisfy it. C exists solely so
--- "a board member CAN read a shared thread" is a real assertion rather than a
--- vacuous one. C owns nothing and holds no elevated role.
---
--- It lives in `supabase/fixtures/`, NOT `supabase/migrations/`, on purpose:
--- `supabase db push` reads `migrations/` only, so this FILE can never be carried
--- to PROD by the SCHEMA path. Production must never grow accounts whose password
--- is committed to the repo. The companion migrations
--- (`*_seed_tier2_tenant_fixtures.sql`, `*_seed_tier2_board_thread_fixtures.sql`)
--- only ATTACH rows to accounts that already exist, so they are a clean no-op
--- wherever these three are absent — the same pattern as
--- 20260619210000_seed_platform_admin_info.sql.
---
--- !! CORRECTED 2026-08-27 - THIS HEADER USED TO CLAIM `/sync-prod` COULD NEVER
--- !! CARRY IT EITHER. THAT WAS FALSE, AND IT FAILED IN PRODUCTION.
--- !! `/sync-prod` has TWO phases. The schema phase is `db push` and does read
--- !! `migrations/` only - but the DATA phase is a pg_dump of DEV restored into
--- !! PROD, and it dumps `auth.users` ROWS. File placement cannot stop that.
--- !! All three accounts were found live in PROD (jzsyq...) with passwords set and
--- !! were deleted on 2026-08-27 with their two fixture orgs. If you run a
--- !! /sync-prod DATA phase, either exclude these accounts from the dump or
--- !! re-check PROD for `pulse-tier2-fixture%` immediately afterwards.
--- !! See vault/decisions/2026-07-27-decision-31-tier2-permanent-tenant-fixtures.md
---
--- Run it once, by hand, against DEV (supabase-dev MCP `execute_sql`), then apply
--- the seed migration. Idempotent: re-running is a no-op.
---
--- Why these accounts are safe on DEV: they hold no elevated role, are not
--- platform admins, and RLS confines them to their own fixture org — which
--- contains nothing but fixture rows. The DEV anon key required to use them is
--- not committed.
+-- Disposable project only. scripts/seed-test-fixtures.ts supplies credentials
+-- and applies the existing fixture data in the same transaction.
+\getenv fixture_password PULSE_FIXTURE_PASSWORD
 
 -- The four token columns MUST be '' and not NULL. GoTrue scans them into
 -- non-nullable Go strings, so a NULL turns every sign-in into the famously
@@ -58,7 +17,7 @@ values
     'aaaa0000-0000-4000-8000-0000000000a1',
     'authenticated', 'authenticated',
     'pulse-tier2-fixture-a@example.com',
-    extensions.crypt('Tier2-Fixture-Read-Only-2026!', extensions.gen_salt('bf')),
+    extensions.crypt(:'fixture_password', extensions.gen_salt('bf')),
     now(),
     '', '', '', '',
     '{"provider":"email","providers":["email"]}'::jsonb,
@@ -70,7 +29,7 @@ values
     'bbbb0000-0000-4000-8000-0000000000b1',
     'authenticated', 'authenticated',
     'pulse-tier2-fixture-b@example.com',
-    extensions.crypt('Tier2-Fixture-Read-Only-2026!', extensions.gen_salt('bf')),
+    extensions.crypt(:'fixture_password', extensions.gen_salt('bf')),
     now(),
     '', '', '', '',
     '{"provider":"email","providers":["email"]}'::jsonb,
@@ -82,7 +41,7 @@ values
     'aaaa0000-0000-4000-8000-0000000000c1',
     'authenticated', 'authenticated',
     'pulse-tier2-fixture-c@example.com',
-    extensions.crypt('Tier2-Fixture-Read-Only-2026!', extensions.gen_salt('bf')),
+    extensions.crypt(:'fixture_password', extensions.gen_salt('bf')),
     now(),
     '', '', '', '',
     '{"provider":"email","providers":["email"]}'::jsonb,

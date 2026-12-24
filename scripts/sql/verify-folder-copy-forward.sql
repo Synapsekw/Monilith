@@ -3,7 +3,7 @@
 -- Replays the copy-forward block of
 -- supabase/migrations/*_private_folders_copy_forward.sql against a synthetic
 -- fixture inside ONE transaction that always ROLLS BACK. Nothing is committed,
--- so it is safe to run against DEV (which holds the live, user-facing data).
+-- but only run this against the configured disposable test database.
 --
 -- The bare psql-variable line further down (the placeholder) is substituted by
 -- the harness (src/lib/folders/copy-forward.integration.test.ts) with the

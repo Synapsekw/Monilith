@@ -1,7 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { allowsTier2Fixtures } from "@/lib/supabase/project-refs";
 import { selectPurgeableUserIds } from "@/test/global-teardown";
 import {
   TIER2_BOARD_MEMBER_FIXTURE,
@@ -16,60 +15,44 @@ import {
 const DEV_URL = "https://hjqcahbbbdaknbbnfnvl.supabase.co";
 const PROD_URL = "https://jzsyqhxynswolgijkktn.supabase.co";
 
-describe("allowsTier2Fixtures", () => {
-  // The INVERSE of the Tier-1 deny-list: DEV is forbidden to the destructive
-  // integration teardown and is the ONLY project Tier 2 may aim at.
-  it("allows the known DEV project", () => {
-    expect(allowsTier2Fixtures(DEV_URL)).toBe(true);
-  });
-
-  it("refuses PROD", () => {
-    expect(allowsTier2Fixtures(PROD_URL)).toBe(false);
-  });
-
-  it("refuses an unknown project (a throwaway/test ref has no fixtures seeded)", () => {
-    expect(allowsTier2Fixtures("https://pulse-test.supabase.co")).toBe(false);
-  });
-
-  it("refuses an absent URL", () => {
-    expect(allowsTier2Fixtures(undefined)).toBe(false);
-  });
-});
-
 describe("resolveFixtureTarget", () => {
-  it("resolves the ambient DEV pair", () => {
-    expect(
-      resolveFixtureTarget({
-        NEXT_PUBLIC_SUPABASE_URL: DEV_URL,
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: "dev-key",
-      }),
-    ).toEqual({
+  const env = {
+    PULSE_TEST_DB: "1",
+    NEXT_PUBLIC_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "public-test-key",
+    PULSE_FIXTURE_PASSWORD: "only-used-by-this-test",
+  };
+
+  it.each([DEV_URL, PROD_URL, DEV_URL.toUpperCase()])(
+    "refuses a protected project even with all test settings (%s)",
+    (url) => {
+      expect(
+        resolveFixtureTarget({ ...env, NEXT_PUBLIC_SUPABASE_URL: url }).ok,
+      ).toBe(false);
+    },
+  );
+
+  it("uses the isolated fixture credentials", () => {
+    expect(resolveFixtureTarget(env)).toMatchObject({
       ok: true,
-      target: { url: DEV_URL, anonKey: "dev-key", label: "dev" },
+      target: {
+        url: env.NEXT_PUBLIC_SUPABASE_URL,
+        password: env.PULSE_FIXTURE_PASSWORD,
+      },
     });
   });
 
-  it("refuses PROD outright — the fixtures deliberately do not exist there", () => {
-    const resolution = resolveFixtureTarget({
-      NEXT_PUBLIC_SUPABASE_URL: PROD_URL,
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "prod-key",
-    });
-    expect(resolution.ok).toBe(false);
-    if (!resolution.ok) expect(resolution.reason).toMatch(/DEV/);
-  });
+  it.each(Object.keys(env))(
+    "requires %s in the same test configuration",
+    (key) => {
+      expect(resolveFixtureTarget({ ...env, [key]: undefined }).ok).toBe(false);
+    },
+  );
 
-  it("skips cleanly with no credentials at all (CI without secrets)", () => {
-    const resolution = resolveFixtureTarget({});
-    expect(resolution.ok).toBe(false);
-    if (!resolution.ok) {
-      expect(resolution.reason).toContain("NEXT_PUBLIC_SUPABASE_URL");
-    }
-  });
-
-  it("never treats the jsdom setup placeholder as a real target", () => {
+  it("refuses the jsdom placeholder", () => {
     expect(
       resolveFixtureTarget({
-        NEXT_PUBLIC_SUPABASE_URL: "http://localhost:54321",
+        ...env,
         NEXT_PUBLIC_SUPABASE_ANON_KEY: "test-anon-key",
       }).ok,
     ).toBe(false);
@@ -318,6 +301,8 @@ function codeOnly(source: string): string {
 describe("safety properties of the Tier-2 suite", () => {
   const sources = [
     "src/lib/ai/ask/board-threads.fixtures.test.ts",
+    "src/lib/ai/ask/board-org-coupling.fixtures.test.ts",
+    "src/lib/billing/billing-rls.fixtures.test.ts",
     "src/lib/supabase/tenant-isolation.fixtures.test.ts",
     "src/test/tenant-fixtures.ts",
   ].map((p) => codeOnly(readFileSync(resolve(process.cwd(), p), "utf8")));
@@ -341,9 +326,10 @@ describe("safety properties of the Tier-2 suite", () => {
     }
   });
 
-  it("never loads .env.test — repointing Tier 2 at a throwaway proves nothing", () => {
+  it("never reloads local credentials or uses a shared password constant", () => {
     for (const source of sources) {
-      expect(source).not.toContain(".env.test");
+      expect(source).not.toContain(".env.local");
+      expect(source).not.toContain("TIER2_FIXTURE_PASSWORD");
     }
   });
 });

@@ -8,7 +8,6 @@ import {
   classifyFunctionProbe,
   classifyTableProbe,
   collectPublicFunctionSignatures,
-  loadConformanceEnv,
   mapWithConcurrency,
   parsePublicTableNames,
   readDatabaseTypesSource,
@@ -16,45 +15,9 @@ import {
   resolveConformanceTarget,
 } from "@/test/anon-conformance";
 
-// ===========================================================================
-// CONFORMANCE PROBES — "anon can reach nothing", proven against a LIVE project.
-// ===========================================================================
-//
-// Run: `pnpm test:conformance` (also part of `pnpm test`).
-// Aim at production: set CONFORMANCE_TARGET_URL + CONFORMANCE_TARGET_ANON_KEY.
-//
-// WHY THIS EXISTS
-// Eight SECURITY DEFINER functions shipped to production callable by `anon`
-// off the REST API; two of them dropped rows from vault.secrets. The lockdown
-// migration (20260725102610_definer_acl_lockdown.sql) closed it and asserts the
-// invariant at apply time — but only for migrations that are actually applied,
-// and only for SECURITY DEFINER functions. This suite is the standing gate: it
-// asks the live REST API, as a logged-out visitor, what it can reach.
-//
-// WHY IT IS SAFE TO POINT AT PRODUCTION
-//   1. Every probe is a READ that is expected to be refused or empty. Nothing
-//      is provisioned, nothing is torn down.
-//   2. The process holds only the publishable anon key — the same key that
-//      already ships to every browser. It never obtains a privileged key, and
-//      src/test/anon-conformance.test.ts fails if this file so much as names
-//      one. That absence is the safety property.
-//   3. It does not run the destructive `@example.com` teardown, and does not
-//      use the integration suites' readiness gate (which demands a privileged
-//      key and a throwaway project — the coupling that left the only previous
-//      test of this invariant permanently skipped).
-//
-// THE ONE HONEST CAVEAT
-// The function probe is `POST /rest/v1/rpc/<name>` with every declared argument
-// set to null. Postgres checks EXECUTE *before* the body runs, so in the
-// passing state — which is the state this suite asserts — no function body ever
-// executes. If a probe ever DID reach a mutating function, that call would run
-// with null arguments. That is not a reason to weaken the probe: reaching that
-// branch means a logged-out visitor could already call it at will, which is the
-// emergency the suite is built to surface.
-
-loadConformanceEnv();
-
-const resolution = resolveConformanceTarget(process.env);
+// Anonymous checks include RPC calls. A regressed grant can execute a
+// function body, so only call the isolated test project.
+const resolution = resolveConformanceTarget();
 
 if (!resolution.ok) {
   console.info(`[conformance] skipped — ${resolution.reason}`);
@@ -100,7 +63,7 @@ describe.skipIf(!resolution.ok)("anon reachability (live project)", () => {
 
   beforeAll(async () => {
     console.info(
-      `[conformance] probing ${target!.label.toUpperCase()} (${target!.source}) — ` +
+      `[conformance] probing ${target!.label.toUpperCase()} — ` +
         `${signatures.length} function signatures, ${tables.length} tables`,
     );
 

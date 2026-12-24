@@ -18,24 +18,12 @@
  * without secrets), the whole describe block is skipped gracefully.
  */
 
-import * as dotenv from "dotenv";
-import * as path from "node:path";
-
-// Load .env.local for the Playwright test process (playwright.config.ts does
-// not ship a dotenv call; the webServer process gets its own env from Next.js).
-dotenv.config({
-  path: path.resolve(process.cwd(), ".env.local"),
-  override: true,
-});
+import { e2eCredentials } from "./support/e2e-target";
 
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-const hasSecrets = Boolean(SUPABASE_URL && ANON_KEY && SERVICE_ROLE_KEY);
+const { SUPABASE_URL, SERVICE_ROLE_KEY, hasSecrets } = e2eCredentials();
 
 const PASSWORD = "Test-Password-123!";
 
