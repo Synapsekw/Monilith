@@ -56,6 +56,20 @@ beforeEach(() => {
 });
 
 describe("finishAccountSetup", () => {
+  it("leaves setup pending on a redemption failure and retries without creating a new org", async () => {
+    redeemInvitationsForUser
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(1);
+    expect(await finishAccountSetup(user)).toEqual({
+      ok: false,
+      reason: "redemption",
+    });
+    expect(revalidateTag).not.toHaveBeenCalled();
+    expect(await finishAccountSetup(user)).toEqual({ ok: true });
+    expect(redeemInvitationsForUser).toHaveBeenCalledTimes(2);
+    expect(provisionAccountForUser).not.toHaveBeenCalled();
+  });
+
   it("does not provision when an invitation was redeemed", async () => {
     redeemInvitationsForUser.mockResolvedValue(1);
 

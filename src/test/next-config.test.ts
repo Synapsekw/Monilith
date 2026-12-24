@@ -69,6 +69,14 @@ describe("next.config.ts security headers", () => {
     );
   });
 
+  it("overrides the site referrer policy on one-time auth links", () => {
+    const rule = source.indexOf('source: "/auth/:flow(confirm|callback)"');
+    expect(rule).toBeGreaterThan(
+      source.indexOf('"strict-origin-when-cross-origin"'),
+    );
+    expect(source.slice(rule)).toMatch(/"Referrer-Policy"[^]*?"no-referrer"/);
+  });
+
   it("does NOT enforce a Content-Security-Policy (deliberate follow-up)", () => {
     // An enforced CSP breaks Next's inline scripts without a nonce pipeline;
     // it is intentionally deferred and documented as such.

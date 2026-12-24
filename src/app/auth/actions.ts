@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { RECOVERY_PASSWORD_PATH } from "@/lib/auth/invite-paths";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { safeNextPath } from "@/lib/auth/next-path";
@@ -164,8 +165,8 @@ export async function signUp(
 
 /**
  * Self-serve "forgot password": email a recovery link that lands the user on
- * the existing change-password screen (via the PKCE `/auth/callback` code
- * exchange, `?next=/change-password`).
+ * the change-password screen. Keep the callback destination for projects
+ * still using the code exchange template during rollout.
  *
  * Anti-enumeration: after validation this ALWAYS reports success — a
  * nonexistent account, a rate-limit, or any other Supabase error is
@@ -194,7 +195,7 @@ export async function requestPasswordReset(
   const supabase = await createClient();
   // `recovery=1` makes /change-password show self-serve copy (not the
   // admin-forced wording). Encoded because it rides as the `next` param value.
-  const next = encodeURIComponent("/change-password?recovery=1");
+  const next = encodeURIComponent(RECOVERY_PASSWORD_PATH);
   // Result deliberately ignored — see anti-enumeration note above.
   await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${origin}/auth/callback?next=${next}`,

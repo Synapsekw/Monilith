@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { BoardViews } from "@/components/boards/BoardViews";
@@ -257,12 +257,14 @@ describe("BoardViews", () => {
       <QueryClientProvider client={qc}>{ui()}</QueryClientProvider>,
     );
     expect(await screen.findByText("gantt:v4")).toBeInTheDocument();
+    // Text is visible before the passive effect records the mount.
+    await waitFor(() => expect(ganttMounts).toEqual(["v4"]));
     viewParam = "v5";
     rerender(<QueryClientProvider client={qc}>{ui()}</QueryClientProvider>);
     expect(await screen.findByText("gantt:v5")).toBeInTheDocument();
     // Same component type at the same position: without a key per view the
     // second view would reuse (and keep the state of) the first.
-    expect(ganttMounts).toEqual(["v4", "v5"]);
+    await waitFor(() => expect(ganttMounts).toEqual(["v4", "v5"]));
   });
 
   it("lazy-loads the non-default renderers (keeps them out of first paint)", () => {

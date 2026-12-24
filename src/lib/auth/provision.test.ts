@@ -19,7 +19,7 @@ function makeSupabase(
   const select = vi.fn(() => ({ limit }));
   const from = vi.fn(() => ({ select }));
   const supabase = { from, rpc } as unknown as SupabaseClient<Database>;
-  return { supabase, rpc, from };
+  return { supabase, rpc, from, limit };
 }
 
 describe("provisionAccountForUser", () => {
@@ -29,6 +29,20 @@ describe("provisionAccountForUser", () => {
     expect(rpc).toHaveBeenCalledWith("provision_account", {
       p_org_name: "Acme",
     });
+  });
+
+  it("requires a successful empty membership read before creating an org", async () => {
+    const { supabase, rpc, limit } = makeSupabase([]);
+    limit.mockResolvedValue({
+      data: null,
+      error: { message: "lookup failed" },
+    });
+    const result = await provisionAccountForUser(
+      supabase,
+      makeUser({ org_name: "Acme" }),
+    );
+    expect(result.error).toBeTruthy();
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("does nothing when the user already has an org", async () => {

@@ -9,7 +9,7 @@ import type { SessionUser } from "@/lib/auth/session";
 import type { Database } from "@/types/database.types";
 
 export type FinishAccountSetupResult =
-  { ok: true } | { ok: false; reason: "provisioning" };
+  { ok: true } | { ok: false; reason: "redemption" | "provisioning" };
 
 /**
  * Expire the user's cached "Shared with me" / folder-access entries. This runs
@@ -82,6 +82,7 @@ export async function finishAccountSetup(
 ): Promise<FinishAccountSetupResult> {
   const client = supabase ?? (await createClient());
   const redeemed = await redeemInvitationsForUser(client);
+  if (redeemed === null) return { ok: false, reason: "redemption" };
   // `redeem_invitations` counts org memberships only: a FOLDER invitation for
   // someone already in the org is redeemed too but not counted, so expire this
   // user's cached access entries unconditionally (cheap, and only their own).

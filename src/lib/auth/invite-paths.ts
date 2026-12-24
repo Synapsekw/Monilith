@@ -11,3 +11,6 @@ export const INVITE_CONFIRM_PATH = "/auth/confirm";
  * invitee wording on the existing change-password screen.
  */
 export const INVITE_SET_PASSWORD_PATH = "/change-password?invite=1";
+
+/** Both the token link and legacy recovery callback use the reset wording. */
+export const RECOVERY_PASSWORD_PATH = "/change-password?recovery=1";
