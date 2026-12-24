@@ -12,7 +12,9 @@ const ERROR_COPY: Record<string, string> = {
   // From /auth/confirm: the invite link was already used, has expired, or is
   // incomplete. Someone who used it and set a password can simply sign in.
   invite_link:
-    "This invitation link has expired or was already used. If you already set a password, sign in below. Otherwise ask the person who invited you to send it again.",
+    "We couldn't verify this invitation. If you set a password, sign in below. Otherwise, use Forgot password? to request a fresh link.",
+  recovery_link:
+    "We couldn't verify this password reset link. Use Forgot password? to request a new one.",
 };
 
 // The sign-up link must carry `next` too, or switching forms silently drops the

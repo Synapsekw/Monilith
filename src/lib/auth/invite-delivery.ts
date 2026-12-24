@@ -45,7 +45,9 @@ export function inviterLabel(
 
 function isAlreadyRegistered(error: { message: string; code?: string }) {
   return (
-    error.code === "email_exists" || /already.*regist/i.test(error.message)
+    error.code === "email_exists" ||
+    error.code === "user_already_exists" ||
+    /already.*regist/i.test(error.message)
   );
 }
 

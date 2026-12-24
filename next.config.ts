@@ -124,6 +124,12 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Override the site default here. The production server gives the
+      // configured policy precedence over a redirect handler's header.
+      {
+        source: "/auth/:flow(confirm|callback)",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
     ];
   },
   // Move the on-screen dev indicator (the Next.js logo button) to the bottom

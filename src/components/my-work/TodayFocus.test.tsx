@@ -545,10 +545,16 @@ describe("TodayFocus row actions", () => {
   });
 
   it("a lost connection is reported, and the row comes back", async () => {
-    markFocusItemDone.mockRejectedValue(new TypeError("Failed to fetch"));
+    const pending = Promise.withResolvers<never>();
+    markFocusItemDone.mockReturnValue(pending.promise);
     const user = userEvent.setup();
     render(<TodayFocus focus={focusOf(3)} canAsk={false} nextDue={null} />);
     await user.click(screen.getByRole("button", { name: "Mark done: Task 1" }));
+    expect(shownNames()).toEqual(["Task 2", "Task 3"]);
+    // The error toast fires before React commits the optimistic rollback.
+    await act(async () => {
+      pending.reject(new TypeError("Failed to fetch"));
+    });
     expect(toastError).toHaveBeenCalledWith(
       '"Task 1" was not marked done. The connection failed. Try again.',
     );

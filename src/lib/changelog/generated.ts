@@ -4,6 +4,13 @@ import type { ChangelogEntry } from "./types";
 // Do not edit by hand. CI (develop) fails if this file drifts from git history.
 export const GENERATED: ChangelogEntry[] = [
   {
+    date: "2026-12-24",
+    kind: "fixed",
+    title: "Retry account setup after an interruption",
+    description:
+      "If Monolith cannot check your invitation, you can try again without creating an extra organization.",
+  },
+  {
     date: "2026-12-23",
     kind: "improved",
     title: "Today reminds the owner",

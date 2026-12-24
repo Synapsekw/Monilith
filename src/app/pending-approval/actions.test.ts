@@ -88,16 +88,19 @@ describe("checkApproval", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("returns a friendly failure and does not redirect when provisioning fails", async () => {
-    readAccountApproval.mockResolvedValue("approved");
-    finishAccountSetup.mockResolvedValue({ ok: false, reason: "provisioning" });
-    expect(await checkApproval()).toEqual({
-      ok: false,
-      error: "We couldn't finish setting up your account. Please try again.",
-    });
-    expect(redirect).not.toHaveBeenCalled();
-    expect(updateTag).not.toHaveBeenCalled();
-  });
+  it.each(["redemption", "provisioning"])(
+    "returns a friendly failure and does not redirect when %s fails",
+    async (reason) => {
+      readAccountApproval.mockResolvedValue("approved");
+      finishAccountSetup.mockResolvedValue({ ok: false, reason });
+      expect(await checkApproval()).toEqual({
+        ok: false,
+        error: "We couldn't finish setting up your account. Please try again.",
+      });
+      expect(redirect).not.toHaveBeenCalled();
+      expect(updateTag).not.toHaveBeenCalled();
+    },
+  );
 
   it("fails without setup when the status read fails", async () => {
     readAccountApproval.mockRejectedValue(

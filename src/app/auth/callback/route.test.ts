@@ -40,7 +40,7 @@ function call(url: string) {
 
 beforeEach(() => {
   exchangeCodeForSession.mockReset().mockResolvedValue({
-    data: { user: { id: "u1" } },
+    data: { user: { id: "u1" }, session: {} },
     error: null,
   });
   redeemInvitationsForUser.mockReset().mockResolvedValue(1);
@@ -71,6 +71,15 @@ describe("GET /auth/callback — next handling", () => {
   it("refuses an absolute next", async () => {
     const res = await call("/auth/callback?next=https%3A%2F%2Fevil.com");
     expect(res.headers.get("location")).toBe("http://localhost/");
+  });
+
+  it("preserves the destination on a redemption failure and does not provision", async () => {
+    redeemInvitationsForUser.mockResolvedValue(null);
+    const res = await call("/auth/callback?code=abc&next=%2Fboards%2Fb1");
+    expect(res.headers.get("location")).toBe(
+      "http://localhost/login?error=provisioning&next=%2Fboards%2Fb1",
+    );
+    expect(provisionAccountForUser).not.toHaveBeenCalled();
   });
 
   it("keeps next on the provisioning-failure bounce so the user can resume", async () => {
@@ -126,8 +135,25 @@ describe("GET /auth/callback — account approval", () => {
     expect(res.headers.get("location")).toBe("http://localhost/boards/b1");
   });
 
-  it.each(["pending", "rejected"] as const)(
-    "lets a %s account through to a password-recovery link, with no setup",
+  it.each(["", "&code=old"])(
+    "does not open a password form for missing or expired recovery codes (%s)",
+    async (code) => {
+      exchangeCodeForSession.mockResolvedValue({
+        data: { user: null },
+        error: new Error("expired"),
+      });
+      const res = await call(
+        "/auth/callback?next=%2Fchange-password%3Frecovery%3D1" + code,
+      );
+      expect(res.headers.get("location")).toBe(
+        "http://localhost/login?error=recovery_link",
+      );
+      expect(redeemInvitationsForUser).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["pending", "rejected", "approved"] as const)(
+    "allows password recovery for status %s without setup",
     async (status) => {
       resolveAccountApproval.mockResolvedValue(status);
 
