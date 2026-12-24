@@ -1,10 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-// `isSafeTestTarget` / `integrationTargetReady` are pure predicates over
-// process.env + the URL, so they are directly unit-testable with no
-// filesystem/network. (The .env.local/.env.test file-merge in
-// loadIntegrationEnv is exercised by the opt-in integration skip-run, not
-// duplicated here.)
 import { integrationTargetReady, isSafeTestTarget } from "./integration-env";
 
 const PROD_REF = "jzsyqhxynswolgijkktn";
@@ -15,6 +10,7 @@ const ENV_KEYS = [
   "PULSE_TEST_DB",
   "NEXT_PUBLIC_SUPABASE_URL",
   "SUPABASE_SERVICE_ROLE_KEY",
+  "NEXT_PUBLIC_SUPABASE_ANON_KEY",
 ] as const;
 
 let saved: Record<string, string | undefined>;
@@ -55,7 +51,29 @@ describe("isSafeTestTarget", () => {
 
   it("accepts a distinct test URL with PULSE_TEST_DB=1", () => {
     process.env.PULSE_TEST_DB = "1";
-    expect(isSafeTestTarget("https://pulse-test.supabase.co")).toBe(true);
+    expect(isSafeTestTarget("https://abcdefghijklmnopqrst.supabase.co")).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    "not a url",
+    "http://remote.invalid",
+    "https://example.com",
+    "https://user@abcdefghijklmnopqrst.supabase.co",
+    "https://abcdefghijklmnopqrst.supabase.co/other",
+    "https://abcdefghijklmnopqrst.supabase.co?redirect=unsafe",
+    "https://abcdefghijklmnopqrst.supabase.co.evil.test",
+    "https://" + DEV_REF.toUpperCase() + ".supabase.co",
+    "https://" + PROD_REF.toUpperCase() + ".supabase.co",
+  ])("refuses malformed or untrusted targets (%s)", (url) => {
+    process.env.PULSE_TEST_DB = "1";
+    expect(isSafeTestTarget(url)).toBe(false);
+  });
+
+  it("accepts an opted-in local Supabase stack", () => {
+    process.env.PULSE_TEST_DB = "1";
+    expect(isSafeTestTarget("http://127.0.0.1:54321")).toBe(true);
   });
 
   it("refuses an empty/undefined URL", () => {
@@ -68,7 +86,8 @@ describe("isSafeTestTarget", () => {
 describe("integrationTargetReady", () => {
   it("is false when there is no service-role key", () => {
     process.env.PULSE_TEST_DB = "1";
-    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://pulse-test.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_URL =
+      "https://abcdefghijklmnopqrst.supabase.co";
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     expect(integrationTargetReady()).toBe(false);
   });
@@ -89,8 +108,11 @@ describe("integrationTargetReady", () => {
 
   it("is true for a distinct test target with marker + service-role", () => {
     process.env.PULSE_TEST_DB = "1";
-    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://pulse-test.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_URL =
+      "https://abcdefghijklmnopqrst.supabase.co";
     process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role";
+    expect(integrationTargetReady()).toBe(false);
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "isolated-key";
     expect(integrationTargetReady()).toBe(true);
   });
 });

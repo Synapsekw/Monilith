@@ -24,16 +24,9 @@ import type { Database } from "@/types/database.types";
 // made the board-thread RLS widening look covered when it was not; this comment
 // exists so nobody reads the file below as evidence.
 //
-// THE PROOF THAT ACTUALLY RUNS IS:
-//   src/lib/ai/ask/board-threads.fixtures.test.ts   (`pnpm test:fixtures`)
-//
-// That is a Tier-2 suite, which INVERTS the deny-list — `allowsTier2Fixtures()`
-// permits DEV alone — because it only READS permanent seeded fixtures and never
-// provisions or purges. It executes against the live DEV project and covers the
-// same properties: private /ask history stays owner-only, a `visibility='board'`
-// thread is readable by a member of that board, a same-org non-member and
-// another org both see nothing, and `ai_messages` mirrors all of it.
-//
+// The companion board-threads.fixtures.test.ts exercises visibility with
+// ordinary accounts seeded on the same isolated project.
+
 // WHAT THIS FILE STILL ADDS, AND WHY IT WAS NOT DELETED
 // One property is genuinely out of Tier 2's reach: "read access is REVOKED the
 // moment board membership goes away" (the last case here). Proving it requires

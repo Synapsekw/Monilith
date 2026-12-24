@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 import {
   integrationTargetReady,
@@ -15,9 +15,8 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const PASSWORD = "Test-Password-123!";
 
 describe.skipIf(!integrationTargetReady())("cross-board dependencies", () => {
-  const admin = createClient<Database>(SUPABASE_URL!, SERVICE_KEY!, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  let admin: SupabaseClient<Database>;
+
   const createdUserIds: string[] = [];
   // owner creates org, workspace, boards A + B, folder F (A, B inside), board C (outside F)
   // viewer: org member with viewer grant on A only
@@ -72,6 +71,9 @@ describe.skipIf(!integrationTargetReady())("cross-board dependencies", () => {
   }
 
   beforeAll(async () => {
+    admin = createClient<Database>(SUPABASE_URL!, SERVICE_KEY!, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
     owner = await provision("owner");
     viewer = await provision("viewer");
     editorB = await provision("editorb");

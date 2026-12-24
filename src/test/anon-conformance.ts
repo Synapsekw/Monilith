@@ -1,29 +1,9 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { config } from "dotenv";
-import {
-  type SupabaseTargetLabel,
-  labelSupabaseTarget,
-} from "@/lib/supabase/project-refs";
+import { readTestEnv, resolveTestTarget, type TestEnv } from "./test-target";
 
-// Support code for the anon-reachability CONFORMANCE probes
-// (src/lib/supabase/anon-reachability.conformance.test.ts).
-//
-// Conformance probes answer one question against a LIVE project: can the `anon`
-// role reach anything? They are deliberately NOT integration tests:
-//
-//   * They perform only denied/empty READS. No row is written, no user is
-//     created, nothing is torn down — which is what makes them safe to aim at
-//     DEV and at PROD.
-//   * They hold only the publishable anon key, never a privileged one. That
-//     absence IS the safety property, and anon-conformance.test.ts pins it.
-//   * They therefore do NOT use the integration suites' readiness gate, which
-//     requires a privileged key AND a dedicated throwaway project — the exact
-//     coupling that left the only test of this invariant permanently skipped.
-//
-// Regression gate for: 8 SECURITY DEFINER functions that were anon-executable
-// in production, two of them able to delete from vault.secrets. Fixed by
-// supabase/migrations/20260725102610_definer_acl_lockdown.sql.
+// A probe can enter a mutating function if a grant regresses. Use the
+// disposable test project for both anonymous and authenticated assertions.
 
 export type FunctionSignature = { name: string; args: string[] };
 
@@ -231,100 +211,8 @@ export function classifyTableProbe(outcome: {
 // Target resolution
 // ---------------------------------------------------------------------------
 
-export type ConformanceTarget = {
-  url: string;
-  anonKey: string;
-  label: SupabaseTargetLabel;
-  source: "override" | "ambient";
-};
-
-export type TargetResolution =
-  | { ok: true; target: ConformanceTarget }
-  | { ok: false; reason: string };
-
-const OVERRIDE_URL = "CONFORMANCE_TARGET_URL";
-const OVERRIDE_KEY = "CONFORMANCE_TARGET_ANON_KEY";
-
-// vitest.setup.ts seeds these so app modules import cleanly under jsdom.
-// Probing them would pass vacuously.
-const PLACEHOLDER_KEYS = new Set(["test-anon-key"]);
-
-/**
- * Resolve which live project to probe.
- *
- * Default: whatever the ambient env points at — i.e. `.env.local`, which is
- * DEV. There is deliberately no way to reach PROD by default; `/promote` and
- * `/sync-prod` aim the probes at production by setting the explicit override
- * pair, which has to name both the URL and the key.
- *
- * Returns a reason instead of throwing so the suite can SKIP (not fail) when
- * no credentials exist — CI without secrets stays green.
- */
-export function resolveConformanceTarget(
-  env: Record<string, string | undefined>,
-): TargetResolution {
-  const overrideUrl = env[OVERRIDE_URL];
-  const overrideKey = env[OVERRIDE_KEY];
-
-  if (overrideUrl || overrideKey) {
-    // Half-set is a typo, not an intent. Refusing beats quietly probing DEV
-    // while the operator believes they are probing PROD.
-    if (!overrideUrl || !overrideKey) {
-      return {
-        ok: false,
-        reason: `${OVERRIDE_URL} and ${OVERRIDE_KEY} must be set together; got only ${
-          overrideUrl ? OVERRIDE_URL : OVERRIDE_KEY
-        }.`,
-      };
-    }
-    return finalize(overrideUrl, overrideKey, "override");
-  }
-
-  const url = env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) {
-    return {
-      ok: false,
-      reason:
-        "No target: set NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY " +
-        `(or the ${OVERRIDE_URL}/${OVERRIDE_KEY} pair).`,
-    };
-  }
-  return finalize(url, anonKey, "ambient");
-}
-
-function finalize(
-  url: string,
-  anonKey: string,
-  source: ConformanceTarget["source"],
-): TargetResolution {
-  if (!url.startsWith("https://")) {
-    return {
-      ok: false,
-      reason: `Not a live Supabase project URL: ${url}`,
-    };
-  }
-  if (PLACEHOLDER_KEYS.has(anonKey)) {
-    return { ok: false, reason: "Anon key is the test placeholder." };
-  }
-  return {
-    ok: true,
-    target: { url, anonKey, label: labelSupabaseTarget(url), source },
-  };
-}
-
-/**
- * Load `.env.local` so a plain `pnpm test` finds the ambient target.
- *
- * Deliberately narrower than the integration suites' loader: it never layers
- * `.env.test` on top, because repointing these probes at a throwaway project
- * would prove nothing about the projects that actually serve users. `override`
- * is required because vitest.setup.ts seeds placeholders first.
- */
-export function loadConformanceEnv(repoRoot = process.cwd()): void {
-  const envLocal = resolve(repoRoot, ".env.local");
-  if (existsSync(envLocal))
-    config({ path: envLocal, override: true, quiet: true });
+export function resolveConformanceTarget(env: TestEnv = readTestEnv()) {
+  return resolveTestTarget(env);
 }
 
 // ---------------------------------------------------------------------------

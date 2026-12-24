@@ -2,15 +2,13 @@ import { type SupabaseClient, createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { signInOrThrow } from "@/test/integration-auth";
 import {
-  TIER2_FIXTURE_PASSWORD,
   TIER2_FIXTURE_TENANTS,
-  loadFixtureEnv,
   resolveFixtureTarget,
 } from "@/test/tenant-fixtures";
 import type { Database } from "@/types/database.types";
 
 // ===========================================================================
-// TIER 2 — ai_conversations_board_org_fkey, proven against the LIVE DEV project.
+// TIER 2 — ai_conversations_board_org_fkey, proven against the disposable test project.
 // ===========================================================================
 //
 // Run: `pnpm test:fixtures` (also part of `pnpm test`).
@@ -32,11 +30,6 @@ import type { Database } from "@/types/database.types";
 // board you may write to" argument, now enforced one layer below the server
 // action.
 //
-// WHY THIS IS TIER 2. All ~70 Tier-1 *.integration.test.ts suites self-skip:
-// integrationTargetReady() deny-lists DEV and PROD because the Tier-1 teardown
-// is a destructive purge, and decision-25 rules out a sacrificial project. A
-// suite that skips proves nothing, however well written — gotcha-74.
-//
 // THE PROBE ROWS ARE TRANSIENT. Cases 2 and 3 leave real rows in the permanent
 // fixture corpus; 1 and 4 leave none IF the constraint works and one if it does
 // not. afterAll deletes all four fixed UUIDs through alpha's own client
@@ -44,9 +37,7 @@ import type { Database } from "@/types/database.types";
 // case re-reads them and asserts the corpus is back to its seeded shape — the
 // same integrity discipline board-threads.fixtures.test.ts ends with.
 
-loadFixtureEnv();
-
-const resolution = resolveFixtureTarget(process.env);
+const resolution = resolveFixtureTarget();
 
 if (!resolution.ok) {
   console.info(`[board-org-coupling] skipped — ${resolution.reason}`);
@@ -70,7 +61,7 @@ const PROBE = {
 const GHOST_BOARD_ID = "eeee0000-0000-4000-8000-0000000000ff";
 
 describe.skipIf(!resolution.ok)(
-  "a docked thread's board must live in the thread's org (live DEV)",
+  "a docked thread's board must live in the thread's org (isolated fixtures)",
   () => {
     const target = resolution.ok ? resolution.target : null;
 
@@ -88,14 +79,14 @@ describe.skipIf(!resolution.ok)(
       // signed-out client would make every refusal below vacuous.
       await signInOrThrow(
         alpha,
-        { email: ALPHA.email, password: TIER2_FIXTURE_PASSWORD },
+        { email: ALPHA.email, password: target!.password },
         "tier-2 fixture alpha",
       );
       const { data } = await alpha.auth.getUser();
       if (!data.user) {
         throw new Error(
           "tier-2 fixture alpha signed in but has no user — are the accounts " +
-            "created from supabase/fixtures/tier2-fixture-users.dev-only.sql?",
+            "created from supabase/fixtures/tier2-fixture-users.test.sql?",
         );
       }
       alphaUserId = data.user.id;

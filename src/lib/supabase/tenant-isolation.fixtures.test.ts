@@ -4,17 +4,15 @@ import { signInOrThrow } from "@/test/integration-auth";
 import {
   type FixtureTenant,
   TIER2_FIXTURE_MESSAGE_COUNTS,
-  TIER2_FIXTURE_PASSWORD,
   TIER2_FIXTURE_TENANTS,
   TIER2_PROPOSAL_MESSAGE_ID,
-  loadFixtureEnv,
   resolveFixtureTarget,
 } from "@/test/tenant-fixtures";
 import type { Database } from "@/types/database.types";
 
 // ===========================================================================
 // TIER 2 — "one logged-in tenant can reach nothing of another's", proven
-// against the LIVE DEV project.
+// against the disposable test project.
 // ===========================================================================
 //
 // Run: `pnpm test:fixtures` (also part of `pnpm test`).
@@ -27,21 +25,16 @@ import type { Database } from "@/types/database.types";
 // Supabase project (decision-25). Among the casualties: the two Ask Pulse
 // Phase 2 RLS assertions below, which shipped and had never once executed.
 //
-// WHAT MAKES IT POSSIBLE
-// Two PERMANENT tenants seeded once into DEV by
-// supabase/migrations/20260727094033_seed_tier2_tenant_fixtures.sql and never
-// mutated. Isolation is then a READ-ONLY assertion: sign in as one, ask for the
-// other's rows, expect nothing. No provisioning, no privileged key, no purge.
-//
+// Seed two disjoint tenants in a disposable project before these checks.
+// The suite signs in with ordinary credentials and attempts denied writes.
+
 // THE ANTI-VACUITY GUARD IS LOAD-BEARING
 // "Returned no rows" is only evidence if the rows exist and someone CAN see
 // them. If the fixture were ever lost, every isolation assertion below would
 // pass against nothing. The first describe block asserts the corpus is present
 // and non-empty from each tenant's own side; it must fail loudly, not skip.
 
-loadFixtureEnv();
-
-const resolution = resolveFixtureTarget(process.env);
+const resolution = resolveFixtureTarget();
 
 if (!resolution.ok) {
   console.info(`[tier2] skipped — ${resolution.reason}`);
@@ -56,7 +49,7 @@ type SignedInTenant = {
 };
 
 describe.skipIf(!resolution.ok)(
-  "tenant isolation between logged-in users (live DEV fixtures)",
+  "tenant isolation between logged-in users (isolated fixtures)",
   () => {
     const target = resolution.ok ? resolution.target : null;
 
@@ -71,7 +64,7 @@ describe.skipIf(!resolution.ok)(
       // signed-out client would make every "no rows" assertion below vacuous.
       await signInOrThrow(
         client,
-        { email: fixture.email, password: TIER2_FIXTURE_PASSWORD },
+        { email: fixture.email, password: target!.password },
         `tier-2 fixture ${fixture.label}`,
       );
       const { data } = await client.auth.getUser();
@@ -79,8 +72,8 @@ describe.skipIf(!resolution.ok)(
         throw new Error(
           `tier-2 fixture ${fixture.label} signed in but has no user — is ` +
             "supabase/migrations/20260727094033_seed_tier2_tenant_fixtures.sql " +
-            "applied to DEV, and were the accounts created from " +
-            "supabase/fixtures/tier2-fixture-users.dev-only.sql?",
+            "applied to the test project, and were the accounts created from " +
+            "supabase/fixtures/tier2-fixture-users.test.sql?",
         );
       }
       return { fixture, userId: data.user.id, client };

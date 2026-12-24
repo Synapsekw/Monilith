@@ -1,12 +1,12 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   integrationTargetReady,
   loadIntegrationEnv,
 } from "@/test/integration-env";
 
-describe.skipIf(!integrationTargetReady())("reports actions", () => {
-  beforeAll(() => loadIntegrationEnv());
+loadIntegrationEnv();
 
+describe.skipIf(!integrationTargetReady())("reports actions", () => {
   it("createReport rejects a caller without board edit access", async () => {
     const { createReport } = await import("@/lib/reports/actions");
     const res = await createReport({

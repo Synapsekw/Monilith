@@ -5,15 +5,13 @@ import {
   TIER2_BOARD_MEMBER_FIXTURE,
   TIER2_BOARD_THREAD_FIXTURE,
   TIER2_FIXTURE_MESSAGE_COUNTS,
-  TIER2_FIXTURE_PASSWORD,
   TIER2_FIXTURE_TENANTS,
-  loadFixtureEnv,
   resolveFixtureTarget,
 } from "@/test/tenant-fixtures";
 import type { Database } from "@/types/database.types";
 
 // ===========================================================================
-// TIER 2 — the board-thread RLS widening, proven against the LIVE DEV project.
+// TIER 2 — the board-thread RLS widening, proven against the disposable test project.
 // ===========================================================================
 //
 // Run: `pnpm test:fixtures` (also part of `pnpm test`).
@@ -29,18 +27,8 @@ import type { Database } from "@/types/database.types";
 // conversations become org-readable. Nothing short of asking the live database,
 // as a real non-owning user, actually proves it did not.
 //
-// WHY THIS IS TIER 2 AND NOT AN INTEGRATION SUITE
-// The natural home would be `*.integration.test.ts`, which provisions its own
-// users. Those all self-skip: `integrationTargetReady()` deny-lists DEV and PROD
-// because the Tier-1 teardown is a destructive `@example.com` purge, and
-// decision-25 rules out a sacrificial project. A suite that skips proves
-// nothing, however well written — see the companion
-// `board-threads.rls.integration.test.ts`, which is committed as documentation
-// only. Tier 2 INVERTS that deny-list (allowsTier2Fixtures() permits DEV alone)
-// precisely because it reads permanent seeded fixtures instead of provisioning,
-// so it actually executes. Same precedent that rescued the Ask Pulse Phase-2
-// proposal-trace assertion in July 2026.
-//
+// These checks only need ordinary credentials for the seeded tenants.
+
 // THE ANTI-VACUITY GUARD IS LOAD-BEARING
 // Every interesting assertion here is "gamma sees nothing". That is only
 // evidence if (a) gamma is genuinely signed in, and (b) the rows exist and
@@ -55,9 +43,7 @@ import type { Database } from "@/types/database.types";
 //           third identity had to exist at all: alpha and beta share no org.
 //   beta  — a different org entirely. The cross-tenant control.
 
-loadFixtureEnv();
-
-const resolution = resolveFixtureTarget(process.env);
+const resolution = resolveFixtureTarget();
 
 if (!resolution.ok) {
   console.info(`[board-threads] skipped — ${resolution.reason}`);
@@ -73,7 +59,7 @@ type Principal = {
 };
 
 describe.skipIf(!resolution.ok)(
-  "board-thread RLS widening (live DEV fixtures)",
+  "board-thread RLS widening (isolated fixtures)",
   () => {
     const target = resolution.ok ? resolution.target : null;
 
@@ -93,15 +79,15 @@ describe.skipIf(!resolution.ok)(
       // signed-out client would make every "sees nothing" assertion vacuous.
       await signInOrThrow(
         client,
-        { email, password: TIER2_FIXTURE_PASSWORD },
+        { email, password: target!.password },
         `tier-2 fixture ${label}`,
       );
       const { data } = await client.auth.getUser();
       if (!data.user) {
         throw new Error(
           `tier-2 fixture ${label} signed in but has no user — are the accounts ` +
-            "created from supabase/fixtures/tier2-fixture-users.dev-only.sql and " +
-            "is the board-thread seed migration applied to DEV?",
+            "created from supabase/fixtures/tier2-fixture-users.test.sql and " +
+            "is the board-thread seed migration applied to the test project?",
         );
       }
       if (expectedUserId && data.user.id !== expectedUserId) {
