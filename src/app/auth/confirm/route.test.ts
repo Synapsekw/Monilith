@@ -13,9 +13,10 @@ function call(url: string) {
 }
 
 beforeEach(() => {
-  verifyOtp
-    .mockReset()
-    .mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
+  verifyOtp.mockReset().mockResolvedValue({
+    data: { user: { id: "u1" }, session: {} },
+    error: null,
+  });
 });
 
 describe("GET /auth/confirm", () => {
@@ -57,8 +58,56 @@ describe("GET /auth/confirm", () => {
     );
   });
 
-  it.each(["recovery", "signup", "magiclink", "email", ""])(
-    "refuses type=%s (only invitations land here)",
+  it("verifies a recovery link without needing the sender's browser or following next", async () => {
+    const res = await call(
+      "/auth/confirm?type=recovery&token_hash=reset&next=%2Fboards%2Fb1",
+    );
+    expect(verifyOtp).toHaveBeenCalledWith({
+      type: "recovery",
+      token_hash: "reset",
+    });
+    expect(res.headers.get("location")).toBe(
+      "http://localhost/change-password?recovery=1",
+    );
+  });
+
+  it.each(["invite", "recovery"])(
+    "does not cache or include the %s token in the redirect destination",
+    async (type) => {
+      const res = await call(`/auth/confirm?type=${type}&token_hash=secret`);
+      expect(res.headers.get("cache-control")).toContain("no-store");
+      expect(res.headers.get("location")).not.toContain("secret");
+    },
+  );
+
+  it.each(["missing", "expired", "sessionless", "offline"])(
+    "explains recovery failure (%s) without opening a password form",
+    async (failure) => {
+      if (failure === "offline")
+        verifyOtp.mockRejectedValue(new Error("offline"));
+      if (failure === "expired")
+        verifyOtp.mockResolvedValue({
+          data: { user: null, session: null },
+          error: { message: "expired" },
+        });
+      if (failure === "sessionless")
+        verifyOtp.mockResolvedValue({
+          data: { user: { id: "u1" }, session: null },
+          error: null,
+        });
+      const res = await call(
+        "/auth/confirm?type=recovery" +
+          (failure === "missing" ? "" : "&token_hash=abc"),
+      );
+      if (failure === "missing") expect(verifyOtp).not.toHaveBeenCalled();
+      expect(res.headers.get("location")).toBe(
+        "http://localhost/login?error=recovery_link",
+      );
+    },
+  );
+
+  it.each(["signup", "magiclink", "email", ""])(
+    "refuses type=%s",
     async (type) => {
       const res = await call(`/auth/confirm?token_hash=abc123&type=${type}`);
       expect(verifyOtp).not.toHaveBeenCalled();

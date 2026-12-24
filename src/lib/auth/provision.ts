@@ -17,11 +17,13 @@ export async function provisionAccountForUser(
   if (typeof orgName !== "string" || orgName.trim().length === 0)
     return { error: null };
 
-  const { data: orgs } = await supabase
+  const { data: orgs, error: lookupError } = await supabase
     .from("organizations")
     .select("id")
     .limit(1);
-  if (orgs && orgs.length > 0) return { error: null };
+  if (lookupError || !orgs)
+    return { error: "Could not verify organization membership." };
+  if (orgs.length > 0) return { error: null };
 
   const { error } = await supabase.rpc("provision_account", {
     p_org_name: orgName.trim(),

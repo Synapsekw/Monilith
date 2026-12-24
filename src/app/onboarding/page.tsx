@@ -1,36 +1,56 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Brand } from "@/components/brand/brand";
+import { Button } from "@/components/ui/button";
 import { OnboardingForm } from "@/components/onboarding/onboarding-form";
 import { getUserOrgs, requireUser } from "@/lib/auth/session";
 import { finishAccountSetup } from "@/lib/auth/finish-setup";
 import { createClient } from "@/lib/supabase/server";
 
+function SetupRetry() {
+  return (
+    <form
+      action="/onboarding"
+      method="get"
+      className="w-full max-w-sm space-y-4 text-center"
+    >
+      <p role="alert">
+        We couldn&apos;t finish setting up your account. Please try again.
+      </p>
+      <Button type="submit">Try again</Button>
+    </form>
+  );
+}
+
 /** Exported for the page test (the default export is a sync Suspense wrapper). */
 export async function OnboardingGate() {
   const user = await requireUser();
 
-  const orgs = await getUserOrgs();
+  const orgs = await getUserOrgs().catch(() => null);
+  if (!orgs) return <SetupRetry />;
   if (orgs.length > 0) redirect("/");
 
   // An account approved after signing up never ran the callback's setup, so a
   // pending invitation may be waiting, or the org named at signup may not exist
   // yet: run the shared setup (redeem, otherwise provision) rather than asking
   // the user to create an org. With no `org_name` in the metadata nothing is
-  // created. A failure falls through to the form.
-  let created = false;
+  // created. Only show the form after a successful, empty membership read.
+  let created: boolean | null = null;
   try {
     const client = await createClient();
     const setup = await finishAccountSetup(user, client);
     if (setup.ok) {
-      // getUserOrgs() is request-cached and still holds the empty list; ask
-      // the database directly (RLS-scoped) whether an org exists now.
-      const { data } = await client.from("organizations").select("id").limit(1);
-      created = (data ?? []).length > 0;
+      // getUserOrgs() is request-cached and still holds the empty list.
+      const { data, error } = await client
+        .from("organizations")
+        .select("id")
+        .limit(1);
+      if (!error && data) created = data.length > 0;
     }
   } catch {
-    created = false;
+    created = null;
   }
+  if (created === null) return <SetupRetry />;
   // redirect() throws — keep it outside the try/catch.
   if (created) redirect("/");
 

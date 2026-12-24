@@ -12,7 +12,7 @@ const {
   requireUser: vi.fn(),
   getUserOrgs: vi.fn(),
   finishAccountSetup: vi.fn(),
-  orgsAfter: { value: [] as { id: string }[] },
+  orgsAfter: { value: [] as { id: string }[] | null },
   // Real next/navigation redirect() throws to halt rendering — mirror that.
   redirect: vi.fn((url: string) => {
     throw new Error(`REDIRECT:${url}`);
@@ -21,7 +21,10 @@ const {
     tag: "session-client",
     from: () => ({
       select: () => ({
-        limit: async () => ({ data: orgsAfter.value, error: null }),
+        limit: async () => ({
+          data: orgsAfter.value,
+          error: orgsAfter.value ? null : { message: "lookup failed" },
+        }),
       }),
     }),
   },
@@ -82,28 +85,28 @@ describe("Onboarding gate", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it("falls through to the form when provisioning fails", async () => {
-    finishAccountSetup.mockResolvedValue({ ok: false, reason: "provisioning" });
-    orgsAfter.value = [{ id: "o1" }];
+  it.each(["redemption", "provisioning", "exception", "read", "initial read"])(
+    "offers a retry without a create form on %s failure",
+    async (failure) => {
+      if (failure === "exception")
+        finishAccountSetup.mockRejectedValue(new Error("rpc down"));
+      else if (failure === "read") orgsAfter.value = null;
+      else if (failure === "initial read")
+        getUserOrgs.mockRejectedValueOnce(new Error("offline"));
+      else finishAccountSetup.mockResolvedValue({ ok: false, reason: failure });
 
-    render(await OnboardingGate());
+      render(await OnboardingGate());
 
-    expect(
-      screen.getByRole("form", { name: "Create your organization" }),
-    ).toBeInTheDocument();
-    expect(redirect).not.toHaveBeenCalled();
-  });
-
-  it("falls through to the form when setup throws", async () => {
-    finishAccountSetup.mockRejectedValue(new Error("rpc down"));
-
-    render(await OnboardingGate());
-
-    expect(
-      screen.getByRole("form", { name: "Create your organization" }),
-    ).toBeInTheDocument();
-    expect(redirect).not.toHaveBeenCalled();
-  });
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Try again" }).closest("form"),
+      ).toHaveAttribute("action", "/onboarding");
+      expect(
+        screen.queryByRole("form", { name: "Create your organization" }),
+      ).not.toBeInTheDocument();
+      expect(redirect).not.toHaveBeenCalled();
+    },
+  );
 
   it("runs the auth gate before anything else", async () => {
     requireUser.mockRejectedValue(new Error("REDIRECT:/pending-approval"));

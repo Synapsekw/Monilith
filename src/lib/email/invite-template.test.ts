@@ -3,10 +3,11 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { INVITE_CONFIRM_PATH } from "@/lib/auth/invite-paths";
 
-const TEMPLATE = resolve(process.cwd(), "supabase/templates/invite.html");
-
-describe("invite email template", () => {
-  const html = readFileSync(TEMPLATE, "utf8");
+describe.each(["invite", "recovery"])("%s email template", (type) => {
+  const html = readFileSync(
+    resolve(process.cwd(), `supabase/templates/${type}.html`),
+    "utf8",
+  );
   // `&amp;` in an attribute or text node is a literal `&` once the mail client
   // parses it.
   const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) =>
@@ -14,10 +15,10 @@ describe("invite email template", () => {
   );
 
   it("links to the app's server-side confirm route with the token hash", () => {
-    expect(hrefs.length).toBeGreaterThan(0);
+    expect(hrefs).toHaveLength(2);
     for (const href of hrefs) {
       expect(href).toBe(
-        `{{ .SiteURL }}${INVITE_CONFIRM_PATH}?token_hash={{ .TokenHash }}&type=invite`,
+        `{{ .SiteURL }}${INVITE_CONFIRM_PATH}?token_hash={{ .TokenHash }}&type=${type}`,
       );
     }
   });
@@ -28,7 +29,7 @@ describe("invite email template", () => {
 
   it("shows the same link as text for people who paste it", () => {
     expect(html.replaceAll("&amp;", "&")).toContain(
-      `>{{ .SiteURL }}${INVITE_CONFIRM_PATH}?token_hash={{ .TokenHash }}&type=invite</a`,
+      `>{{ .SiteURL }}${INVITE_CONFIRM_PATH}?token_hash={{ .TokenHash }}&type=${type}</a`,
     );
   });
 
@@ -37,4 +38,15 @@ describe("invite email template", () => {
     expect(html).toMatch(/MONOLITH/);
     expect(html).not.toMatch(/Pulse/);
   });
+});
+
+it("describes password setup and approval before workspace access in the invitation", () => {
+  const html = readFileSync(
+    resolve(process.cwd(), "supabase/templates/invite.html"),
+    "utf8",
+  );
+  const copy = html.replace(/\s+/g, " ");
+  expect(copy).toMatch(/set your password/i);
+  expect(copy).toMatch(/approv/i);
+  expect(html).toContain('name="viewport"');
 });

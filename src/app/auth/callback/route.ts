@@ -31,9 +31,20 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(bounce);
   };
 
+  // Older password reset emails use a PKCE code. Never run signup setup
+  // for them, or open a password form on an unrelated existing session.
+  const recovery = isChangePasswordPath(next);
+  const invalidReset = () =>
+    NextResponse.redirect(new URL("/login?error=recovery_link", origin));
+  if (recovery && !code) return invalidReset();
+
   if (code) {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (recovery) {
+      if (error || !data.user || !data.session) return invalidReset();
+      return NextResponse.redirect(new URL(next, origin));
+    }
     if (!error && data.user) {
       // An account not yet approved by a platform admin skips setup entirely
       // (the membership trigger would refuse its org anyway) and waits. A
@@ -45,12 +56,6 @@ export async function GET(request: NextRequest) {
         return provisioningBounce();
       }
       if (status !== "approved") {
-        // A password-recovery link must still reach /change-password: bouncing
-        // it to the waiting screen would swallow it. `next` is already the
-        // output of safeNextPath (same-origin, rooted); no setup runs.
-        if (isChangePasswordPath(next)) {
-          return NextResponse.redirect(new URL(next, origin));
-        }
         return NextResponse.redirect(new URL(PENDING_APPROVAL_PATH, origin));
       }
 

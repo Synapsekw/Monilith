@@ -50,6 +50,14 @@ describe("deliverInvite", () => {
     expect(message.html).toContain("https://app.example.com/home");
   });
 
+  it("sends an existing account notice for user_already_exists", async () => {
+    inviteUserByEmail.mockResolvedValue({
+      error: { message: "Account exists", code: "user_already_exists" },
+    });
+    expect(await deliverInvite(svc, CTX)).toBe("notice_email");
+    expect(sendEmail).toHaveBeenCalledOnce();
+  });
+
   it("recognises the older 'already registered' message with no code", async () => {
     inviteUserByEmail.mockResolvedValue({
       error: {
