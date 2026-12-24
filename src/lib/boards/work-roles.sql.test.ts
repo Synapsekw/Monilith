@@ -101,6 +101,13 @@ describe("readers of the roles", () => {
     },
   );
 
+  it("Today's due reasons are for owned items only", () => {
+    const body = functionBody("get_focus_today_v2");
+    expect(body).toContain("from public.items_with_role(");
+    expect(body).toContain("where r.is_owner");
+    expect(body).not.toContain("items_assigned_to");
+  });
+
   it("My Work sorts owned items first, before the limit", () => {
     expect(functionBody("get_my_open_work_v2")).toMatch(
       /order by m\.is_owner desc, f\.due_date asc nulls last, f\.item_id limit/,

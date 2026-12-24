@@ -14,7 +14,16 @@ async function baseHandler(req: Request) {
     (server) => {
       if (req.auth) registerTools(server, req.auth);
     },
-    { serverInfo: { name: "monolith", version: "1.0.0" } },
+    {
+      serverInfo: { name: "monolith", version: "1.0.0" },
+      // The tool list only changes with a deploy, so there is never a change to
+      // announce. The SDK advertises `listChanged: true` by default, and 2026-era
+      // clients answer that by opening a `subscriptions/listen` stream: silent,
+      // killed by the host at `maxDuration`, then reopened, over and over.
+      // Say we send no change notices, and turn away any client that asks anyway.
+      capabilities: { tools: { listChanged: false } },
+      maxSubscriptions: 0,
+    },
   );
   return handler(req);
 }

@@ -16,18 +16,18 @@ pnpm dev            # start the app
 
 ## Scripts
 
-| Script                  | Purpose                                     |
-| ----------------------- | ------------------------------------------- |
-| `pnpm dev`              | Run the app (Turbopack)                     |
-| `pnpm build`            | Production build                            |
-| `pnpm typecheck`        | `tsc --noEmit`                              |
-| `pnpm lint`             | ESLint                                      |
-| `pnpm test`             | Vitest — unit + conformance + fixtures      |
-| `pnpm test:conformance` | Live anon-reachability probes (see Testing) |
-| `pnpm test:fixtures`    | Live cross-tenant isolation probes (DEV)    |
-| `pnpm test:integration` | Opt-in live-DB suites (needs `.env.test`)   |
-| `pnpm e2e`              | Playwright end-to-end tests                 |
-| `pnpm format`           | Prettier write                              |
+| Script                  | Purpose                                   |
+| ----------------------- | ----------------------------------------- |
+| `pnpm dev`              | Run the app (Turbopack)                   |
+| `pnpm build`            | Production build                          |
+| `pnpm typecheck`        | `tsc --noEmit`                            |
+| `pnpm lint`             | ESLint                                    |
+| `pnpm test`             | Vitest — unit + conformance + fixtures    |
+| `pnpm test:conformance` | Isolated anonymous access checks          |
+| `pnpm test:fixtures`    | Isolated cross-tenant checks              |
+| `pnpm test:integration` | Opt-in live-DB suites (needs `.env.test`) |
+| `pnpm e2e`              | Playwright end-to-end tests               |
+| `pnpm format`           | Prettier write                            |
 
 ## Branching & promotion workflow
 
@@ -164,19 +164,18 @@ should include an isolation test.
 There are four vitest projects (`vitest.config.ts`). **`pnpm test` runs three of them** —
 `unit`, `conformance` and `fixtures`. `integration` is **opt-in** (`pnpm test:integration`).
 
-| Project       | Tier | Files                      | Needs                                | In `pnpm test`? |
-| ------------- | ---- | -------------------------- | ------------------------------------ | --------------- |
-| `unit`        | —    | `*.test.ts(x)`             | nothing                              | yes             |
-| `integration` | 1    | `*.integration.test.ts(x)` | a dedicated test project (below)     | **no** — opt-in |
-| `fixtures`    | 2    | `*.fixtures.test.ts`       | DEV URL + anon key + seeded fixtures | yes             |
-| `conformance` | 3    | `*.conformance.test.ts`    | just a URL + anon key                | yes             |
+| Project       | Tier | Files                      | Needs                              | In `pnpm test`? |
+| ------------- | ---- | -------------------------- | ---------------------------------- | --------------- |
+| `unit`        | —    | `*.test.ts(x)`             | nothing                            | yes             |
+| `integration` | 1    | `*.integration.test.ts(x)` | a dedicated test project (below)   | **no** — opt-in |
+| `fixtures`    | 2    | `*.fixtures.test.ts`       | isolated project + seeded fixtures | yes             |
+| `conformance` | 3    | `*.conformance.test.ts`    | isolated project + anon key        | yes             |
 
-**Why `integration` is not in the default run.** All 70 of those suites provision throwaway
-`@example.com` users, so `integrationTargetReady()` demands a privileged key **and** a sacrificial
-project. Decision-25 ruled that we will not provision one — so every suite reported "skipped" on
-every run, which reads as coverage that does not exist. They are not deleted and the wiring is
-untouched: create `.env.test` (below) and `pnpm test:integration` runs them exactly as before.
-Tiers 2 and 3 are what actually gate the security boundary now.
+**Database tests require an isolated project.** The integration project creates temporary
+accounts and performs cleanup. Fixture tests include writes, and anonymous checks call RPCs.
+All three read the gitignored `.env.test` as a single configuration. Without it, report
+these checks as skipped. Browser tests use the same settings before starting Next and again
+when using the client. With no test file, only public browser checks can run.
 
 ### New accounts need approval
 
@@ -189,90 +188,20 @@ insert an approved `account_approvals` row for it as well.
 
 ### Tenant-isolation fixtures (`pnpm test:fixtures`)
 
-**Tier 2 is the AUTHENTICATED half of the boundary that the conformance probes cover for `anon`:**
-can one logged-in tenant reach another's rows? It asserts against **two permanent tenants** seeded
-into DEV by `supabase/migrations/20260727094033_seed_tier2_tenant_fixtures.sql` and never mutated,
-so isolation is a **read-only** assertion — sign in as one, ask for the other's rows, expect
-nothing. It covers `organizations`, `org_members`, `workspaces`, `boards`, `groups`, `profiles`,
-`ai_conversations` and `ai_messages`, including the two Ask Monolith Phase 2 `tool_trace` assertions.
-
-Like the conformance probes, it needs **no test project**:
-
-- **No privileged key, no provisioning, no teardown.** It signs in as two ordinary users with the
-  publishable anon key. A unit test in `src/test/tenant-fixtures.test.ts` fails if the suite or its
-  helper so much as names a privileged key or the GoTrue admin API.
-- **Three assertions are write ATTEMPTS that RLS must refuse**, each followed by a re-read proving
-  the fixture is unchanged. A refused write leaves nothing behind; one that landed is the emergency
-  the tier exists to surface.
-- **DEV only, no override.** `allowsTier2Fixtures()` (`src/lib/supabase/project-refs.ts`) is the
-  deliberate inverse of the Tier-1 deny-list: DEV is denied to the destructive integration purge and
-  is the only target Tier 2 may aim at. PROD must never grow a pair of known-password accounts, and
-  an unknown ref has no fixtures — every assertion would pass vacuously. With no credentials it
-  **skips cleanly**, so CI stays green.
-
-Two details are load-bearing and must not be undone:
-
-1. **`global-teardown.ts` exempts the fixture accounts by name.** They use the same `@example.com`
-   domain as every throwaway user, so the age-based purge would delete them 30 minutes after seeding
-   and cascade away their orgs — silently emptying the suite rather than failing it.
-   `isPermanentFixtureEmail()` in `src/test/tenant-fixtures.ts` is the single source of truth.
-2. **The anti-vacuity block is not decoration.** "Returned no rows" is only evidence if the rows
-   exist and the owner CAN see them, so the suite asserts the corpus is present from each tenant's
-   own side before asserting the other side sees nothing.
-
-**Re-seeding a fresh DEV:** run `supabase/fixtures/tier2-fixture-users.dev-only.sql` (deliberately
-_not_ in `migrations/`, so `supabase db push` can never carry it to production), then re-apply the
-seed migration. The migration itself only attaches rows to accounts that already exist, so it is a
-clean no-op anywhere those two are absent.
+Use a disposable project with the schema applied. Set the test URL, anon key and marker
+below. Add a unique `PULSE_FIXTURE_PASSWORD` to `.env.test`. To seed a fresh project,
+also set `PULSE_TEST_DB_PASSWORD` for its direct Postgres connection, then run
+`pnpm exec tsx scripts/seed-test-fixtures.ts`. This applies the three synthetic accounts
+and their test data in one transaction. Keep the password stable for that project.
+The fixtures check their own data before testing cross-tenant and board permissions.
+The fixture suite itself needs no privileged key.
 
 ### Conformance probes (`pnpm test:conformance`)
 
-**Conformance probes ask a LIVE Supabase project what a logged-out visitor can reach, and assert the
-answer is "nothing".** They are the standing regression gate for the incident that
-`supabase/migrations/20260725102610_definer_acl_lockdown.sql` fixed: 8 `SECURITY DEFINER` functions
-were `anon`-executable in production, two of them able to delete rows from `vault.secrets`.
-
-Two probe families, both self-maintaining — **a new function or table is covered automatically**:
-
-- **Functions** — every `public` function is parsed out of `supabase/migrations/*.sql` and called as
-  `anon` via `POST /rest/v1/rpc/<name>`. Only `42501` (permission denied) or `PGRST202` (PostgREST
-  does not expose it to `anon` at all) count as denial. Anything else, above all a `200`, fails.
-- **Tables** — every table name is read out of the generated `src/types/database.types.ts` and
-  `select`-ed as `anon`. Only empty or denied passes; a returned row is a live data leak.
-
-**They need no test project, unlike the integration suites.** That is the whole point:
-
-- **Zero writes, zero provisioning.** Every probe is a read that is expected to be refused or empty.
-- **No privileged key is ever loaded** — only the publishable anon key that already ships to every
-  browser. A unit test in `src/test/anon-conformance.test.ts` fails if the suite so much as names
-  one. That absence is what makes the probes safe to point at production.
-- They therefore skip the integration gate in `src/test/integration-env.ts` (which demands a
-  privileged key **and** a throwaway project) and never run the destructive `@example.com` teardown.
-
-**Target:** by default whatever `.env.local` points at, i.e. **DEV**. There is no way to reach
-production by accident. With no credentials at all (CI without secrets) the suite **skips cleanly**,
-so CI stays green.
-
-**Aiming at production** — what `/promote` and `/sync-prod` do, and safe to run by hand:
-
-```bash
-CONFORMANCE_TARGET_URL=https://<prod-ref>.supabase.co \
-CONFORMANCE_TARGET_ANON_KEY=<prod anon/publishable key> \
-  pnpm test:conformance
-```
-
-Both variables are required together; setting only one skips rather than quietly probing DEV. Each
-run prints which target it hit and the verdict tally, e.g.:
-
-```
-[conformance] probing DEV (ambient) — 129 function signatures, 53 tables
-[conformance] functions: 109 denied (42501), 20 not exposed (PGRST202), 0 REACHABLE — tables: 13 denied, 40 empty, 0 READABLE
-```
-
-If something genuinely must be reachable by a logged-out visitor, add it to
-`ANON_REACHABLE_FUNCTION_ALLOWLIST` / `ANON_REACHABLE_TABLE_ALLOWLIST` in
-`src/test/anon-conformance.ts` **with a comment saying why** — never by loosening an assertion. Both
-are currently empty, and a test asserts that.
+The suite uses only the test URL, marker and public key. It derives function signatures from
+the migrations and table names from the generated types. RPC probes expect access denied
+or unexposed, and table reads must be empty or denied. The old live target overrides are
+ignored. A regressed RPC grant could allow a function to run.
 
 ### Running integration tests (`.env.test`)
 
@@ -306,10 +235,18 @@ the integration suites is therefore **opt-in** and requires a one-time test-proj
    NEXT_PUBLIC_SUPABASE_ANON_KEY=<test anon/publishable key>
    SUPABASE_SERVICE_ROLE_KEY=<test service-role key>
    PULSE_TEST_DB=1
+   # Optional for fixture checks and the SQL test
+   PULSE_FIXTURE_PASSWORD=<unique test fixture password>
+   PULSE_TEST_DB_PASSWORD=<test database password>
    ```
 
    `PULSE_TEST_DB=1` is the **required** opt-in marker the safety guard checks before any
    destructive purge. Without it, the suites skip and the teardown refuses to delete.
+
+Use the canonical HTTPS Supabase origin of the disposable project or the local CLI on
+`http://127.0.0.1:54321`. SQL checks derive the direct database address from that origin
+(port 54322 locally). Keep all test settings in the same file. The service role key is
+required only for provisioning, integration cleanup and authenticated Playwright tests.
 
 With `.env.test` present, `pnpm test:integration` exercises the integration suites against the test
 project; the `@example.com` users appear there, not in DEV, and the teardown purges them there.

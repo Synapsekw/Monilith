@@ -3,15 +3,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { signInOrThrow } from "@/test/integration-auth";
 import {
   type FixtureTenant,
-  TIER2_FIXTURE_PASSWORD,
   TIER2_FIXTURE_TENANTS,
-  loadFixtureEnv,
   resolveFixtureTarget,
 } from "@/test/tenant-fixtures";
 import type { Database } from "@/types/database.types";
 
 // ===========================================================================
-// Deny-all means deny-all — proven against the LIVE DEV project.
+// Deny-all means deny-all — proven against the disposable test project.
 // ===========================================================================
 //
 // The conformance tier proves a LOGGED-OUT visitor reaches nothing. The
@@ -27,9 +25,7 @@ import type { Database } from "@/types/database.types";
 // read something it IS entitled to. Without that, every assertion below would
 // pass against a logged-out client.
 
-loadFixtureEnv();
-
-const resolution = resolveFixtureTarget(process.env);
+const resolution = resolveFixtureTarget();
 
 if (!resolution.ok) {
   console.info(`[billing-rls] skipped — ${resolution.reason}`);
@@ -49,7 +45,7 @@ describe.skipIf(!resolution.ok)(
       });
       await signInOrThrow(
         c,
-        { email: fixture.email, password: TIER2_FIXTURE_PASSWORD },
+        { email: fixture.email, password: target!.password },
         `tier-2 fixture ${fixture.label}`,
       );
       return c;

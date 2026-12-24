@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
-import { afterAll, describe, expect, it } from "vitest";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   integrationTargetReady,
   loadIntegrationEnv,
@@ -28,11 +28,14 @@ loadIntegrationEnv();
 describe.skipIf(!integrationTargetReady())(
   "platform hard-delete after the FK fix",
   () => {
-    const admin = createClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      { auth: { autoRefreshToken: false, persistSession: false } },
-    );
+    let admin: SupabaseClient<Database>;
+    beforeAll(() => {
+      admin = createClient<Database>(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!,
+        { auth: { autoRefreshToken: false, persistSession: false } },
+      );
+    });
     const createdUserIds: string[] = [];
 
     afterAll(async () => {

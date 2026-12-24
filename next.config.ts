@@ -21,7 +21,9 @@ const nextConfig: NextConfig = {
   // only). Without this, importing @sparticuz/chromium from the server-action
   // graph fails to resolve under Turbopack. This is also the correct behavior
   // for the Vercel Functions runtime. See src/lib/reports/pdf.ts.
-  serverExternalPackages: ["@sparticuz/chromium", "playwright-core"],
+  // ExcelJS reads local buffers. Load it in Node so Turbopack doesn't try
+  // to bundle the optional AWS SDK inside unzipper's unused S3 reader.
+  serverExternalPackages: ["@sparticuz/chromium", "playwright-core", "exceljs"],
   // Cache Components / PPR by default (Next 16): the static app shell (sidebar +
   // header chrome) is prerendered, while per-user data streams into the Suspense
   // boundaries declared in the authenticated layouts (Phase 9.2).

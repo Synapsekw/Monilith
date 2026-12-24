@@ -1,54 +1,8 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-import { config } from "dotenv";
-import {
-  type SupabaseTargetLabel,
-  allowsTier2Fixtures,
-} from "@/lib/supabase/project-refs";
+import { readTestEnv, resolveTestTarget, type TestEnv } from "./test-target";
 
-// ===========================================================================
-// TIER 2 — the AUTHENTICATED half of the security boundary.
-// ===========================================================================
-//
-// Support code for src/lib/supabase/tenant-isolation.fixtures.test.ts.
-// Run: `pnpm test:fixtures` (also part of `pnpm test`).
-//
-// Tier 1 (`*.integration.test.ts`) PROVISIONS throwaway users and orgs, so it
-// needs a service-role key and a sacrificial project — which is why all 70 of
-// those suites have never run (decision-25, decision-30).
-// Tier 3 (`*.conformance.test.ts`) asks a live project what a LOGGED-OUT
-// visitor can reach, needing nothing but the publishable anon key.
-//
-// The gap between them was cross-tenant isolation between LOGGED-IN users. This
-// tier closes it with the same trick that made Tier 3 possible — decouple the
-// assertion from the provisioning:
-//
-//   * Two PERMANENT tenants are seeded ONCE into DEV by a versioned migration
-//     and never mutated. Isolation therefore becomes a READ-ONLY assertion:
-//     sign in as tenant A, ask for tenant B's rows, expect nothing.
-//   * The process holds only the publishable anon key and two fixture
-//     passwords. It never obtains a privileged key, never calls the GoTrue
-//     admin API, and provisions nothing. tenant-fixtures.test.ts fails if this
-//     module or the suite so much as names one of those. That absence IS the
-//     safety property, exactly as for the conformance tier.
-//   * It does NOT use `integrationTargetReady()`, and the destructive
-//     `@example.com` teardown is taught to exempt these two accounts by name
-//     (src/test/global-teardown.ts) — otherwise the age-based purge would
-//     delete the permanent fixtures 30 minutes after they were seeded.
-//
-// THE ONE HONEST CAVEAT
-// Three assertions are write ATTEMPTS that RLS must refuse (a stranger writing
-// into someone else's conversation, forging a conversation as another user,
-// updating another tenant's row). A refused write leaves nothing behind, and
-// each is followed by a re-read proving the fixture is unchanged. If one ever
-// DID land, the suite fails loudly — and that failure is the emergency this
-// tier exists to surface, not a reason to weaken the probe.
-
-/** Shared by every fixture account. Deliberately committed: these two accounts
- *  exist only on DEV, hold no elevated role, and can reach nothing but their
- *  own fixture org. The DEV anon key needed to use them is NOT committed. */
-export const TIER2_FIXTURE_PASSWORD = "Tier2-Fixture-Read-Only-2026!";
-
+// The integration and fixture suites share a disposable project. These
+// accounts must be seeded there before running the authenticated checks.
+// Some probes create and delete rows. Keep sign-in separate from provisioning.
 export type FixtureTenant = {
   /** Stable short name used in test titles and the seed migration. */
   label: "a" | "b";
@@ -206,68 +160,15 @@ export function isPermanentFixtureEmail(
 // Target resolution
 // ---------------------------------------------------------------------------
 
-export type FixtureTarget = {
-  url: string;
-  anonKey: string;
-  label: SupabaseTargetLabel;
-};
-
-export type FixtureTargetResolution =
-  | { ok: true; target: FixtureTarget }
-  | { ok: false; reason: string };
-
-// vitest.setup.ts seeds these so app modules import cleanly under jsdom.
-// Signing in against them would fail confusingly rather than skip.
-const PLACEHOLDER_KEYS = new Set(["test-anon-key"]);
-
-/**
- * Resolve the project to assert against — DEV, or nothing.
- *
- * This is the deliberate INVERSE of the Tier-1 deny-list. DEV is *forbidden* to
- * the integration teardown because that purge is destructive; it is the *only*
- * project Tier 2 may aim at, because Tier 2 writes nothing and DEV is the one
- * project where the permanent fixtures are seeded. There is no override pair:
- * PROD must never grow a pair of known-password accounts, and repointing at a
- * throwaway project would prove nothing about the project that serves users.
- *
- * Returns a reason instead of throwing so the suite SKIPS (not fails) with no
- * credentials — CI without secrets stays green.
- */
-export function resolveFixtureTarget(
-  env: Record<string, string | undefined>,
-): FixtureTargetResolution {
-  const url = env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!url || !anonKey) {
+export function resolveFixtureTarget(env: TestEnv = readTestEnv()) {
+  const result = resolveTestTarget(env);
+  if (!result.ok) return result;
+  const password = env.PULSE_FIXTURE_PASSWORD;
+  if (!password?.trim()) {
     return {
       ok: false,
-      reason:
-        "No target: set NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-    };
+      reason: "Missing PULSE_FIXTURE_PASSWORD in .env.test.",
+    } as const;
   }
-  if (PLACEHOLDER_KEYS.has(anonKey)) {
-    return { ok: false, reason: "Anon key is the test placeholder." };
-  }
-  if (!allowsTier2Fixtures(url)) {
-    return {
-      ok: false,
-      reason:
-        `Tier 2 runs against the DEV project only; ${url} is not it. The permanent ` +
-        "fixtures are seeded on DEV and deliberately nowhere else.",
-    };
-  }
-  return { ok: true, target: { url, anonKey, label: "dev" } };
-}
-
-/**
- * Load `.env.local` so a plain `pnpm test` finds DEV.
- *
- * Narrower than the integration loader on purpose: it never layers `.env.test`
- * on top. Same reasoning as the conformance tier.
- */
-export function loadFixtureEnv(repoRoot = process.cwd()): void {
-  const envLocal = resolve(repoRoot, ".env.local");
-  if (existsSync(envLocal))
-    config({ path: envLocal, override: true, quiet: true });
+  return { ok: true, target: { ...result.target, password } } as const;
 }

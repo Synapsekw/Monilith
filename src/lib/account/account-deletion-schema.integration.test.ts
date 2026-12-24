@@ -1,5 +1,5 @@
-import { createClient } from "@supabase/supabase-js";
-import { describe, expect, it } from "vitest";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { beforeAll, describe, expect, it } from "vitest";
 import {
   integrationTargetReady,
   loadIntegrationEnv,
@@ -64,11 +64,14 @@ const EXPECTED_FROZEN_BUT_HANDLED = [
 describe.skipIf(!integrationTargetReady())(
   "account deletion schema conformance",
   () => {
-    const svc = createClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      { auth: { autoRefreshToken: false, persistSession: false } },
-    );
+    let svc: SupabaseClient<Database>;
+    beforeAll(() => {
+      svc = createClient<Database>(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!,
+        { auth: { autoRefreshToken: false, persistSession: false } },
+      );
+    });
 
     it("every NOT NULL / NO ACTION FK to auth.users is one the reassignment RPC handles", async () => {
       const { data, error } = await svc.rpc("account_deletion_blocking_fks");

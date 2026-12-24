@@ -1,5 +1,6 @@
 -- verify-work-roles.sql: run via supabase-dev execute_sql as ONE batch, after
--- 20261222180153_owner_support_planning_columns is applied. Fixtures live
+-- 20261222180153_owner_support_planning_columns and
+-- 20261223140300_today_reminds_owners_only are applied. Fixtures live
 -- inside begin; ... rollback; nothing is committed.
 -- The acceptance case: a coordinator creates an item, a lead owns it and an
 -- engineer supports it. Reordering columns changes no role.
@@ -104,13 +105,16 @@ begin
       where t.item_id = v_item and t.tier = 1;
     if n is distinct from 1 then raise exception 'pass %: lead gets no overdue reason', pass; end if;
 
-    -- The engineer supports: visible in My Work under that role. (Today still
-    -- counts supporters until the owners-only follow-up migration.)
+    -- The engineer supports: visible in My Work under that role, no due reason
+    -- in Today.
     perform set_config('request.jwt.claims',
       json_build_object('sub', v_eng, 'role', 'authenticated')::text, true);
     select count(*) into n from public.get_my_open_work_v2(v_org, 500) g
       where g.item_id in (v_item, v_help) and g.role = 'supporting';
     if n is distinct from 2 then raise exception 'pass %: engineer supports %, expected 2', pass, n; end if;
+    select count(*) into n from public.get_focus_today_v2(v_org, date '2031-03-08', null, 5, 50) t
+      where t.board_id = v_board;
+    if n is distinct from 0 then raise exception 'pass %: engineer gets % reasons', pass, n; end if;
     -- Workload: the lead carries the hours from start to due.
     select count(*) into n from public.workload_rollup(date '2031-03-01', date '2031-03-31') l
       where l.board_id = v_board and l.user_id = v_eng;
@@ -130,6 +134,17 @@ begin
       raise exception 'pass %: support-only item must be unassigned %', pass, row_to_json(r); end if;
     reset role;
   end loop;
+
+  -- An unread mention still brings a supported item into Today, as tier 4.
+  insert into public.notifications (org_id, recipient_id, actor_id, kind, item_id, board_id)
+    values (v_org, v_eng, v_lead, 'mention', v_item, v_board);
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_eng, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*) into n from public.get_focus_today_v2(v_org, date '2031-03-08', null, 5, 50) t
+    where t.item_id = v_item and t.tier = 4;
+  if n is distinct from 1 then raise exception 'supporter lost an unread mention in Today'; end if;
+  reset role;
 
   -- Explicit settings win; the freed column is not reused in a second role.
   update public.boards set work_owner_column_id = v_sup where id = v_board;

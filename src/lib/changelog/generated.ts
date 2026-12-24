@@ -6,6 +6,13 @@ export const GENERATED: ChangelogEntry[] = [
   {
     date: "2026-12-23",
     kind: "improved",
+    title: "Today reminds the owner",
+    description:
+      "Due and overdue reminders in Today now go to an item's owner. Items you only support are listed under Supporting in My Work, and mentions still reach you.",
+  },
+  {
+    date: "2026-12-23",
+    kind: "improved",
     title: "Reports show linked items",
     description:
       "Columns that link to another board now print the linked item names, in the report and in the PDF.",

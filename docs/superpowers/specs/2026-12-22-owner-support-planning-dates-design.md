@@ -116,6 +116,9 @@ That migration also adds a check to `verify-work-roles.sql` that a supporter get
 one to `work-roles.sql.test.ts` that the function reads `items_with_role`. Until then Today counts
 anyone in a People column, as before.
 
+**Shipped 2026-12-23** as `20261223140300_today_reminds_owners_only`, after the release (PR 163). The
+repeated trial run gave the same 229 reminders for the same 6 people.
+
 ## Performance and data budget
 
 First paint of every page keeps its current number of requests. Role columns are resolved once per

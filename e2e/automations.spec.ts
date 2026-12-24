@@ -19,26 +19,17 @@
  * context) opens the board and sees an unread automation notification.
  *
  * Mirrors e2e/notifications.spec.ts for auth/board setup (service-role
- * confirmed users, dotenv `.env.local`, hasSecrets skip guard, UI login,
+ * confirmed users, isolated `.env.test`, hasSecrets skip guard, UI login,
  * default board seeding) and e2e/kanban.spec.ts for Status-edit interaction.
  * Uses two browser contexts where two users are needed.
  */
 
-import * as dotenv from "dotenv";
-import * as path from "node:path";
-
-dotenv.config({
-  path: path.resolve(process.cwd(), ".env.local"),
-  override: true,
-});
+import { e2eCredentials } from "./support/e2e-target";
 
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const hasSecrets = Boolean(SUPABASE_URL && ANON_KEY && SERVICE_ROLE_KEY);
+const { SUPABASE_URL, SERVICE_ROLE_KEY, hasSecrets } = e2eCredentials();
 const PASSWORD = "Test-Password-123!";
 
 function unique(prefix: string) {

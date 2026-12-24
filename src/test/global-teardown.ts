@@ -16,8 +16,8 @@ import { isPermanentFixtureEmail } from "./tenant-fixtures";
 const EXAMPLE_SUFFIX = "@example.com";
 
 // global-teardown is the cross-run leak-sweeper; per-suite afterAll already
-// removes same-run data. Because every worktree's `pnpm test` shares ONE cloud
-// dev project, an unscoped suffix purge cascade-deletes a *concurrent* run's
+// removes same-run data. Because multiple integration runs can share a disposable
+// project, an unscoped suffix purge cascade-deletes a *concurrent* run's
 // in-flight org → board → group (the P0002 "group not found" flake). Only sweep
 // users old enough that no live run could still own them; true orphans from a
 // crashed run age past this and get collected by the next run.
@@ -61,7 +61,7 @@ function chunk<T>(arr: T[], size: number): T[][] {
 }
 
 export async function teardown(): Promise<void> {
-  // Single source of truth: loads .env.local then .env.test (override) if present.
+  // Reload only the dedicated test configuration before privileged cleanup.
   loadIntegrationEnv();
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

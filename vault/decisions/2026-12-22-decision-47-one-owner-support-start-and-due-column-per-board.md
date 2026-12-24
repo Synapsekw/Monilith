@@ -14,8 +14,8 @@ related:
 
 **Date:** 2026-12-22
 **Decided by:** owner
-**Status:** accepted. Migration `20261222180153_owner_support_planning_columns` is applied to DEV.
-The Today part is deferred (see below).
+**Status:** accepted. Migration `20261222180153_owner_support_planning_columns` is applied to DEV,
+and the Today part followed after the release in `20261223140300_today_reminds_owners_only`.
 
 ## Context
 
@@ -41,7 +41,7 @@ item header showed the creator under the label OWNER.
 - An item with only a support person counts as having no owner.
 - `get_my_open_work_v2` is a new function because the deployed app still calls `get_my_open_work`.
   Drop the old one after the release.
-- **Today is unchanged for now.** Owners-only reasons would remove 229 reminders for 6 people. The
-  owner chose to hold that back until Supporting in My Work is live on `main`. The SQL is in the
-  Rollout section of `docs/superpowers/specs/2026-12-22-owner-support-planning-dates-design.md`.
+- **Today reminds owners only since 2026-12-23.** The owner held this back until Supporting in My Work
+  was live on `main`. It removed 229 reminders for 6 people. 7 open items have a support person but
+  no owner, so nobody gets a due reminder for them until an owner is set.
 - The app has nowhere to give one person hours on an item, so supporters show none.

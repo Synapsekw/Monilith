@@ -33,9 +33,8 @@ type TestUser = { id: string; email: string; anon: SupabaseClient<Database> };
 describe.skipIf(!integrationTargetReady())(
   "self-serve account deletion",
   () => {
-    const admin = createClient<Database>(URL!, SERVICE!, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
+    let admin: SupabaseClient<Database>;
+
     const createdUserIds: string[] = [];
 
     async function createUser(label: string): Promise<TestUser> {
@@ -88,6 +87,9 @@ describe.skipIf(!integrationTargetReady())(
     let botId: string;
 
     beforeAll(async () => {
+      admin = createClient<Database>(URL!, SERVICE!, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
       owner = await createUser("owner");
       leaver = await createUser("leaver");
 

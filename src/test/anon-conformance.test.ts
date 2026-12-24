@@ -200,68 +200,41 @@ describe("classifyTableProbe", () => {
 });
 
 describe("resolveConformanceTarget", () => {
-  it("uses the override pair when both are set", () => {
-    const resolution = resolveConformanceTarget({
-      NEXT_PUBLIC_SUPABASE_URL: "https://dev.supabase.co",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "dev-key",
-      CONFORMANCE_TARGET_URL: "https://jzsyqhxynswolgijkktn.supabase.co",
-      CONFORMANCE_TARGET_ANON_KEY: "prod-key",
-    });
-    expect(resolution).toEqual({
-      ok: true,
-      target: {
-        url: "https://jzsyqhxynswolgijkktn.supabase.co",
-        anonKey: "prod-key",
-        label: "prod",
-        source: "override",
-      },
-    });
+  const target = {
+    PULSE_TEST_DB: "1",
+    NEXT_PUBLIC_SUPABASE_URL: "http://localhost:54321",
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "isolated-anon",
+  };
+
+  it("permits a marked local test project", () => {
+    expect(resolveConformanceTarget(target).ok).toBe(true);
   });
 
-  it("falls back to the ambient NEXT_PUBLIC_* pair", () => {
-    const resolution = resolveConformanceTarget({
-      NEXT_PUBLIC_SUPABASE_URL: "https://hjqcahbbbdaknbbnfnvl.supabase.co",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "dev-key",
-    });
-    expect(resolution).toEqual({
-      ok: true,
-      target: {
-        url: "https://hjqcahbbbdaknbbnfnvl.supabase.co",
-        anonKey: "dev-key",
-        label: "dev",
-        source: "ambient",
-      },
-    });
+  it("rejects ambient or overridden live endpoints", () => {
+    const live = "https://hjqcahbbbdaknbbnfnvl.supabase.co";
+    expect(
+      resolveConformanceTarget({ ...target, NEXT_PUBLIC_SUPABASE_URL: live })
+        .ok,
+    ).toBe(false);
+    expect(
+      resolveConformanceTarget({
+        CONFORMANCE_TARGET_URL: live,
+        CONFORMANCE_TARGET_ANON_KEY: "ignored",
+      }).ok,
+    ).toBe(false);
   });
 
-  it("skips (rather than silently aiming elsewhere) on a half-set override", () => {
-    const resolution = resolveConformanceTarget({
-      NEXT_PUBLIC_SUPABASE_URL: "https://dev.supabase.co",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "dev-key",
-      CONFORMANCE_TARGET_URL: "https://prod.supabase.co",
-    });
-    expect(resolution.ok).toBe(false);
-    if (!resolution.ok) {
-      expect(resolution.reason).toContain("CONFORMANCE_TARGET_ANON_KEY");
-    }
-  });
-
-  it("skips cleanly when no credentials are present at all (CI without secrets)", () => {
-    const resolution = resolveConformanceTarget({});
-    expect(resolution.ok).toBe(false);
-    if (!resolution.ok) {
-      expect(resolution.reason).toContain("NEXT_PUBLIC_SUPABASE_URL");
-    }
-  });
-
-  it("never treats the jsdom setup placeholder as a real target", () => {
-    // vitest.setup.ts seeds http://localhost:54321 / test-anon-key so that app
-    // modules import cleanly. Probing that would pass vacuously.
-    const resolution = resolveConformanceTarget({
-      NEXT_PUBLIC_SUPABASE_URL: "http://localhost:54321",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "test-anon-key",
-    });
-    expect(resolution.ok).toBe(false);
+  it("requires a complete marked test configuration", () => {
+    expect(resolveConformanceTarget({}).ok).toBe(false);
+    expect(
+      resolveConformanceTarget({ ...target, PULSE_TEST_DB: undefined }).ok,
+    ).toBe(false);
+    expect(
+      resolveConformanceTarget({
+        ...target,
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: "test-anon-key",
+      }).ok,
+    ).toBe(false);
   });
 });
 
@@ -319,7 +292,7 @@ describe("safety properties of the conformance suite", () => {
   const helperPath = resolve(process.cwd(), "src/test/anon-conformance.ts");
   const sources = [suitePath, helperPath].map((p) => readFileSync(p, "utf8"));
 
-  // THE safety property: what makes these probes safe to point at PROD is that
+  // THE safety property: even the disposable probes must ensure
   // the process never holds a privileged key. Pin it — a future edit that
   // reaches for one has to delete this test, which is a visible act.
   it("never references the privileged Postgres key", () => {
@@ -336,8 +309,7 @@ describe("safety properties of the conformance suite", () => {
     }
   });
 
-  // integration-env's gate demands a dedicated, non-DEV/PROD test project. The
-  // whole point of the conformance suite is to run without one.
+  // Anonymous probes must still run without an administrative client.
   it("does not depend on the integration-suite env gate", () => {
     for (const source of sources) {
       expect(source).not.toMatch(/integration-env|integrationTargetReady/);

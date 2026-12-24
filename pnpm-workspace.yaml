@@ -1,3 +1,9 @@
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+
+# ExcelJS 4.4 pins older ranges. Keep these fixes local to its reader and
+# conditional formatting code until ExcelJS accepts patched releases.
+overrides:
+  "exceljs@4.4.0>unzipper": "0.12.5"
+  "exceljs@4.4.0>uuid": "11.1.1"

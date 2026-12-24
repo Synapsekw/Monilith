@@ -3,7 +3,7 @@
  *
  * Mirrors the harness of `e2e/custom-fields.spec.ts` (Phase 6b): a CONFIRMED user
  * created via the service-role admin API in `beforeAll`, driven through the UI, the
- * same onboarding + create-board flow, the same `dotenv` load of `.env.local`, and
+ * same onboarding + create-board flow, the same isolated `.env.test`, and
  * the same graceful skip when secrets are absent.
  *
  * Flow (one test, shared page session):
@@ -18,22 +18,12 @@
  *      logged entries persist.
  */
 
-import * as dotenv from "dotenv";
-import * as path from "node:path";
-
-dotenv.config({
-  path: path.resolve(process.cwd(), ".env.local"),
-  override: true,
-});
+import { e2eCredentials } from "./support/e2e-target";
 
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-const hasSecrets = Boolean(SUPABASE_URL && ANON_KEY && SERVICE_ROLE_KEY);
+const { SUPABASE_URL, SERVICE_ROLE_KEY, hasSecrets } = e2eCredentials();
 
 const PASSWORD = "Test-Password-123!";
 

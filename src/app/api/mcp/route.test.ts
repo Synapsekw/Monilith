@@ -54,6 +54,34 @@ const INITIALIZE = {
   },
 };
 
+/** A request in the 2026-07-28 protocol: no handshake, so every request carries
+ *  its own version and client details in `_meta`, mirrored in the headers. */
+function modernRpc(method: string, params: Record<string, unknown>): Request {
+  const version = "2026-07-28";
+  const req = rpc(
+    {
+      jsonrpc: "2.0",
+      id: 7,
+      method,
+      params: {
+        ...params,
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": version,
+          "io.modelcontextprotocol/clientInfo": {
+            name: "route-test",
+            version: "1.0.0",
+          },
+          "io.modelcontextprotocol/clientCapabilities": {},
+        },
+      },
+    },
+    "good-token",
+  );
+  req.headers.set("mcp-protocol-version", version);
+  req.headers.set("mcp-method", method);
+  return req;
+}
+
 /** The handler may answer JSON or a one-event SSE stream depending on the
  *  negotiated response mode; both carry the same JSON-RPC payload. */
 async function jsonRpcBody(res: Response): Promise<Record<string, unknown>> {
@@ -114,5 +142,50 @@ describe("POST /api/mcp", () => {
     expect(tools.map((t) => t.name).sort()).toEqual(
       ALL_TOOL_DESCRIPTORS.map((d) => d.name).sort(),
     );
+  });
+
+  // The tool list is fixed at build time, so there is never a change to
+  // announce. Advertising `listChanged` (the SDK default) makes a client open
+  // a `subscriptions/listen` stream that stays silent until the host kills it
+  // at `maxDuration`, after which the client opens the next one, forever.
+  it("does not advertise tool-list changes to a 2025-era client", async () => {
+    const res = await POST(rpc(INITIALIZE, "good-token"));
+    const body = await jsonRpcBody(res);
+    expect(body.result).toMatchObject({
+      capabilities: { tools: { listChanged: false } },
+    });
+  });
+
+  it("does not advertise tool-list changes to a 2026-era client", async () => {
+    const res = await POST(modernRpc("server/discover", {}));
+    expect(res.status).toBe(200);
+    const body = await jsonRpcBody(res);
+    expect(body.result).toMatchObject({
+      capabilities: { tools: { listChanged: false } },
+    });
+  });
+
+  it("answers subscriptions/listen at once instead of holding a stream open", async () => {
+    const res = await POST(
+      modernRpc("subscriptions/listen", {
+        notifications: { toolsListChanged: true },
+      }),
+    );
+    // Checked before reading the body: an open stream would never finish.
+    expect(res.headers.get("content-type")).toContain("application/json");
+    const body = await jsonRpcBody(res);
+    expect(body).toMatchObject({
+      jsonrpc: "2.0",
+      id: 7,
+      error: { message: "Subscription limit reached" },
+    });
+  });
+
+  it("still serves tools/list to a 2026-era client", async () => {
+    const res = await POST(modernRpc("tools/list", {}));
+    expect(res.status).toBe(200);
+    const body = await jsonRpcBody(res);
+    const tools = (body.result as { tools: { name: string }[] }).tools;
+    expect(tools).toHaveLength(ALL_TOOL_DESCRIPTORS.length);
   });
 });
